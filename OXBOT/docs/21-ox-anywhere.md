@@ -42,12 +42,12 @@ Poses move on springs, so a change of mind mid-move carries its speed instead of
 
 **Now:** in the desktop app, while "Hey Ox" or the double clap is switched on in Settings, the page asks the main process to turn off background throttling for its own window (`oxbotDesktop.keepHearing`, accepted only from that window). The same live run then showed `visible` and 250 timer runs in 3 s. Switching both off asks for throttling back, and the page rests when hidden as before.
 
-## Permission wording (for the owner to confirm)
+## Permission (recorded November 19, 2026)
 
 This stays inside the November 6–7 microphone rules: Moonshine on this Mac, off until switched on in Settings, nothing recorded, stored or sent anywhere but the local server, no cloud speech. What changes is *when* the microphone may be open:
 
-- **Proposed wording:** "In the desktop app only, while 'Hey Ox' or the double clap is switched on in Settings, OXBOT keeps listening when its window is hidden or behind other apps, through Moonshine on this Mac as before, and Ox appears over the app in front. Nothing is recorded or stored; macOS shows the microphone in use."
-- `AGENTS.md` still says the wake word listens "only while the tab is visible". That line is the October 31 browser-recognition rule; the owner should say whether to record the wording above there. This doc does not edit `AGENTS.md`.
+- **Wording:** "In the desktop app only, while 'Hey Ox' or the double clap is switched on in Settings, OXBOT keeps listening when its window is hidden or behind other apps, through Moonshine on this Mac as before, and Ox appears over the app in front. Nothing is recorded or stored; macOS shows the microphone in use."
+- Asked "Record the background-listening wording in AGENTS.md?", the owner answered "Yes, record it" (November 19, 2026). It is in `AGENTS.md` and `PROJECT_STATE.json` (`background_hearing_decision`). The October 31 browser wake word still listens only while the tab is visible.
 - Settings says it in the Voice section of the desktop app: "In the desktop app these keep listening while OXBOT is hidden or behind other apps, on this Mac only, and Ox comes to the app you're in. Esc sends him away. Nothing is recorded or saved."
 - Esc is taken as a global shortcut only while Ox is on screen, and never while a helper in another app holds it.
 

@@ -355,3 +355,7 @@ Owner's request, relayed by the main session: a Canvas LMS (Instructure) connect
 
 - **Token and address, not OAuth:** Canvas OAuth needs a developer key issued by each school, which the sign-in service cannot hold. The student pastes their Canvas address and a personal access token they generate in Canvas. Group Tasks, `mockOnly` until the owner tries it with a real token.
 - **Guards:** GET only, https only, public domains only (no localhost, private or IP addresses), no redirects followed, token never in an error message, results capped. See `docs/12-connections.md`.
+
+## November 19, 2026: listening behind other apps, recorded
+
+Asked "Record the background-listening wording in AGENTS.md?", the owner answered "Yes, record it". In the desktop app only, while "Hey Ox" or the double clap is switched on, the desktop window keeps listening when hidden or behind other apps (Moonshine on this Mac, nothing stored), and Ox appears over the app in front (`docs/21-ox-anywhere.md`). Browser tabs are unchanged: they still listen only while visible.
