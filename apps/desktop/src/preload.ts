@@ -17,6 +17,17 @@ contextBridge.exposeInMainWorld('taurusDesktop', Object.freeze({
   // Taurus anywhere (November 16, 2026): with "Hey Taurus" or the double clap switched on, keep hearing while this window is
   // hidden or behind other apps, so Taurus can come to the app in front. Only on or off; no sound or words go this way.
   keepHearing(on: boolean) { ipcRenderer.send('taurus-anywhere:hearing', on === true); },
+  // The × on Taurus's pill (November 24, 2026): the main process says "hush"; the page stops listening and talking.
+  // A double clap that stops Taurus (November 24, 2026): the pill under the notch goes too.
+  stopped() { ipcRenderer.send('taurus-anywhere:stopped'); },
+  // Whole seconds since the last key or mouse anywhere on this Mac (November 24, 2026: "everytime i just type it starts
+  // listening"): two keystrokes sound like a double clap, so a "clap" while you type doesn't count. A number only.
+  idleSeconds: () => ipcRenderer.invoke('taurus:idle') as Promise<number>,
+  onHush(cb: () => void) {
+    const listener = () => cb();
+    ipcRenderer.on('taurus:hush', listener);
+    return () => { ipcRenderer.removeListener('taurus:hush', listener); };
+  },
   // Settings > Notch (November 17, 2026): read and change Taurus's notch settings, nothing else.
   notch: Object.freeze({
     get: () => ipcRenderer.invoke('notch:settings'),

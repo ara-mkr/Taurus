@@ -3,7 +3,7 @@ Third-party code and ideas used in this repository.
 
 OpenMausBot
 Copyright 2026 Milind Soni and OpenMausBot contributors
-Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+Licensed under the Apache License, Version 2.0 (licenses/OpenMausBot-Apache-2.0.txt)
 https://github.com/milind-soni/OpenMausBot
 
 apps/server/src/repeat-guard.ts adapts OpenMausBot's server/drivers/chat-repeat-guard.ts (the per-call repeat
@@ -14,6 +14,13 @@ rules, and "I'll" alone is not treated as an announcement because Taurus's perso
 The loop limits, the announcement nudge, corrective rounds only for local models, and ok/false tool results in
 apps/server/src/agent.ts follow the design of OpenMausBot's server/drivers/openai-chat.ts; no code was copied from
 that file.
+
+apps/server/src/subscriptions.ts adapts the Codex login status detection in server/drivers/codex-login.ts,
+from OpenMausBot revision d830bac07c359499c26bcd2e499c925e24539f71. Taurus uses its own local CLI runner and
+retains the last confirmed status during an inconclusive check. The Team map and Composio account list use
+Taurus UI and data models, informed by OpenMausBot's Team Map and connected apps workflows.
+The same upstream revision's shared/device-sign-in.ts and server/drivers/codex-device-auth.ts were used for the
+Codex device-code parser and sign-in flow. Taurus uses a local-only session, the existing Codex CLI, and its own UI.
 
 
 Nūs Desktop (potlakai/nus-desktop)

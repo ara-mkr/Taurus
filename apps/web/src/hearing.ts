@@ -13,7 +13,9 @@ const RATE = 16_000;
 const FRAME = 1024;                     // 64 ms at 16 kHz
 const FRAME_MS = (FRAME / RATE) * 1000;
 const PRE_ROLL = 4;                     // keep 256 ms before the voice starts, so first sounds aren't clipped
-const END_SILENCE_MS = 480;             // a pause this long ends the phrase
+// A pause this long ends the phrase. 480 ms cut people off mid-thought (owner, November 24, 2026: "listens for far too
+// little and feels like it ain't getting my shit"): a breath between words is often half a second.
+const END_SILENCE_MS = 900;
 const MIN_VOICED = 3;                   // ignore clicks and taps shorter than about 200 ms
 const MAX_SECONDS = 14;
 const NO_SPEECH_MS = 8_000;             // like the browser: one phrase, and nothing heard for 8 s, gives up
@@ -26,11 +28,17 @@ export function warmEars() {
   void fetch('/api/voice/hear?warm', { method: 'POST', credentials: 'same-origin', headers: { 'x-taurus': '1' } }).catch(() => { warmed = false; });
 }
 
+// Quiet speech is brought up to a steady level (at most 6 times louder) and a quarter second of silence is added at the end,
+// which Moonshine needs to finish the last word instead of dropping it (November 24, 2026).
+const PAD = RATE / 4;
 export function toPcm16(frames: Float32Array[]): ArrayBuffer {
   const length = frames.reduce((n, f) => n + f.length, 0);
-  const out = new DataView(new ArrayBuffer(length * 2));
+  let peak = 0;
+  for (const f of frames) for (let i = 0; i < f.length; i++) { const a = Math.abs(f[i]); if (a > peak) peak = a; }
+  const gain = peak > 0 ? Math.min(6, 0.9 / peak) : 1;
+  const out = new DataView(new ArrayBuffer((length + PAD) * 2));
   let at = 0;
-  for (const f of frames) for (let i = 0; i < f.length; i++, at += 2) out.setInt16(at, Math.max(-1, Math.min(1, f[i])) * 0x7fff, true);
+  for (const f of frames) for (let i = 0; i < f.length; i++, at += 2) out.setInt16(at, Math.max(-1, Math.min(1, f[i] * gain)) * 0x7fff, true);
   return out.buffer;
 }
 

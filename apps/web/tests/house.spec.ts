@@ -13,7 +13,8 @@ const scenes = [{ id: 'sample-scene:Movie time', name: 'Movie time', room: 'Home
 const home = { devices, scenes, sources: [], sample: true, at: new Date().toISOString() };
 const smallest = (page: Page) => page.evaluate(() => Math.min(...[...document.querySelectorAll('main *')].filter(el => el.childNodes[0]?.nodeType === 3 && (el as HTMLElement).offsetParent).map(el => parseFloat(getComputedStyle(el).fontSize))));
 
-test('the House page shows rooms, changes a light at once, and a lock only asks', async ({ page }) => {
+// The House page is out of the UI for now (owner, November 24, 2026); this comes back with it.
+test.skip('the House page shows rooms, changes a light at once, and a lock only asks', async ({ page }) => {
   await mock(page);
   const posted: unknown[] = [];
   await page.route('**/api/home?**', r => r.fulfill({ json: home }));

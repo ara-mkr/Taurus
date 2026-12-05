@@ -61,11 +61,11 @@ test.describe('Taurus anywhere, in the desktop app', () => {
     const s = await state();
     // Above everything, on every Space, never takes focus; clicks fall through (setIgnoreMouseEvents in the service).
     expect(s).toMatchObject({ onTop: true, everySpace: true, focusable: false, shown: true });
-    // He lands beside the mouse, then walks to the bottom right of the screen with the mouse (November 19, 2026);
-    // under test the walk takes no time.
-    const d = await app.evaluate(({ screen }) => screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea);
-    await expect.poll(async () => { const b = (await state()).bounds!; return [b.x + b.width, b.y + b.height]; }).toEqual([d.x + d.width - 20, d.y + d.height - 20]);
-    await expect(taurus.locator('#bubble')).toHaveText('Listening.');
+    // A pill hanging from the top centre of the screen with the mouse, just under the menu bar and the notch
+    // (November 24, 2026), not a mascot in the corner.
+    const d = await app.evaluate(({ screen }) => { const s = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()); return { b: s.bounds, top: s.workArea.y }; });
+    await expect.poll(async () => { const b = (await state()).bounds!; return [b.x + b.width / 2, b.y]; }).toEqual([d.b.x + d.b.width / 2, d.b.y]);
+    await expect(taurus.locator('#line')).toHaveText('Listening…');
     await taurus.waitForTimeout(800);
     await shot('1-appear-listening');
 
@@ -135,6 +135,6 @@ test.describe('Taurus anywhere, in the desktop app', () => {
     // Which settings ask for it is tested in apps/web/tests/hearing.spec.ts, with a fake microphone.
     // The overlay's page reaches nothing but its listen-only bridge.
     expect(await taurus.evaluate(p => fetch(`http://127.0.0.1:${p}/api/health`).then(() => 'reached', () => 'blocked'), port)).toBe('blocked');
-    expect(await taurus.evaluate(() => Object.keys((window as unknown as { taurusAnywhere: object }).taurusAnywhere))).toEqual(['on']);
+    expect(await taurus.evaluate(() => Object.keys((window as unknown as { taurusAnywhere: object }).taurusAnywhere))).toEqual(['on', 'hover', 'close']);
   });
 });

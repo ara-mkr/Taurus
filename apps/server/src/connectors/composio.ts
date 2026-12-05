@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { api } from '../store.ts';
 import type { CalendarEvent, Metric, Need, Update } from '../types.ts';
 import { DAY, endOfToday, iso, money, startOfToday, type Def, type Pull } from './kit.ts';
@@ -264,29 +265,57 @@ export const readers: Record<string, Reader> = {
 };
 
 // What the Connections page shows about your Composio apps after the last pull.
-export interface ComposioApp { slug: string; name: string; reads?: string; error?: string }
+export interface ComposioApp { id: string; slug: string; name: string; reads?: string; error?: string }
 let lastApps: ComposioApp[] = [];
-export const composioApps = () => lastApps;
+let lastProject: string | undefined;
+let nextRead = 0;
+let savedRead = 0;
+const projectOf = (key: string, user: string) => createHash('sha256').update(JSON.stringify([key, user])).digest('hex');
+export const composioApps = (key: string, user: string) => projectOf(key, user) === lastProject ? lastApps : [];
 const nameOf = (slug: string) => readers[slug]?.name ?? composioCatalog.find(([, s]) => s === slug)?.[0] ?? slug;
+const toApp = (account: Account): ComposioApp => ({ id: account.id, slug: account.slug, name: nameOf(account.slug), reads: readers[account.slug]?.reads });
+const headersFor = (key: string) => ({ 'x-api-key': key, 'Content-Type': 'application/json' });
+
+async function listAccounts(key: string, user: string): Promise<Account[]> {
+  const list = await api<any>(`${BASE}/connected_accounts?${new URLSearchParams({ user_ids: user, statuses: 'ACTIVE', limit: '100' })}`, { headers: headersFor(key) });
+  return (list.items ?? []).flatMap((a: any) => typeof a?.id === 'string' && a.id
+    ? [{ id: a.id, slug: String(a.toolkit?.slug ?? '').toLowerCase(), val: a.state?.val ?? {} }] : []);
+}
+
+function saveApps(key: string, user: string, apps: ComposioApp[], read: number) {
+  if (read < savedRead) return composioApps(key, user);
+  savedRead = read;
+  lastProject = projectOf(key, user);
+  lastApps = apps.sort((a, b) => Number(!a.reads) - Number(!b.reads) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  return lastApps;
+}
+
+export async function refreshComposioApps(key: string, user: string) {
+  const read = ++nextRead;
+  const accounts = await listAccounts(key, user);
+  const errors = new Map(composioApps(key, user).map(app => [app.id, app.error]));
+  return saveApps(key, user, accounts.map(account => ({ ...toApp(account), error: errors.get(account.id) })), read);
+}
 
 export const composioDefs: Def[] = [{
   id: 'composio', name: 'Composio', group: 'Hub', mockOnly: true,
-  reads: `Lists the apps you connected in your Composio project and reads ${Object.keys(readers).length} of them: tasks, tickets, deals, money, failed deploys, followers. Any other of Composio’s ${count(composioCatalog.length)} apps you connect shows here as connected, not read yet.`,
+  reads: 'Lists your connected accounts and reads data from supported apps in your Composio project.',
   fields: [
     { key: 'COMPOSIO_API_KEY', label: 'Project API key', secret: true },
     { key: 'COMPOSIO_USER_ID', label: 'User ID you connected apps under', optional: true, placeholder: 'default' },
   ],
-  setup: 'Sign in at platform.composio.dev, connect the apps you want under one user ID (blank here means "default"), then copy the project API key from Settings → Project Settings. Composio keeps those sign-ins in its cloud and may ask an app for more than read access; Taurus only ever sends reads through it.',
+  setup: 'Connect accounts in your Composio project, then paste its project API key and the user ID you connected them under. Leave the user ID blank to use “default”.',
   setupUrl: 'https://platform.composio.dev/',
   async pull({ field }) {
+    const readId = ++nextRead;
     const user = field('COMPOSIO_USER_ID') || 'default';
-    const headers = { 'x-api-key': field('COMPOSIO_API_KEY')!, 'Content-Type': 'application/json' };
-    const list = await api<any>(`${BASE}/connected_accounts?${new URLSearchParams({ user_ids: user, statuses: 'ACTIVE', limit: '100' })}`, { headers });
-    const accounts: Account[] = (list.items ?? []).map((a: any) => ({ id: a.id, slug: String(a.toolkit?.slug ?? '').toLowerCase(), val: a.state?.val ?? {} }));
+    const key = field('COMPOSIO_API_KEY')!;
+    const headers = headersFor(key);
+    const accounts = await listAccounts(key, user);
     const apps: ComposioApp[] = [];
     const pulls = await Promise.all(accounts.map(async (account): Promise<Pull> => {
       const reader = readers[account.slug];
-      const app: ComposioApp = { slug: account.slug, name: nameOf(account.slug), reads: reader?.reads };
+      const app = toApp(account);
       apps.push(app);
       if (!reader) return {};
       const get: Get = async (endpoint, query = {}, extra = {}) => {
@@ -300,7 +329,7 @@ export const composioDefs: Def[] = [{
       try { return await reader.read(get, account); }
       catch (error) { app.error = error instanceof Error ? error.message : String(error); return {}; }
     }));
-    lastApps = apps.sort((a, b) => Number(!a.reads) - Number(!b.reads) || a.name.localeCompare(b.name));
+    saveApps(key, user, apps, readId);
     const read = apps.filter(a => a.reads);
     if (read.length && read.every(a => a.error)) throw new Error(read[0].error);
     return {

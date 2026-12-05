@@ -10,6 +10,43 @@ const now = () => new Date().toISOString();
 const stream = (body: string) => ({ status: 200, headers: { 'Content-Type': 'text/event-stream' }, body: `retry: 600000\n${body}` });
 const box = (page: Page, selector: string) => page.locator(selector).first().boundingBox().then(b => b!);
 
+test('the dashboard team map can navigate a roster beyond fifteen bots', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('taurus-bots')) localStorage.setItem('taurus-bots', JSON.stringify(Array.from({ length: 20 }, (_, n) => ({
+      id: `mine-example-${n + 1}`, name: `Example bot ${n + 1}`, roleId: n % 2 ? 'research' : 'schedule', job: '', colour: '#7FC1EE',
+    }))));
+  });
+  await home(page);
+  await page.goto('/#bots');
+  await expect(page.getByRole('link', { name: /Example bot 20/ })).toBeVisible();
+  await page.getByRole('button', { name: 'New bot' }).click();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Example bot 21');
+  await page.getByRole('button', { name: 'Make bot' }).click();
+  await expect(page.getByRole('heading', { name: 'Example bot 21' })).toBeVisible();
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: 'Team map' });
+  await trigger.press('Enter');
+  const map = page.getByRole('dialog', { name: 'Team map' });
+  await expect(map.getByRole('button', { name: /Example bot 21/ })).toBeVisible();
+  const search = map.getByRole('searchbox', { name: 'Find a bot' });
+  await expect(search).toBeFocused();
+  await search.fill('Example bot 21');
+  await expect(map.getByRole('button', { name: /Example bot 20/ })).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).include('.team-map').analyze()).violations.map(v => v.id)).toEqual([]);
+  await search.clear();
+  await page.screenshot({ path: `${shots}/team-map-1440.png` });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await map.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await page.screenshot({ path: `${shots}/team-map-390.png` });
+  const close = await map.getByRole('button', { name: 'Close' }).boundingBox();
+  await map.locator('.team-map-body').evaluate(element => { element.scrollTop = element.scrollHeight; });
+  expect(await map.getByRole('button', { name: 'Close' }).boundingBox()).toEqual(close);
+  await map.getByRole('button', { name: /Example bot 21/ }).click();
+  await expect(map).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Agents' }).getByRole('group')).toHaveAccessibleName(/Example bot 21/);
+});
+
 async function home(page: Page, { browser = false, swarm = false } = {}) {
   await mock(page);
   await page.route('**/api/prefs', r => r.fulfill({ json: r.request().method() === 'POST' ? r.request().postDataJSON() : opensToHome }));

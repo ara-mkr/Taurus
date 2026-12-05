@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { faceMarks, type Face } from './Mascot';
 
 // Taurus's orb (owner, November 19, 2026: "instead of the orb in the middle make it an orb of particles but when its at
 // rest it forms to the taurus logo when its talking it becomes a ball"). About 1,600 points of light. At rest they draw
@@ -42,6 +43,32 @@ function logoPoints(ctx: CanvasRenderingContext2D, rand: () => number): [number,
   return out;
 }
 
+// A bot's face (owner, November 24, 2026: "the big particle face becomes jade instead of taurus in the color of the square
+// for his logo"): the same horns and eyes its box shows (Mascot.tsx), traced on the 32 grid. About 62% of the points go to
+// the horns, the rest to the eyes, like the logo.
+function facePoints(ctx: CanvasRenderingContext2D, face: Face, rand: () => number): [number, number, number][] {
+  const [horn, ...eyes] = faceMarks(face).map(m => ({ path: new Path2D(m.d), width: m.width }));
+  const inside = (m: { path: Path2D; width?: number }, x: number, y: number) => {
+    if (!m.width) return ctx.isPointInPath(m.path, x, y);
+    ctx.lineWidth = m.width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    return ctx.isPointInStroke(m.path, x, y);
+  };
+  const out: [number, number, number][] = [];
+  const take = (marks: typeof eyes, n: number) => {
+    for (let made = 0, tries = 0; made < n && tries < n * 200; tries++) {
+      const x = 2 + rand() * 28, y = 2 + rand() * 26;
+      if (!marks.some(m => inside(m, x, y))) continue;
+      out.push([(x - 16) / 12.5, (y - 15) / 12.5, (rand() - 0.5) * 0.1]);
+      made++;
+    }
+  };
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  take([horn], Math.round(COUNT * 0.62));
+  take(eyes, COUNT - out.length);
+  while (out.length < COUNT) out.push(out[out.length % Math.max(1, out.length)] ?? [0, 0, 0]);
+  return out;
+}
+
 // Evenly spread points on a ball (a Fibonacci sphere).
 function ballPoint(i: number): [number, number, number] {
   const y = 1 - (i + 0.5) / COUNT * 2, r = Math.sqrt(1 - y * y), a = i * Math.PI * (3 - Math.sqrt(5));
@@ -53,11 +80,14 @@ function seeded(seed: number) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-export function ParticleOrb({ state, level = 0, className = '' }: { state: OrbState; level?: number; className?: string }) {
+// face and rgb: a bot you called by name takes over the orb, in its face at rest and its colour ("12, 34, 56") throughout.
+export function ParticleOrb({ state, level = 0, className = '', face, rgb }: { state: OrbState; level?: number; className?: string; face?: Face; rgb?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef({ state, level });
   const restart = useRef<() => void>(() => {});
+  const reshape = useRef<(face: Face | undefined, rgb: string | undefined) => void>(() => {});
   useEffect(() => { live.current = { state, level }; restart.current(); }, [state, level]);
+  const faceKey = face ? `${face.horn}.${face.eyes}` : '';
 
   useEffect(() => {
     const el = canvas.current!;
@@ -72,7 +102,7 @@ export function ParticleOrb({ state, level = 0, className = '' }: { state: OrbSt
       return { x: sx, y: sy, z: sz, sx, sy, sz, ball: ballPoint(i), speed: 2.2 + rand() * 2.6, phase: rand() * TAU, size: 0.6 + rand() * 0.9 };
     });
     let w = 0, h = 0, dpr = 1, raf = 0, last = performance.now(), spin = 0, sway = 0, voice = 0, seen = true, flat = false;
-    let color = '125, 232, 255';
+    let color = '125, 232, 255', own: string | undefined;
     // A light page (the Deck, November 22, 2026) sets --orb-glow: 0 and --orb-blend: source-over, so dark dots stay crisp.
     let glowOn = 1, blend: GlobalCompositeOperation = 'lighter';
 
@@ -113,11 +143,11 @@ export function ParticleOrb({ state, level = 0, className = '' }: { state: OrbSt
       const scale = Math.min(w, h) * 0.46, cx = w / 2, cy = h / 2;
       // A soft glow behind, brighter while he talks.
       const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, scale * 1.05);
-      glow.addColorStop(0, `rgba(${color}, ${(0.1 + voice * 0.18 + (ballish ? 0.05 : 0)) * glowOn})`);
-      glow.addColorStop(1, `rgba(${color}, 0)`);
+      glow.addColorStop(0, `rgba(${own ?? color}, ${(0.1 + voice * 0.18 + (ballish ? 0.05 : 0)) * glowOn})`);
+      glow.addColorStop(1, `rgba(${own ?? color}, 0)`);
       ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
       ctx.globalCompositeOperation = blend;
-      ctx.fillStyle = `rgb(${color})`;
+      ctx.fillStyle = `rgb(${own ?? color})`;
 
       for (const d of dots) {
         let tx: number, ty: number, tz: number;
@@ -181,12 +211,23 @@ export function ParticleOrb({ state, level = 0, className = '' }: { state: OrbSt
       delete el.dataset.still; settledFor = 0;
       if (!raf) loop();
     };
+    // A new face: the points fly from wherever they are to it (the logo again when it's Taurus); a new colour just paints.
+    reshape.current = (f, c) => {
+      own = c;
+      const to = f ? facePoints(ctx, f, seeded(f.horn * 31 + f.eyes + 7)) : logo;
+      dots.forEach((d, i) => { [d.sx, d.sy, d.sz] = to[i]; });
+      delete el.dataset.still; settledFor = 0;
+      if (!raf) loop();
+    };
     const watcher = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && el.dataset.still === undefined) loop(); }); watcher.observe(el);
     const back = () => { if (!document.hidden && el.dataset.still === undefined) loop(); };
     document.addEventListener('visibilitychange', back);
     loop();
-    return () => { cancelAnimationFrame(raf); sizer.disconnect(); theme.disconnect(); scheme.removeEventListener('change', redraw); watcher.disconnect(); restart.current = () => {}; document.removeEventListener('visibilitychange', back); };
+    return () => { cancelAnimationFrame(raf); sizer.disconnect(); theme.disconnect(); scheme.removeEventListener('change', redraw); watcher.disconnect(); restart.current = () => {}; reshape.current = () => {}; document.removeEventListener('visibilitychange', back); };
   }, []);
+
+  // After the drawing is set up (above), so the first face and colour reach it too.
+  useEffect(() => { reshape.current(face, rgb); }, [faceKey, rgb]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <canvas ref={canvas} className={`particle-orb ${className}`} data-state={state} aria-hidden="true" />;
 }

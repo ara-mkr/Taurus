@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ConnectorInfo } from '../src/api';
@@ -11,16 +12,22 @@ import { mock } from './fixtures';
 // saved and the sign-in service off), so every one must read "Not connected". Nothing is signed in and no
 // provider is called; the one switch that is flipped is answered by a mock.
 const out = '../../qa-local/taurus/connections';
-const port = 8798;
 let home: string;
 let server: ChildProcess;
 let connectors: ConnectorInfo[];
 
 test.describe.configure({ mode: 'serial' });
+test.use({ reducedMotion: 'reduce' });
 test.beforeAll(async () => {
   mkdirSync(out, { recursive: true });
   home = mkdtempSync(join(tmpdir(), 'taurus-connections-'));
-  server = spawn(process.execPath, ['../server/src/index.ts'], { env: { ...process.env, TAURUS_HOME: home, TAURUS_PORT: String(port), TAURUS_PUBLIC_URL: 'http://localhost:8787', TAURUS_BROKER_URL: '' }, stdio: 'ignore' });
+  const probe = createServer();
+  await new Promise<void>(resolve => probe.listen(0, '127.0.0.1', resolve));
+  const address = probe.address();
+  if (!address || typeof address === 'string') throw new Error('Couldn’t reserve a temporary Taurus server port.');
+  const { port } = address;
+  await new Promise<void>(resolve => probe.close(() => resolve()));
+  server = spawn(process.execPath, ['../server/src/index.ts'], { env: { ...process.env, TAURUS_HOME: home, TAURUS_HOST: '127.0.0.1', TAURUS_PORT: String(port), TAURUS_PUBLIC_URL: 'http://localhost:8787', TAURUS_BROKER_URL: '' }, stdio: 'ignore' });
   for (let i = 0; i < 50 && !connectors; i++) {
     try { connectors = (await (await fetch(`http://127.0.0.1:${port}/api/connectors`)).json()).connectors; } catch { await new Promise(r => setTimeout(r, 200)); }
   }
@@ -47,20 +54,17 @@ test('every connector is a tile with its mark, name and one line, in plain group
   for (const name of ['Notion', 'Todoist', 'Trello', 'Asana', 'Jira', 'GitLab', 'Discord', 'Telegram', 'Microsoft Teams', 'Zoom', 'Dropbox', 'Box', 'OneDrive and SharePoint files', 'Google Drive and Docs', 'Airtable', 'Spotify', 'Apple Health (export file)', 'RSS and Atom feeds', 'Weather (Open-Meteo)', 'Obsidian']) {
     await expect(page.locator('.app-name', { hasText: name }).first()).toBeVisible();
   }
-  expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
+  expect((await new AxeBuilder({ page }).analyze()).violations.flatMap(v => v.nodes.map(node => ({ rule: v.id, target: node.target })))).toEqual([]);
   await page.screenshot({ path: `${out}/connections-light-1440.png`, fullPage: true });
 
   // A sign-in connector opens as a sheet: one Sign in button, which says plainly when Taurus's app isn't ready yet.
-  // Developer keys only appear behind "Use your own developer app" (owner, November 19, 2026: no "bs auth").
+  // When one-tap sign-in is unavailable, the sheet shows the developer setup next to the disabled button.
   await page.locator('.app-tile', { has: page.locator('.app-name', { hasText: /^Todoist$/ }) }).click();
   const sheet = page.getByRole('dialog', { name: 'Todoist' });
   await expect(page).toHaveURL(/#connections\/todoist$/);
   await expect(sheet.getByText('Not yet tried with a real account.')).toBeVisible();
-  await expect(sheet.getByText('Sign in with Todoist')).toHaveAttribute('aria-disabled', 'true');
-  await expect(sheet.getByText('Signing in with Todoist isn’t ready yet.')).toBeVisible();
-  await expect(sheet.getByLabel('Todoist client secret')).toBeHidden();
-  await expect(sheet.getByText('Todoist App Management Console')).toBeHidden();
-  await sheet.getByText('Use your own developer app').click();
+  await expect(sheet.getByText('Sign in with Todoist', { exact: true })).toHaveAttribute('aria-disabled', 'true');
+  await expect(sheet.getByText('One-tap Todoist sign-in isn’t switched on yet.')).toBeVisible();
   await expect(sheet.getByText('Todoist App Management Console')).toBeVisible();
   await expect(sheet.getByLabel('Todoist client secret')).toHaveAttribute('type', 'password');
   expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
@@ -146,4 +150,36 @@ test('connections at phone size, dark', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Weather (Open-Meteo)' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: `${out}/connections-dark-390.png`, fullPage: true });
+});
+
+test('Composio refreshes the account inventory and keeps app search focused', async ({ page }) => {
+  await mock(page);
+  await page.route('**/api/connectors', route => route.fulfill({
+    json: { connectors: connectors.map(c => c.id === 'composio' ? { ...c, connected: true, ready: true } : c) },
+  }));
+  let refreshed = false;
+  await page.route('**/api/composio', route => {
+    if (route.request().method() === 'POST') refreshed = true;
+    return route.fulfill({ json: {
+      catalog: [['Pipedrive', 'pipedrive'], ['Vercel', 'vercel']],
+      readers: { pipedrive: 'Open deals' },
+      apps: refreshed ? [
+        { id: 'example-work', slug: 'pipedrive', name: 'Pipedrive', reads: 'Open deals' },
+        { id: 'example-personal', slug: 'pipedrive', name: 'Pipedrive', reads: 'Open deals' },
+      ] : [],
+    } });
+  });
+  await page.goto('/#connections/composio');
+  const sheet = page.getByRole('dialog', { name: 'Composio' });
+  await sheet.getByRole('button', { name: 'Refresh accounts' }).click();
+  await expect(sheet.getByText('Pipedrive · Account 1')).toBeVisible();
+  await expect(sheet.getByText('Pipedrive · Account 2')).toBeVisible();
+  await expect(sheet.getByLabel('Project API key')).toBeHidden();
+  await sheet.getByRole('searchbox', { name: 'Find a Composio app' }).fill('Vercel');
+  await expect(sheet.getByText('Pipedrive · Account 1')).toHaveCount(0);
+  await expect(sheet.getByText('Vercel', { exact: true })).toBeVisible();
+  await sheet.getByRole('searchbox', { name: 'Find a Composio app' }).clear();
+  await page.screenshot({ path: `${out}/composio-accounts-1440.png` });
+  await sheet.getByText('Project settings', { exact: true }).click();
+  await expect(sheet.getByLabel('Project API key')).toBeVisible();
 });

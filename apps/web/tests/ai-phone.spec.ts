@@ -26,7 +26,7 @@ const aiConnectors = providers.map(([id, name, maker]) => ({
     : [{ key: `${id.toUpperCase()}_API_KEY`, label: `${maker} key`, secret: true, appKey: false, set: false }, { key: `${id.toUpperCase()}_MODEL`, label: 'Model', secret: false, appKey: false, set: false, placeholder: 'default' }],
 }));
 
-async function open(page: Page, signedIn: boolean) {
+async function open(page: Page, signedIn: boolean, account = { confirmed: false }) {
   await mock(page);
   let current = info(signedIn);
   const posts: unknown[] = [];
@@ -34,8 +34,12 @@ async function open(page: Page, signedIn: boolean) {
     if (r.request().method() === 'POST') { const body = r.request().postDataJSON(); posts.push(body); current = { ...current, ...(body.provider !== undefined ? { chosen: body.provider } : {}), ...(body.freeModel ? { freeModel: body.freeModel } : {}) }; }
     return r.fulfill({ json: current });
   });
-  await page.route('**/api/ai/plans*', r => r.fulfill({ json: { plans: [{ id: 'chatgpt-plan', installed: true, signedIn: false }] } }));
-  await page.route('**/api/ai/plans/login', r => { posts.push({ login: r.request().postDataJSON().id }); return r.fulfill({ json: { ok: true } }); });
+  await page.route('**/api/ai/plans*', r => r.fulfill({ json: { plans: [{ id: 'chatgpt-plan', installed: true, signedIn: account.confirmed, how: account.confirmed ? 'your ChatGPT account' : undefined }] } }));
+  await page.route('**/api/ai/plans/login', r => {
+    const { id, mode, attempt, op } = r.request().postDataJSON();
+    if (!op) posts.push({ login: id, mode });
+    return r.fulfill({ json: { login: { attempt: attempt ?? 'fixture-attempt', mode: 'browser', state: account.confirmed ? 'confirmed' : 'waiting' } } });
+  });
   await page.route('**/api/connectors/*/fields', r => { posts.push({ fields: r.request().url().split('/').at(-2), values: r.request().postDataJSON().values }); return r.fulfill({ json: { connectors: aiConnectors } }); });
   await page.route('**/api/connectors', r => r.fulfill({ json: { connectors: aiConnectors, redirectUri: '', home: '~/.taurus' } }));
   await page.goto('/#ai');
@@ -58,7 +62,7 @@ test('with nothing connected: tabs of logo cards, an OpenRouter key pasted right
   await chatgpt.click();
   await page.getByRole('dialog', { name: 'ChatGPT' }).getByRole('button', { name: 'Sign in with ChatGPT' }).click();
   await expect(page.getByRole('dialog', { name: 'ChatGPT' })).toContainText('Finish signing in with ChatGPT in your browser');
-  await page.getByRole('dialog', { name: 'ChatGPT' }).getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('dialog', { name: 'ChatGPT' }).getByRole('button', { name: 'Close' }).click();
 
   await tabs.getByRole('tab', { name: 'API keys' }).click();
   const grid = page.getByRole('tabpanel');
@@ -68,6 +72,9 @@ test('with nothing connected: tabs of logo cards, an OpenRouter key pasted right
   const small = await page.evaluate(() => [...document.querySelectorAll('main *')].filter(el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) && (el as HTMLElement).offsetParent && parseFloat(getComputedStyle(el).fontSize) < 13).map(el => el.textContent!.slice(0, 40)));
   expect(small).toEqual([]);
   await page.screenshot({ path: `${shots}/ai/ai-light-1440.png`, fullPage: true });
+  await grid.getByRole('searchbox', { name: 'Find an AI provider' }).fill('mistral');
+  await expect(grid.getByRole('button')).toHaveCount(1);
+  await grid.getByRole('searchbox', { name: 'Find an AI provider' }).clear();
 
   await grid.getByRole('button', { name: /OpenRouter/ }).click();
   const sheet = page.getByRole('dialog', { name: 'OpenRouter' });
@@ -75,8 +82,43 @@ test('with nothing connected: tabs of logo cards, an OpenRouter key pasted right
   await expect(sheet.getByText(/may keep what you send/)).toBeVisible();
   await sheet.getByLabel('Or paste an OpenRouter key').fill('sk-or-v1-example');
   await sheet.getByRole('button', { name: 'Save' }).click();
-  await expect.poll(() => posts).toEqual([{ login: 'chatgpt-plan' }, { fields: 'openrouter', values: { OPENROUTER_API_KEY: 'sk-or-v1-example' } }]);
+  await expect.poll(() => posts).toEqual([{ login: 'chatgpt-plan', mode: 'browser' }, { fields: 'openrouter', values: { OPENROUTER_API_KEY: 'sk-or-v1-example' } }]);
   await expect(page.getByRole('link', { name: 'AI', exact: true })).toHaveAttribute('aria-current', 'page');
+});
+
+test('ChatGPT device login can be cancelled and verifies the account before enabling it', async ({ page }) => {
+  const account = { confirmed: false };
+  const posts = await open(page, false, account);
+  let sequence = 0;
+  let cancelCount = 0;
+  await page.route('**/api/ai/plans/login', route => {
+    const body = route.request().postDataJSON();
+    if (body.op === 'cancel') cancelCount++;
+    const attempt = body.attempt ?? `example-${++sequence}`;
+    const state = body.op === 'cancel' ? 'cancelled' : account.confirmed ? 'confirmed' : 'waiting';
+    return route.fulfill({ json: { login: { attempt, state, mode: 'device', ...(body.op === 'status' && state === 'waiting' && { device: { authorizationUrl: 'https://auth.openai.com/codex/device', userCode: 'DEMO-USE1' } }) } } });
+  });
+  await page.getByRole('tabpanel').getByRole('button', { name: /ChatGPT/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'ChatGPT' });
+  await sheet.getByRole('button', { name: 'Use a device code' }).click();
+  await expect(sheet.getByText('DEMO-USE1')).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'Open ChatGPT' })).toHaveAttribute('href', 'https://auth.openai.com/codex/device');
+  expect((await new AxeBuilder({ page }).include('.ai-sheet').analyze()).violations.map(v => v.id)).toEqual([]);
+  await page.screenshot({ path: `${shots}/ai/device-sign-in-1440.png` });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: `${shots}/ai/device-sign-in-390.png` });
+  await sheet.getByRole('button', { name: 'Cancel sign-in' }).click();
+  await expect(sheet.getByText('Sign-in cancelled.')).toBeVisible();
+  await expect(sheet.getByText('DEMO-USE1')).toHaveCount(0);
+  expect(cancelCount).toBe(1);
+  await sheet.getByRole('button', { name: 'Use a device code' }).click();
+  await expect(sheet.getByText('DEMO-USE1')).toBeVisible();
+  account.confirmed = true;
+  await expect(sheet.getByText('Signed in with your ChatGPT account.')).toBeVisible();
+  await expect(sheet.getByText('DEMO-USE1')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Use ChatGPT in Taurus' }).click();
+  await expect.poll(() => posts).toContainEqual({ fields: 'chatgpt-plan', values: { CHATGPT_PLAN_ON: '1' } });
 });
 
 test('signed in: pick the free model on OpenRouter\'s card, and choose which AI writes under Who answers', async ({ page }) => {

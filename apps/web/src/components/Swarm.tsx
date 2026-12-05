@@ -140,7 +140,7 @@ function pan(h: SwarmHelper, s: Pick<SwarmData, 'width' | 'height'>) {
 // The pointer (owner, November 5, 2026: "make it so the agent swarm cursors are slightly curved and look modern"):
 // softly rounded corners, gently drawn-in sides and a white rim, tip still at (2, 2). The same path is in the desktop
 // overlay (apps/desktop/src/overlay.ts).
-const ARROW = 'M3.2 2.4C2.5 1.9 1.7 2.5 1.9 3.3Q3.8 11.3 5.2 19.9C5.4 21 6.8 21.3 7.4 20.3L10.9 14.9C11.3 14.3 11.9 13.9 12.6 13.8L18.6 12.9C19.7 12.7 20 11.3 19 10.7Q10.8 7.1 3.2 2.4Z';
+const ARROW = 'M3.4 2.3C2.4 1.9 1.6 2.8 2 3.8L7.1 20.6C7.5 21.9 9.2 22 9.7 20.8L10.6 14.8C10.8 13.9 11.3 13.4 12.2 13.2L19 12.6C20.3 12.2 20.4 10.5 19.2 9.9Z';
 const Arrow = ({ colour }: { colour: string }) => <svg className="swarm-arrow" width="22" height="24" viewBox="0 0 22 24" aria-hidden="true">
   <path d={ARROW} fill={colour} stroke="#FFFFFF" strokeWidth="1.5" strokeLinejoin="round" />
 </svg>;

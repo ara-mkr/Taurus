@@ -15,7 +15,6 @@ import { Phone } from './components/Phone';
 import { ProfilePage } from './components/Profile';
 import { Schedule, Skills } from './components/Skills';
 import { BrainPage } from './components/Brain';
-import { House } from './components/House';
 import { LegalPage } from './components/Legal';
 import { BotsPage } from './components/Bots';
 import { useBotRecorder } from './bots';
@@ -29,10 +28,12 @@ import { Backdrop, daypart, dayLine, nowDoing, Rail, TopBar } from './components
 import { readVoice, saveVoice, useVoice, VoiceStrip, type VoiceSettings } from './components/Voice';
 import { unlockAudio } from './speech';
 
-type Page = { kind: 'ask' | 'ring' | 'house' | 'profile' | 'brain' | 'legal' | 'bots' } | { kind: 'hud' } | { kind: 'settings'; page: keyof typeof settingsPages };
+type Page = { kind: 'ask' | 'ring' | 'profile' | 'brain' | 'legal' | 'bots' } | { kind: 'hud' } | { kind: 'settings'; page: keyof typeof settingsPages };
 function readPage(): Page {
   const hash = location.hash.slice(1);
-  if (hash === 'ask' || hash === 'ring' || hash === 'house' || hash === 'profile' || hash === 'legal') return { kind: hash };
+  if (hash === 'ask' || hash === 'ring' || hash === 'profile' || hash === 'legal') return { kind: hash };
+  // House is out of the UI for now (owner, November 24, 2026: "js remove house for now"); an old #house link lands on Home.
+  if (hash === 'house') return { kind: 'hud' };
   // Bots (November 23, 2026): #bots, or #bots/<id> to open one bot's chat.
   if (hash === 'bots' || hash.startsWith('bots/')) return { kind: 'bots' };
   // The Brain (November 16, 2026): #brain, or #brain/<note> to open one note.
@@ -65,6 +66,7 @@ function withoutSamples(data: Dashboard): Dashboard {
     needs: sections.needs.live ? data.needs : [],
     schedule: sections.schedule.live ? data.schedule : [],
     inbox: sections.inbox.live ? data.inbox : [],
+    mail: sections.inbox.live ? data.mail : [],
     body: sections.body.live ? data.body : { sources: [] },
     numbers: sections.numbers.live ? data.numbers : [],
   };
@@ -224,7 +226,7 @@ function Workspace() {
   }, [prefs]);
 
   useEffect(() => {
-    const title = page.kind === 'ask' ? 'Ask' : page.kind === 'house' ? 'House' : page.kind === 'profile' ? 'Profile' : page.kind === 'brain' ? 'Brain' : page.kind === 'legal' ? 'Legal' : page.kind === 'bots' ? 'Bots' : page.kind === 'hud' ? 'Home' : page.kind === 'settings' ? settingsPages[page.page] : '';
+    const title = page.kind === 'ask' ? 'Ask' : page.kind === 'profile' ? 'Profile' : page.kind === 'brain' ? 'Brain' : page.kind === 'legal' ? 'Legal' : page.kind === 'bots' ? 'Bots' : page.kind === 'hud' ? 'Home' : page.kind === 'settings' ? settingsPages[page.page] : '';
     document.title = title ? `${title} · Taurus` : 'Taurus';
   }, [page]);
 
@@ -300,7 +302,6 @@ function Workspace() {
       <div className="stage">
         <TopBar profile={profile} now={now} line={dayLine(visibleData, now, true)} onTabs={() => setTabsOpen(o => !o)} tabsOpen={tabsOpen} onLanguage={setLanguage} />
         {(error || saveError) && <p className="banner-problem" role="status">{[error, saveError].filter(Boolean).join(' ')}</p>}
-        {page.kind === 'house' && <House onProposal={update} />}
         {page.kind === 'brain' && <BrainPage onAsk={ask} />}
         {page.kind === 'legal' && <LegalPage />}
         {page.kind === 'bots' && <BotsPage onAsk={q => void ask(q)} pending={pending} />}

@@ -3,9 +3,9 @@
 // taurus-hands refuses the never-list again on its own.
 
 export interface HandsSettings { on: boolean; act: string[]; look: string[]; chrome: boolean }
-// The owner's first choices: Canva and Notes may act, Google Chrome may only be looked at. Acting is off until he
+// The owner's first choices: Canva, Notes and Spotify (November 24, 2026: pressing play on a search, like OpenMausBot) may act, Google Chrome may only be looked at. Acting is off until he
 // switches it on in the tray.
-export const defaults: HandsSettings = { on: false, act: ['Canva', 'Notes'], look: ['Google Chrome'], chrome: false };
+export const defaults: HandsSettings = { on: false, act: ['Canva', 'Notes', 'Spotify', 'Google Chrome'], look: [], chrome: false };
 
 const neverNames = ['1Password', '1Password 7', 'Bitwarden', 'LastPass', 'Dashlane', 'Keychain Access', 'Passwords', 'System Settings', 'System Preferences',
   'Terminal', 'iTerm', 'iTerm2', 'Warp', 'Ghostty', 'Taurus'];

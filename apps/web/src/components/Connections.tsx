@@ -44,29 +44,58 @@ export function AppLogo({ id, name, size = 44 }: { id: string; name: string; siz
 function ComposioApps({ connected }: { connected: boolean }) {
   const [info, setInfo] = useState<ComposioInfo | null>(null);
   const [query, setQuery] = useState('');
-  useEffect(() => { api.composio().then(setInfo).catch(() => setInfo(null)); }, [connected]);
-  if (!info) return null;
+  const [refreshing, setRefreshing] = useState(false);
+  const [problem, setProblem] = useState('');
+  useEffect(() => {
+    let active = true;
+    api.composio().then(next => { if (active) setInfo(next); })
+      .catch(() => { if (active) setProblem('Couldn’t load the Composio app directory.'); });
+    return () => { active = false; };
+  }, [connected]);
+  const refresh = async () => {
+    setRefreshing(true);
+    setProblem('');
+    try { setInfo(await api.composio(true)); }
+    catch (e) { setProblem((e as Error).message); }
+    finally { setRefreshing(false); }
+  };
+  if (!info) return problem ? <p className="problem" role="alert">{problem}</p> : null;
   const mine = new Set(info.apps.map(a => a.slug));
   const q = query.trim().toLowerCase();
-  const found = q ? info.catalog.filter(([name, slug]) => name.toLowerCase().includes(q) || slug.includes(q)).sort(([a], [b]) => Number(!a.toLowerCase().startsWith(q)) - Number(!b.toLowerCase().startsWith(q))).slice(0, 12) : [];
+  const connectedApps = info.apps.filter(app => !q || app.name.toLowerCase().includes(q) || app.slug.includes(q));
+  const accountTotals = new Map<string, number>();
+  const accountOrder = new Map<string, number>();
+  for (const app of info.apps) accountTotals.set(app.slug, (accountTotals.get(app.slug) ?? 0) + 1);
+  const found = q ? info.catalog.filter(([name, slug]) => !mine.has(slug) && (name.toLowerCase().includes(q) || slug.includes(q)))
+    .sort(([a], [b]) => Number(!a.toLowerCase().startsWith(q)) - Number(!b.toLowerCase().startsWith(q))).slice(0, 12) : [];
   const readCount = Object.keys(info.readers).length;
   return <div className="composio">
-    {connected && <>
-      <h3>Your Composio apps</h3>
-      {info.apps.length === 0 ? <p className="muted">None yet. Connect apps in Composio under the same user ID; they show here after the next refresh.</p>
-        : <ul className="app-rows">{info.apps.map(app => <li key={app.slug}>
-          <span>{app.name}</span>
-          <span className={app.error ? 'problem' : 'muted'}>{app.error ?? (app.reads ? `Reads: ${app.reads.toLowerCase()}` : 'Connected. Taurus has no reader for it yet')}</span>
-        </li>)}</ul>}
-    </>}
     <label className="find">
-      <span>Look up any of Composio’s {info.catalog.length.toLocaleString('en-US')} apps. Taurus reads {readCount} of them.</span>
+      <span>Find a Composio app</span>
       <input type="search" placeholder="Pipedrive, Zendesk, Vercel…" value={query} onChange={e => setQuery(e.target.value)} />
     </label>
-    {q && (found.length === 0 ? <p className="muted">Composio doesn’t list “{query}”.</p> : <ul className="app-rows">{found.map(([name, slug]) => <li key={slug}>
-      <span>{name}</span>
-      <span className="muted">{info.readers[slug] ? `${mine.has(slug) ? 'Connected. ' : ''}Reads: ${info.readers[slug].toLowerCase()}` : mine.has(slug) ? 'Connected. Not read yet' : 'In Composio. Not read yet'}</span>
-    </li>)}</ul>)}
+    {connected && <>
+      <h3>Your Composio apps</h3>
+      <div className="actions">
+        <a href="https://platform.composio.dev/" target="_blank" rel="noreferrer">Manage accounts in Composio</a>
+        <button type="button" className="text-button" disabled={refreshing} onClick={() => void refresh()}>{refreshing ? 'Refreshing…' : 'Refresh accounts'}</button>
+      </div>
+      {problem && <p className="problem" role="alert">{problem}</p>}
+      {info.apps.length === 0 ? <p className="muted">Connect apps in your Composio project under the same user ID, then refresh.</p>
+        : !connectedApps.length ? <p className="muted">No connected accounts match your search.</p>
+        : <ul className="app-rows">{connectedApps.map(app => {
+          const index = (accountOrder.get(app.slug) ?? 0) + 1;
+          accountOrder.set(app.slug, index);
+          return <li key={app.id ?? `${app.slug}-${index}`}>
+          <span>{app.name}{(accountTotals.get(app.slug) ?? 0) > 1 && ` · Account ${index}`}</span>
+          <span className={app.error ? 'problem' : 'muted'}>{app.error ?? (app.reads ? `Reads: ${app.reads.toLowerCase()}` : 'Connected. Taurus has no reader for it yet')}</span>
+        </li>;
+        })}</ul>}
+    </>}
+    {!q && <p className="muted">{info.catalog.length.toLocaleString('en-US')} apps in Composio · {readCount} with Taurus readers</p>}
+    {q && (found.length ? <><h3>Available in Composio</h3><ul className="app-rows">{found.map(([name, slug]) => <li key={slug}>
+      <span>{name}</span><span className="muted">{info.readers[slug] ? `Reads: ${info.readers[slug].toLowerCase()}` : 'No Taurus reader yet'}</span>
+    </li>)}</ul></> : !connectedApps.length && <p className="muted">No apps match “{query}”.</p>)}
   </div>;
 }
 
@@ -80,7 +109,7 @@ function status(c: ConnectorInfo, allow: boolean) {
 // What it takes to connect, in words, for a tile that isn't connected yet.
 function how(c: ConnectorInfo) {
   if (c.auth === 'switch') return 'No account needed';
-  if (c.auth === 'oauth') return c.oneClick || c.ready ? 'Sign in' : c.fields.some(f => f.instead) ? 'Paste a key' : 'Sign-in coming soon';
+  if (c.auth === 'oauth') return c.oneClick || c.ready ? 'Sign in' : 'Set up sign-in';
   return c.fields.some(f => f.secret) ? 'Paste a key' : 'Add an address';
 }
 
@@ -89,12 +118,18 @@ function ConnectorBody({ c, onChange, allow = false }: { c: ConnectorInfo; onCha
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [composioRevision, setComposioRevision] = useState(0);
   const dirty = Object.values(values).some(Boolean);
 
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true); setMessage('');
-    try { onChange((await api.saveFields(c.id, values)).connectors); setValues({}); setMessage('Saved.'); }
+    try {
+      onChange((await api.saveFields(c.id, values)).connectors);
+      if (c.id === 'composio') setComposioRevision(value => value + 1);
+      setValues({});
+      setMessage('Saved.');
+    }
     catch (error) { setMessage((error as Error).message); }
     finally { setBusy(false); }
   }
@@ -161,14 +196,14 @@ function ConnectorBody({ c, onChange, allow = false }: { c: ConnectorInfo; onCha
   return <>
     {c.mockOnly && <p className="muted">{allow ? 'Built from the provider’s documentation and tested only against sample responses. Not yet tried with a real account.' : `Built from ${name}’s published documentation and tested against sample responses. Not yet tried with a real account.`}</p>}
     {c.lastError && <p className="problem">{c.lastError}</p>}
-    {c.id === 'composio' && <ComposioApps connected={c.connected} />}
+    {c.id === 'composio' && <ComposioApps key={composioRevision} connected={c.connected} />}
     {c.auth === 'switch' ? <div className="actions">
       <button type="button" className={c.connected ? '' : 'primary'} onClick={() => toggle(!c.connected)} disabled={busy}>{c.connected ? 'Turn off' : allow ? 'Allow' : 'Turn on'}</button>
       <a href={c.setupUrl} target="_blank" rel="noreferrer">{allow ? 'Setup page' : 'About this source'}</a>
       {message && <span role="status" className="muted">{message}</span>}
     </div> : c.auth === 'oauth' && !allow ? <>
       {/* One button to the company's own sign-in page; keys only if you open the links under it (November 19, 2026). */}
-      {fieldForm(c.fields.filter(f => !f.appKey && !f.instead), true)}
+      {fieldForm(c.fields.filter(f => !f.appKey && !f.instead), c.ready || c.connected)}
       {/* More than one account (November 20, 2026: "i have multipe emails"): each one signed in, and another. */}
       {c.connected && (c.accounts?.length ?? 0) > 0 && <div className="accounts">
         <h3>{(c.accounts?.length ?? 0) > 1 ? `${c.accounts!.length} accounts, all read together` : 'Signed in as'}</h3>
@@ -178,17 +213,29 @@ function ConnectorBody({ c, onChange, allow = false }: { c: ConnectorInfo; onCha
         </li>)}</ul>
         {onThisMac() && <a className="button" href={`/api/oauth/start/${c.id}?add${desktop ? '&outside' : ''}`} target={desktop ? '_blank' : undefined} rel={desktop ? 'noreferrer' : undefined}>Add another {name} account</a>}
       </div>}
-      {c.oneClick && /^(gmail|google-)/.test(c.id) && <p className="muted">Google lets an address in only once it’s a test user of Taurus’s sign-in app, while that app is in Testing. If Google says access is blocked, add that address under Test users in Google Cloud (project oxbot-513223, Google Auth Platform, Audience), then sign in again.</p>}
-      {!c.ready && !c.connected && <p className="muted">Signing in with {name} isn’t ready yet.{c.fields.some(f => f.instead) ? ' You can use a personal key for now.' : ''}</p>}
+      {c.fields.some(f => f.key === 'GOOGLE_CLIENT_ID') && <p className="muted">Taurus’s Google sign-in app is still in Testing, so Google warns before it lets you in. “Google hasn’t verified this app”: choose Advanced, then Continue. “Has not completed the Google verification process” or “access blocked”: that address isn’t a test user yet. Add it under Test users in Google Cloud (project “Taurus”, ID oxbot-513223, Google Auth Platform, Audience), then sign in again.</p>}
+      {/* No sign-in yet (owner, November 24, 2026: "spotify does not have a login button ... u cant sign in"): say why, and
+          put the way to set it up right here instead of folded away. */}
+      {!c.ready && !c.connected && <div className="setup-signin">
+        <p><strong>One-tap {name} sign-in isn’t switched on yet.</strong> {name} only lets apps it knows send you to its sign-in page, and Taurus’s own {name} app hasn’t been registered with {name}. Until it is, set up sign-in once with your own free {name} developer app{c.fields.some(f => f.instead) ? ', or paste a personal key' : ''}:</p>
+        <ol className="steps">
+          <li>Open <a href={c.setupUrl} target="_blank" rel="noreferrer">{name}’s developer page</a> and create an app. {c.setup}</li>
+          {c.redirectUri && <li>Add this redirect URL: <code className="copy" onClick={e => { void navigator.clipboard?.writeText(c.redirectUri!); (e.currentTarget as HTMLElement).dataset.copied = '1'; }} title="Click to copy">{c.redirectUri}</code></li>}
+          <li>Paste {c.fields.filter(f => f.appKey && !/optional/.test(f.label)).map(f => f.label.replace(`${name} `, '')).join(' and ')} below and save. Sign in with {name} lights up.</li>
+        </ol>
+        {fieldForm(c.fields.filter(f => f.appKey), true)}
+      </div>}
       {c.fields.some(f => f.instead) && <details className="own-keys" open={c.fields.some(f => f.instead && f.set)}>
         <summary>Use a personal key instead</summary>
         {fieldForm(c.fields.filter(f => f.instead), false)}
       </details>}
-      <details className="own-keys">
+      {(c.ready || c.connected) && <details className="own-keys">
         <summary>Use your own developer app</summary>
         {ownKeys}
-      </details>
-    </> : ownKeys}
+      </details>}
+    </> : c.id === 'composio' && c.connected
+      ? <details className="own-keys"><summary>Project settings</summary>{ownKeys}</details>
+      : ownKeys}
   </>;
 }
 

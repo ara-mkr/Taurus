@@ -101,6 +101,22 @@ export async function openApp(name: string, heard = '') {
   return `Opening ${name}.`;
 }
 
+// A web address in an app (owner, November 24, 2026: "open chrome ... youtube ... it cant click the browser nor type"):
+// the fixed program /usr/bin/open with the app and the address as arguments, so Taurus can go straight to the page
+// (a YouTube search, a site) instead of clicking through to it. http and https only.
+export async function openUrl(url: string, app?: string, heard = '') {
+  need();
+  let u: URL;
+  try { u = new URL(url); } catch { throw new HttpError(400, 'That isn’t a web address.'); }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new HttpError(400, 'Only http and https addresses open this way.');
+  const name = app ? findApp(app) : undefined;
+  const step = begin('mac', `Opening ${u.host}${name ? ` in ${name}` : ''}`, { by: 'taurus' });
+  try { await runner('open', name ? ['-a', appPath(name) ?? name, u.href] : [u.href]); step.done(`Opened ${u.host}${name ? ` in ${name}` : ''}`); }
+  catch (error) { step.fail(error); throw error; }
+  show({ id: `mac-${Date.now()}`, kind: 'mac', title: name ?? u.host, text: `Opened ${u.host}.`, app: name, said: heard });
+  return `Opening ${u.host}${name ? ` in ${name}` : ''}.`;
+}
+
 export async function runningApps(): Promise<string[]> {
   if (!isMac()) return [];
   const out = await runner('osascript', ['-e', 'tell application "System Events" to get name of every application process whose background only is false']).catch(() => '');
@@ -343,4 +359,70 @@ export async function macCalendar(fromMs: number, toMs: number, ask = true): Pro
   out.status = Number(out.status);
   if (out.status !== 3) throw new HttpError(409, out.status === 0 ? 'macOS hasn’t asked yet. Turn Apple Calendar off and on to see its question.' : 'macOS isn’t letting Taurus see your calendars. Allow Taurus in System Settings, Privacy & Security, Calendars (Full Access).');
   return out.events ?? [];
+}
+
+// ---------- Contacts on this Mac (owner, November 24, 2026: "figure out a way for it to acc call cus it never does
+// for some reason even when i ask") ----------
+// "Call mom" never worked because Taurus had no way to know who mom is. One fixed JavaScript for Automation script asks
+// Apple's Contacts framework for people whose name or nickname matches the words, and returns only their names and
+// phone numbers. Read only; the Contacts app isn't opened, nothing is written, nothing leaves this Mac except the one
+// number that goes on the approval card the owner sees. The words are passed as an argument. The first time, macOS asks
+// whether Taurus may see his contacts.
+const CONTACTS = `function run(argv) {
+  ObjC.import('Contacts');
+  const store = $.CNContactStore.alloc.init;
+  let status = Number($.CNContactStore.authorizationStatusForEntityType($.CNEntityTypeContacts));
+  if (status === 0 && argv[1] === 'ask') {
+    let done = false;
+    store.requestAccessForEntityTypeCompletionHandler($.CNEntityTypeContacts, () => { done = true; });
+    const until = $.NSDate.dateWithTimeIntervalSinceNow(90);
+    while (!done && $.NSDate.date.compare(until) < 0) $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.2));
+    status = Number($.CNContactStore.authorizationStatusForEntityType($.CNEntityTypeContacts));
+  }
+  if (status !== 3 && status !== 4) return JSON.stringify({ status: status });
+  const keys = $(['givenName', 'familyName', 'nickname', 'organizationName', 'phoneNumbers']);
+  const text = v => (v && !v.isNil()) ? ObjC.unwrap(v) : '';
+  const want = String(argv[0] || '').toLowerCase().trim();
+  const pick = list => {
+    const out = [];
+    for (let i = 0; i < Number(list.count) && out.length < 8; i++) {
+      const c = list.objectAtIndex(i);
+      const name = [text(c.givenName), text(c.familyName)].filter(Boolean).join(' ') || text(c.organizationName);
+      const nick = text(c.nickname);
+      const phones = [];
+      for (let j = 0; j < Number(c.phoneNumbers.count); j++) {
+        const p = c.phoneNumbers.objectAtIndex(j);
+        const label = p.label && !p.label.isNil() ? text($.CNLabeledValue.localizedStringForLabel(p.label)) : '';
+        phones.push({ label: label, number: text(p.value.stringValue) });
+      }
+      if (phones.length) out.push({ name: name || nick, nickname: nick || undefined, phones: phones });
+    }
+    return out;
+  };
+  let found = pick(store.unifiedContactsMatchingPredicateKeysToFetchError($.CNContact.predicateForContactsMatchingName(want), keys, $()));
+  if (!found.length) {
+    const all = store.unifiedContactsMatchingPredicateKeysToFetchError($.CNContact.predicateForContactsInContainerWithIdentifier(store.defaultContainerIdentifier), keys, $());
+    const near = $.NSMutableArray.array;
+    for (let i = 0; i < Number(all.count); i++) {
+      const c = all.objectAtIndex(i);
+      const words = [text(c.givenName), text(c.familyName), text(c.nickname), text(c.organizationName)].join(' ').toLowerCase();
+      if (want && words.indexOf(want) >= 0) near.addObject(c);
+    }
+    found = pick(near);
+  }
+  return JSON.stringify({ status: 3, people: found });
+}`;
+export interface MacContact { name: string; nickname?: string; phones: { label: string; number: string }[] }
+export async function macContacts(name: string, ask = true): Promise<MacContact[]> {
+  if (!isMac()) throw new HttpError(409, 'Looking up contacts works only when Taurus runs on a Mac.');
+  if (runner === real && underTest()) throw new HttpError(409, 'Not in tests.');
+  const words = name.replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
+  if (!words) return [];
+  const step = begin('tool', `Looking up ${words} in Contacts`, { by: 'taurus' });
+  try {
+    const out = JSON.parse(await runner('osascript', ['-l', 'JavaScript', '-e', CONTACTS, words, ask ? 'ask' : 'check']) || '{}') as { status?: number | string; people?: MacContact[] };
+    if (Number(out.status) !== 3) throw new HttpError(409, Number(out.status) === 0 ? 'macOS hasn’t asked about Contacts yet. Try again and allow it.' : 'macOS isn’t letting Taurus see your contacts. Allow Taurus in System Settings, Privacy & Security, Contacts.');
+    step.done(`${out.people?.length ?? 0} found for ${words}`);
+    return out.people ?? [];
+  } catch (error) { step.fail((error as Error).message); throw error; }
 }

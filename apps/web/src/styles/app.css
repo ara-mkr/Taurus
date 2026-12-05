@@ -182,6 +182,9 @@ main.standby { display: flex; flex-direction: column; justify-content: center; m
 .ai-tabs [role="tab"][aria-selected="true"] { color: var(--bg); background: var(--ink); }
 .ai .ai-panel { margin-top: 22px; }
 .ai-intro { margin-bottom: 16px; color: var(--ink-2); }
+.ai-directory-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; color: var(--ink-2); }
+.ai-directory-bar label { flex: 0 1 250px; }
+.ai-directory-bar input { width: 100%; }
 .ai .app-grid { padding: 0; list-style: none; }
 .ai .app-grid > li { display: grid; }
 .ai-tile { width: 100%; align-items: center; }
@@ -190,6 +193,10 @@ main.standby { display: flex; flex-direction: column; justify-content: center; m
 .ai-sheet-title .muted { font-size: 13px; }
 .ai-sheet-body { display: grid; gap: 14px; }
 .ai-sheet-body .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.ai-sheet-body .ai-sign-in { display: grid; justify-items: start; gap: 14px; margin: 0; }
+.ai-sign-in h2 { margin: 0; padding: 0; border: 0; font-size: 18px; }
+.ai-device-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0; }
+.ai-device-code code { padding: 8px 12px; border: 1px solid var(--rule-strong); font-size: 17px; letter-spacing: .05em; }
 .ai-key { display: grid; gap: 12px; }
 .ai-key label { display: grid; gap: 6px; font-weight: 550; }
 .ai-key input { font-weight: 400; }
@@ -198,3 +205,16 @@ main.standby { display: flex; flex-direction: column; justify-content: center; m
 .ai-pick { display: grid; gap: 12px; margin: 28px 0 0; padding: 0; border: 0; }
 .ai-pick legend { margin-bottom: 4px; font-weight: 620; }
 .ai .plan-usage { margin-top: 32px; }
+
+/* The Inbox card's mail list (November 24, 2026): read mail a step quieter than unread. */
+.mail-list { margin-top: 8px; }
+.mail-list li:not(.unread) .need-title { font-weight: 450; }
+.mail-list li:not(.unread) :is(.need-title, .need-detail) { opacity: .78; }
+.mail-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+.mail-list .need-detail { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Setting up a sign-in the sign-in service doesn't hold yet (November 24, 2026). */
+.setup-signin { display: grid; gap: 10px; margin-top: 4px; padding: 12px 14px; border: 1px solid var(--rule); }
+.setup-signin p { margin: 0; }
+code.copy { cursor: copy; word-break: break-all; }
+code.copy[data-copied]::after { content: "  copied"; color: var(--ink-2); font-family: inherit; }

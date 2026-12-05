@@ -242,7 +242,7 @@ export async function aiCard(prompt: string): Promise<AiCard> {
   const system = `You fill one card on a CEO's dashboard from the facts given. Reply with JSON only:
 {"title": string (max 5 words), "kind": "stat" | "list" | "bars" | "line" | "table" | "text", "value"?: string, "caption"?: string, "items"?: [{"label": string, "value"?: string, "detail"?: string}], "series"?: [{"label": string, "value": number}], "columns"?: string[], "rows"?: string[][], "text"?: string}
 stat: one big value with a caption. list: up to 8 items. bars or line: up to 30 series points in order. table: up to 8 rows. text: at most 60 words.
-Pick the kind the request asks for; otherwise the clearest one. Use only the facts. Sections named in sampleSections and history marked SAMPLE are fictional: say "Sample" in the caption if you use them. If the facts cannot answer, use kind "text" and say what is missing. Plain words, no emoji, no exclamation marks.`;
+Pick the kind the request asks for; otherwise the clearest one. Use only the facts. History marked SAMPLE is fictional: say "Sample" in the caption if you use it. Sections named in cantRead could not be read: say which and why instead of charting them. If the facts cannot answer, use kind "text" and say what is missing. Plain words, no emoji, no exclamation marks.`;
   const { text: reply, provider } = await askAI(system, [{ role: 'user', text: `Card request: ${ask}\n\nFacts:\n${facts}` }], true);
   const raw = json<Partial<AiCard>>(reply);
   const kinds: AiCard['kind'][] = ['stat', 'list', 'bars', 'line', 'table', 'text'];

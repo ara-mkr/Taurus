@@ -1,4 +1,4 @@
-import { BrowserWindow, globalShortcut, ipcMain, screen } from 'electron';
+import { BrowserWindow, globalShortcut, ipcMain, screen, type Rectangle } from 'electron';
 import { join } from 'node:path';
 import { CHARGE_OUT_MS } from '../../web/src/taurus-face';
 
@@ -6,7 +6,7 @@ import { CHARGE_OUT_MS } from '../../web/src/taurus-face';
 // look like its looking at what ur looking at and nods when understood, it should reply fast"; docs/21-taurus-anywhere.md).
 //
 // When "Hey Taurus" or a double clap opens the microphone while another app is in front, Taurus charges in beside the mouse on
-// the screen you're using, then walks to its bottom right, in a transparent window that clicks fall through. His eyes
+// the screen you're using (since November 24, 2026: a small pill under the notch instead), in a window clicks fall through. His eyes
 // follow the mouse. When Taurus accepts the question he nods, thinks, and his answer appears beside him the moment the
 // local server has it. He leaves by himself a few seconds after, or on Esc.
 //
@@ -15,10 +15,23 @@ import { CHARGE_OUT_MS } from '../../web/src/taurus-face';
 // The mouse position is read here with Electron's screen API and handed over as a point; nothing on screen is read.
 
 const testing = process.env.TAURUS_ANYWHERE_TEST === '1';
-const SIZE = { width: 440, height: 380 };
-const MARGIN = 20;
+// November 24, 2026, the owner: "instead of his big ass taurus mascot showing up in the corner, a lil taurus pill floats
+// right under the notch ... and its just sitting there and looks at ur shit answers". The window is a strip hanging from
+// the top centre of the screen you're on, just below the menu bar (and the notch); the pill sits at its top and the
+// answer opens in a card under it. Clicks still fall through all of it.
+// The window starts at the very top of the screen, over the menu bar, so the pill can grow out of the notch and shrink back
+// into it; the pill itself sits just under the menu bar (its top is sent to the page as `inset`).
+const SIZE = { width: 520, height: 340 };
+const GAP = 6;
+// Where the pill is drawn inside the window (taurus-anywhere.html): centred, GAP from the top, about this big.
+const PILL = { width: 240, height: 36 };
 type Phase = 'listening' | 'thinking' | 'answer' | 'error' | 'idle';
-interface Options { here: string; main: () => BrowserWindow | null }
+interface Options {
+  here: string; main: () => BrowserWindow | null;
+  // The pill's × (November 24, 2026): whether Taurus is still doing something (helpers or a swarm out), stopping all of
+  // that, and telling the dashboard's page to stop listening and talking.
+  busy?: () => Promise<boolean>; stop?: () => void; hush?: () => void;
+}
 
 export function taurusAnywhere(o: Options) {
   let win: BrowserWindow | null = null;
@@ -38,7 +51,8 @@ export function taurusAnywhere(o: Options) {
       ...(process.platform === 'darwin' ? { type: 'panel' as const } : {}),
       webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: false, preload: join(o.here, 'taurus-anywhere-preload.cjs') },
     });
-    w.setIgnoreMouseEvents(true);
+    // Clicks fall through everywhere; the pointer's moves are still passed in so the page can tell when it is over the ×.
+    w.setIgnoreMouseEvents(true, { forward: true });
     w.setAlwaysOnTop(true, 'screen-saver');
     w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     // Tests draw him but keep him off the screen of whoever runs them; Electron still captures the page.
@@ -56,35 +70,20 @@ export function taurusAnywhere(o: Options) {
   // another Space, he comes.
   function taurusInFront() {
     const m = o.main();
-    return Boolean(m && !m.isDestroyed() && m.isVisible() && !m.isMinimized());
+    // Only while you're using it (owner, November 24, 2026: with the dashboard open behind other apps "the little pill dont
+    // show up"). Behind other apps, hidden or minimised, the pill comes.
+    return Boolean(m && !m.isDestroyed() && m.isVisible() && !m.isMinimized() && m.isFocused());
   }
 
-  // He comes in beside the mouse on the screen you're using, then walks off to that screen's bottom corner (owner,
-  // November 19, 2026: "if u have multiple screens it should pop up to wherever u are kinda at near ur cursor but then
-  // moves to the side on that monitor"). He is drawn at the bottom right of his window (taurus-anywhere.html).
-  const OX_AT = { x: SIZE.width - 22 - 124, y: SIZE.height - 16 - 120 };
-  let walk: NodeJS.Timeout | undefined, toSide: NodeJS.Timeout | undefined;
-  let displayId = -1;
-  const clamp = (v: number, lo: number, hi: number) => Math.round(Math.max(lo, Math.min(hi, v)));
+  // The pill comes down from under the notch of the screen the mouse is on, and stays there.
+  let displayId = -1, inset = GAP;
   function place(w: BrowserWindow) {
-    clearInterval(walk); clearTimeout(toSide);
-    const c = screen.getCursorScreenPoint();
-    const display = screen.getDisplayNearestPoint(c), d = display.workArea;
+    const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     displayId = display.id;
-    const side = { x: Math.round(d.x + d.width - SIZE.width - MARGIN), y: Math.round(d.y + d.height - SIZE.height - MARGIN) };
-    const near = { x: clamp(c.x + 28 - OX_AT.x, d.x, d.x + d.width - SIZE.width), y: clamp(c.y + 28 - OX_AT.y, d.y, d.y + d.height - SIZE.height) };
-    w.setBounds({ ...near, ...SIZE });
-    // After he has landed, an eased walk to the corner, a frame at a time.
-    toSide = setTimeout(() => {
-      const from = near, start = Date.now(), ms = testing ? 0 : 650;
-      const step = () => {
-        if (!shown || w.isDestroyed()) { clearInterval(walk); return; }
-        const t = ms ? Math.min(1, (Date.now() - start) / ms) : 1, e = 1 - (1 - t) ** 3;
-        w.setBounds({ x: Math.round(from.x + (side.x - from.x) * e), y: Math.round(from.y + (side.y - from.y) * e), ...SIZE });
-        if (t >= 1) clearInterval(walk);
-      };
-      walk = setInterval(step, 16); step();
-    }, testing ? 0 : 1_100);
+    const b = display.bounds;
+    inset = Math.max(0, display.workArea.y - b.y) + GAP;
+    w.setBounds({ x: Math.round(b.x + (b.width - SIZE.width) / 2), y: b.y, ...SIZE });
+    send({ kind: 'inset', top: inset });
   }
 
   function follow() {
@@ -125,7 +124,7 @@ export function taurusAnywhere(o: Options) {
     clearTimeout(idle);
     if (!shown) return;
     shown = false; phase = 'idle';
-    clearInterval(gaze); clearInterval(walk); clearTimeout(toSide);
+    clearInterval(gaze);
     escape(false);
     send({ kind: 'dismiss' });
     clearTimeout(leaving);
@@ -150,23 +149,65 @@ export function taurusAnywhere(o: Options) {
     m.webContents.setBackgroundThrottling(on !== true);
   });
 
+  // The dashboard's page stopped him (a double clap while he listened, thought or talked): the pill goes at once.
+  ipcMain.on('taurus-anywhere:stopped', e => {
+    const m = o.main();
+    if (!m || m.isDestroyed() || e.sender.id !== m.webContents.id) return;
+    dismiss();
+  });
+  // The ×: only it takes clicks, and only while the pointer is over it.
+  ipcMain.on('taurus-anywhere:hover', (e, on: unknown) => {
+    if (!win || win.isDestroyed() || e.sender.id !== win.webContents.id) return;
+    win.setIgnoreMouseEvents(on !== true, { forward: true });
+  });
+  // Doing nothing (listening, answering, talking): it closes at once and he goes quiet. Still working on something
+  // (thinking, helpers in your apps, a swarm out): a heads-up first, and a second tap within five seconds stops it all.
+  let warned = 0;
+  ipcMain.on('taurus-anywhere:close', e => {
+    if (!win || win.isDestroyed() || e.sender.id !== win.webContents.id || !shown) return;
+    void (async () => {
+      const working = phase === 'thinking' || (await o.busy?.().catch(() => false)) === true;
+      if (working && Date.now() - warned > 5_000) {
+        warned = Date.now();
+        send({ kind: 'warn' });
+        leaveIn(90_000);
+        return;
+      }
+      warned = 0;
+      if (working) o.stop?.();
+      o.hush?.();
+      win?.setIgnoreMouseEvents(true, { forward: true });
+      dismiss();
+    })();
+  });
+
   const api = {
     get shown() { return shown; },
     get phase() { return phase; },
+    // Where the pill is on screen while it shows, so the cursors of helpers at work come out from under it.
+    rect(): Rectangle | undefined {
+      if (!shown || !win || win.isDestroyed()) return undefined;
+      const b = win.getBounds();
+      return { x: Math.round(b.x + (b.width - PILL.width) / 2), y: b.y + inset, width: PILL.width, height: PILL.height };
+    },
     event(name: string, data: unknown) {
       if (name !== 'voice') return;
-      const d = (data ?? {}) as { phase?: string; said?: unknown; text?: unknown };
+      const d = (data ?? {}) as { phase?: string; said?: unknown; text?: unknown; bot?: { name?: unknown; colour?: unknown; horn?: unknown; eyes?: unknown } };
       const next = d.phase as Phase;
       if (!['listening', 'thinking', 'answer', 'error', 'idle'].includes(next)) return;
       const said = typeof d.said === 'string' ? d.said.slice(0, 200) : '';
       const text = typeof d.text === 'string' ? d.text.slice(0, 600) : '';
+      // One of the owner's bots called by name ("hey Jade", November 24, 2026): the pill wears its face and colour.
+      const b = d.bot;
+      const bot = b && typeof b.name === 'string' && typeof b.colour === 'string' && /^#[\da-f]{6}$/i.test(b.colour)
+        ? { name: b.name.slice(0, 40), colour: b.colour, horn: Number(b.horn) || 0, eyes: Number(b.eyes) || 0 } : null;
       if (next === 'listening') {
         if (!shown && taurusInFront()) return;
         summon();
         phase = 'listening';
-        send({ kind: 'phase', phase, said, text });
-        // An open microphone closes on its own after 8 s; he stays a little past that, counted from when he's on screen.
-        void ready.then(() => { if (shown && phase === 'listening') leaveIn(12_000); });
+        send({ kind: 'phase', phase, said, text, bot });
+        // An open microphone closes on its own after 12 s; he stays a little past that, counted from when he's on screen.
+        void ready.then(() => { if (shown && phase === 'listening') leaveIn(16_000); });
         return;
       }
       // Questions typed into the notch or the dashboard don't summon him; they only move him on once he's here.
@@ -177,12 +218,12 @@ export function taurusAnywhere(o: Options) {
         return;
       }
       phase = next;
-      send({ kind: 'phase', phase, said, text });
+      send({ kind: 'phase', phase, said, text, bot });
       if (next === 'thinking') leaveIn(90_000);
       else leaveIn(Math.min(18_000, 5_000 + text.length * 45));
     },
     dismiss,
-    closeAll() { clearInterval(gaze); clearInterval(walk); clearTimeout(toSide); clearTimeout(idle); clearTimeout(leaving); escape(false); if (win && !win.isDestroyed()) win.destroy(); win = null; shown = false; },
+    closeAll() { clearInterval(gaze); clearTimeout(idle); clearTimeout(leaving); escape(false); if (win && !win.isDestroyed()) win.destroy(); win = null; shown = false; },
   };
   // Made the first time he is called, not at start: a hidden page held its own renderer (about 90 MB) for nothing.
   if (testing) setTimeout(() => { if (!win) make(); }, 3_000);

@@ -28,7 +28,9 @@ export function swarmScreens(options: { here: string; local: string; on: () => b
 
   const home = () => { const w = options.main(); return w && !w.isDestroyed() ? screen.getDisplayMatching(w.getBounds()) : screen.getPrimaryDisplay(); };
   const others = () => { const h = home(); return screen.getAllDisplays().filter(d => d.id !== h.id); };
-  const targets = () => { const m = options.main(); return [...others(), ...(!m || !m.isVisible() || m.isMinimized() ? [home()] : [])]; };
+  // This screen too whenever the dashboard isn't the window in front (owner, November 24, 2026: "if u trigger agent swarm a
+  // bunch of cursors start doing shit all over ur screen"); with the dashboard in front its own Swarm panel draws them.
+  const targets = () => { const m = options.main(); return [...others(), ...(!m || !m.isVisible() || m.isMinimized() || !m.isFocused() ? [home()] : [])]; };
   // From this screen, which way each other one lies.
   const away = () => { const h = centre(home()); return options.on() ? others().map(d => ({ dx: centre(d).x - h.x, dy: centre(d).y - h.y })) : []; };
 
@@ -50,7 +52,7 @@ export function swarmScreens(options: { here: string; local: string; on: () => b
     // Clicks fall through to whatever is underneath; it sits above full-screen apps and on every Space.
     win.setIgnoreMouseEvents(true);
     win.setAlwaysOnTop(true, 'screen-saver');
-    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     win.webContents.once('did-finish-load', () => { if (!win.isDestroyed()) { win.showInactive(); greet(win, d, index, count); } });
     void win.loadFile(join(options.here, 'overlay.html'));
     overlays.set(d.id, win);
@@ -134,7 +136,7 @@ export function swarmScreens(options: { here: string; local: string; on: () => b
         watched = m;
         // Electron can emit show/hide before isVisible settles; reconcile on the next turn.
         const visibility = () => setImmediate(() => forward({ event: 'visibility', data: null }));
-        m.on('show', visibility); m.on('hide', visibility); m.on('minimize', visibility); m.on('restore', visibility);
+        m.on('show', visibility); m.on('hide', visibility); m.on('minimize', visibility); m.on('restore', visibility); m.on('focus', visibility); m.on('blur', visibility);
       }
       if (options.on()) { void follow(); forward({ event: 'visibility', data: null }); }
       else { stream?.abort(); closeAll(); }

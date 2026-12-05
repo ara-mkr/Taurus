@@ -4,10 +4,11 @@ import { propose } from './actions/index.ts';
 import { cleanEvents } from './actions/calendar.ts';
 import { ask, FREE_DAY_LIMIT } from './ai.ts';
 import { pullAll } from './connectors.ts';
+import { cleanJobWatch, findJobs } from './job-watch.ts';
 import { messagesOn, readMessages } from './messages.ts';
 import { send } from './ring.ts';
 import { api, HttpError, store } from './store.ts';
-import type { Group } from './types.ts';
+import type { FeedItem, Group, Scan, ScanSource } from './types.ts';
 
 // Scans (owner, November 16, 2026: "it needs to be looking for things to do, make it so like a scan of whatever u want
 // and u can set it make it default like a scan of ur emails and stuff to update ur schedule and looks for ur messages
@@ -21,18 +22,7 @@ import type { Group } from './types.ts';
 // A scan never sends, posts or changes anything by itself: every action is a card the owner approves.
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- AI and connector payloads are untyped JSON */
-export type ScanSource = 'email' | 'calendar' | 'messages' | 'chat';
 export const scanSources: ScanSource[] = ['email', 'calendar', 'messages', 'chat'];
-export interface Scan {
-  id: string; name: string; sources: ScanSource[]; everyMinutes: number; instruction: string; on: boolean;
-  // 'free': Taurus's free models on OpenRouter (the default). 'mine': whichever AI writes Ask.
-  ai: 'free' | 'mine';
-  lastRunAt?: string; lastNote?: string; lastError?: string;
-}
-export interface FeedItem {
-  id: string; scan: string; at: string; kind: 'update' | 'calendar' | 'reply' | 'note'; text: string;
-  source?: string; item?: string; url?: string; proposal?: string; draft?: string;
-}
 interface Item { key: string; kind: ScanSource; id: string; source: string; title: string; who?: string; from?: string; detail?: string; at?: string; url?: string; start?: string; end?: string; location?: string; rowid?: number }
 
 const SCANS = 'scans.json', SEEN = 'scan-seen.json', FEED = 'feed.json';
@@ -54,9 +44,11 @@ export function saveScan(input: Partial<Scan>): Scan {
   const list = scans();
   const before = input.id ? list.find(s => s.id === input.id) : undefined;
   if (input.id && !before) throw new HttpError(404, 'No such scan.');
-  const sources = (Array.isArray(input.sources) ? input.sources : before?.sources ?? DEFAULT_SCAN.sources).filter((s): s is ScanSource => scanSources.includes(s as ScanSource));
-  if (!sources.length) throw new HttpError(400, 'Pick at least one thing to scan.');
-  const every = Math.round(Number(input.everyMinutes ?? before?.everyMinutes ?? 15));
+  if (input.jobWatch !== undefined && before && !before.jobWatch) throw new HttpError(400, 'Create a separate job watch.');
+  const jobWatch = input.jobWatch !== undefined ? cleanJobWatch(input.jobWatch) : before?.jobWatch;
+  const sources = jobWatch ? [] : (Array.isArray(input.sources) ? input.sources : before?.sources ?? DEFAULT_SCAN.sources).filter(s => scanSources.includes(s));
+  if (!jobWatch && !sources.length) throw new HttpError(400, 'Pick at least one thing to scan.');
+  const every = jobWatch ? 24 * 60 : Math.round(Number(input.everyMinutes ?? before?.everyMinutes ?? 15));
   if (!Number.isFinite(every) || every < 5 || every > 24 * 60) throw new HttpError(400, 'Scan every 5 minutes to once a day.');
   const scan: Scan = {
     ...(before ?? { id: `s-${randomBytes(3).toString('hex')}` }),
@@ -65,7 +57,13 @@ export function saveScan(input: Partial<Scan>): Scan {
     instruction: String(input.instruction ?? before?.instruction ?? '').trim().slice(0, 1000) || DEFAULT_SCAN.instruction,
     on: typeof input.on === 'boolean' ? input.on : before?.on ?? true,
     ai: input.ai === 'mine' ? 'mine' : input.ai === 'free' ? 'free' : before?.ai ?? 'free',
+    ...(jobWatch && { jobWatch }),
   } as Scan;
+  if (jobWatch && JSON.stringify(jobWatch) !== JSON.stringify(before?.jobWatch)) {
+    delete scan.lastRunAt;
+    delete scan.lastNote;
+    delete scan.lastError;
+  }
   saveAll(before ? list.map(s => s.id === scan.id ? scan : s) : [...list, scan]);
   return scan;
 }
@@ -87,13 +85,16 @@ function markSeen(id: string, keys: string[], macRowid: number) {
 }
 
 export const feed = (limit = 60) => store.doc<FeedItem[]>(FEED, []).slice(-limit).reverse();
-function post(item: Omit<FeedItem, 'id' | 'at'>): FeedItem {
-  const full: FeedItem = { id: randomBytes(6).toString('hex'), at: new Date().toISOString(), ...item, text: item.text.slice(0, 400) };
-  store.saveDoc(FEED, [...store.doc<FeedItem[]>(FEED, []), full].slice(-200));
+type FeedUpdate = Omit<FeedItem, 'id' | 'at'>;
+function postAll(items: FeedUpdate[]) {
+  if (!items.length) return;
+  const at = new Date().toISOString();
+  const entries = items.map(item => ({ ...item, id: randomBytes(6).toString('hex'), at, text: item.text.slice(0, 400) }));
+  store.saveDoc(FEED, [...store.doc<FeedItem[]>(FEED, []), ...entries].slice(-200));
   // The web app and the notch listen on the local ring stream.
-  send('feed', full);
-  return full;
+  for (const entry of entries) if (entry.kind !== 'job') send('feed', entry);
 }
+const post = (item: FeedUpdate) => postAll([item]);
 
 // ---------- Reading the sources ----------
 
@@ -227,7 +228,7 @@ async function think(scan: Scan, payload: string): Promise<{ found: Found; model
 const running = new Set<string>();
 export interface ScanResult { scan: string; checked: number; fresh: number; updates: number; calendar: number; replies: number; model?: string; note: string; errors: string[] }
 
-export async function runScan(id: string): Promise<ScanResult> {
+export async function runScan(id: string, scheduled = false): Promise<ScanResult> {
   const scan = scans().find(s => s.id === id);
   if (!scan) throw new HttpError(404, 'No such scan.');
   if (running.has(id)) throw new HttpError(409, 'That scan is already running.');
@@ -239,6 +240,33 @@ export async function runScan(id: string): Promise<ScanResult> {
   };
   try {
     const seen = seenOf(id);
+    if (scan.jobWatch) {
+      const { jobs, checked, errors } = await findJobs(scan.jobWatch);
+      const base = { scan: id, checked, fresh: 0, updates: 0, calendar: 0, replies: 0, errors };
+      const current = scans().find(s => s.id === id);
+      if (!current || (scheduled && !current.on) || JSON.stringify(current.jobWatch) !== JSON.stringify(scan.jobWatch)) {
+        const message = 'Job watch changed while checking.';
+        step.done(message);
+        return { ...base, note: message };
+      }
+      // The feed can be saved before the seen cursor on an interrupted run.
+      const posted = new Set(feed(200).filter(f => f.scan === id && f.item).map(f => f.item));
+      const known = new Set(seen.keys);
+      const fresh = jobs.filter(job => !known.has(job.key));
+      const available = fresh.filter(job => !posted.has(job.key));
+      const matches = available.slice(0, 10);
+      postAll(matches.map(job => ({
+        scan: id, kind: 'job', text: [job.title, job.location].filter(Boolean).join(' · '),
+        source: job.board, item: job.key, url: job.url,
+      })));
+      markSeen(id, [...fresh.filter(job => posted.has(job.key)), ...matches].map(job => job.key), seen.macRowid);
+      const message = !checked ? 'Couldn’t check any job boards.'
+        : matches.length ? `Added ${matches.length} job ${matches.length === 1 ? 'match' : 'matches'}.`
+          : 'No new job matches.';
+      const summary = `${message}${available.length > matches.length ? ' More matches can show on the next check.' : ''}`;
+      if (!checked) step.fail(errors[0] ?? message); else step.done(summary);
+      return done({ ...base, fresh: available.length, updates: matches.length, note: summary }, errors.join(' ') || undefined);
+    }
     const { items, upcoming, errors } = await gather(scan, seen);
     const old = new Set(seen.keys);
     const fresh = items.filter(i => !old.has(i.key));
@@ -311,15 +339,25 @@ export async function runScan(id: string): Promise<ScanResult> {
 
 // Every minute, each switched-on scan whose time has come runs, one at a time.
 let timer: ReturnType<typeof setInterval> | undefined;
+let ticking = false;
+export async function runDueScans(now = Date.now()) {
+  if (ticking) return;
+  ticking = true;
+  try {
+    for (const { id } of scans()) {
+      const s = scans().find(scan => scan.id === id);
+      if (!s?.on || running.has(id)) continue;
+      if (s.lastRunAt && now - Date.parse(s.lastRunAt) < s.everyMinutes * 60_000) continue;
+      await runScan(id, true).catch(() => undefined);
+    }
+  } finally {
+    ticking = false;
+  }
+}
+
 export function startScans() {
   if (timer) return;
-  const tick = async () => {
-    for (const s of scans()) {
-      if (!s.on || running.has(s.id)) continue;
-      if (s.lastRunAt && Date.now() - Date.parse(s.lastRunAt) < s.everyMinutes * 60_000) continue;
-      await runScan(s.id).catch(() => undefined);
-    }
-  };
+  const tick = () => void runDueScans();
   timer = setInterval(() => void tick(), 60_000);
   timer.unref();
   setTimeout(() => void tick(), 20_000).unref();

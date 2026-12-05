@@ -3,6 +3,23 @@
 export type Group = 'Mail' | 'Calendar' | 'Chat' | 'Tasks' | 'Code' | 'Files' | 'Sales' | 'Money' | 'Numbers' | 'Body' | 'Media' | 'Feeds' | 'Hub' | 'AI' | 'Phone' | 'Home' | 'Mac';
 export type Section = 'needs' | 'schedule' | 'inbox' | 'body' | 'numbers' | 'updates';
 
+export type PlanLoginMode = 'browser' | 'device';
+export type PlanLogin =
+  | { attempt: string; state: 'waiting'; mode: PlanLoginMode; device?: { authorizationUrl: string; userCode: string } }
+  | { attempt: string; state: 'confirmed' | 'cancelled' }
+  | { attempt: string; state: 'failed'; message: string };
+
+export type ScanSource = 'email' | 'calendar' | 'messages' | 'chat';
+export interface JobWatch { boards: string[]; roles: string[] }
+export interface Scan {
+  id: string; name: string; sources: ScanSource[]; everyMinutes: number; instruction: string; on: boolean;
+  ai: 'free' | 'mine'; jobWatch?: JobWatch; lastRunAt?: string; lastNote?: string; lastError?: string;
+}
+export interface FeedItem {
+  id: string; scan: string; at: string; kind: 'update' | 'calendar' | 'reply' | 'note' | 'job'; text: string;
+  source?: string; item?: string; url?: string; proposal?: string; draft?: string;
+}
+
 export interface Need {
   id: string;
   title: string;
@@ -47,6 +64,9 @@ export interface Body {
 // Recent things from apps that aren't asking anything of you: files, posts, music, the weather.
 export interface Update { id: string; title: string; detail?: string; source: string; at?: string; url?: string }
 
+// The latest mail in your inbox, read or not (November 24, 2026: "the gmail viewer on the main dashboard dont show shit").
+export interface MailItem { id: string; who: string; from: string; subject: string; snippet?: string; at: string; unread: boolean; source: string; url?: string }
+
 export interface Metric { label: string; value: string; change?: string; source: string }
 
 export interface SectionState { live: boolean; sources: string[]; errors: string[] }
@@ -61,6 +81,7 @@ export interface Dashboard {
   body: Body;
   numbers: Metric[];
   updates: Update[];
+  mail?: MailItem[];
   sections: Record<Section, SectionState>;
 }
 

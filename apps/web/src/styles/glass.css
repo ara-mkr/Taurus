@@ -789,7 +789,17 @@ main.ask .transcript { gap: 22px; margin-top: 4px; padding-bottom: 120px; }
 .skill-edit .scan-sources label.check { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
 .scan-every { display: flex; align-items: center; gap: 8px; font-weight: 400; }
 .scan-every input { width: 6em; }
+.job-watch-edit textarea { min-height: 76px; }
+.job-watch-edit > .muted { max-width: 65ch; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .scans-page .section-row .actions { flex-wrap: wrap; justify-content: flex-end; }
+  .row-list .job-watch-row { grid-template-columns: minmax(0, 1fr) max-content; }
+  .job-watch-row .row-main { grid-column: 1 / -1; }
+  .job-watch-row .switch-label { justify-self: start; }
+  .job-watch-row .row-actions { grid-column: 1 / -1; }
+}
 .feed-list .row { grid-template-columns: minmax(0, 1fr); }
+.feed-row .row-main > p { overflow-wrap: anywhere; }
 .row-actions { display: flex; gap: 10px; }
 .messages-setup ol { margin: 8px 0 12px; padding-left: 1.4em; display: grid; gap: 4px; }
 .messages-switch { display: inline-flex; align-items: center; gap: 10px; margin: 6px 0 10px; }

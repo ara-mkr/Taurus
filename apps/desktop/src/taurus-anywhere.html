@@ -2,33 +2,74 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Taurus anywhere (November 16, 2026; docs/21-taurus-anywhere.md). Draws only: no network, nothing but this page's own
+<!-- Taurus anywhere (November 16, 2026; docs/21-taurus-anywhere.md), a pill under the notch since November 24. Draws only: no network, nothing but this page's own
      script. Clicks fall through the whole window. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
 <title>Taurus</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
-  body { font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #F2F1EC; -webkit-font-smoothing: antialiased; cursor: default; user-select: none; }
-  /* Taurus sits at the bottom right of the screen; his words open above him, from his corner. */
-  #runner { position: absolute; right: 22px; bottom: 16px; width: 124px; opacity: 0; will-change: transform, opacity; }
-  /* Light ink with a dark edge reads over light and dark apps alike, with no tile behind him. */
-  #runner .taurus { display: block; width: 100%; height: auto; overflow: visible; color: #F4F3EE;
-    filter: drop-shadow(0 0 1.2px rgba(0, 0, 0, .95)) drop-shadow(0 0 5px rgba(0, 0, 0, .35)) drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); }
-  #bubble { position: absolute; right: 18px; bottom: 124px; box-sizing: border-box; width: max-content; max-width: 380px; max-height: 232px; overflow: hidden;
-    padding: 12px 15px; border-radius: 16px; background: rgba(18, 19, 23, .92);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 48px -20px rgba(0, 0, 0, .7);
-    opacity: 0; transform: translateY(6px) scale(.97); transform-origin: 85% 100%;
+  body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #F2F1EC; -webkit-font-smoothing: antialiased; cursor: default; user-select: none; }
+  /* The pill (owner, November 24, 2026: "a lil taurus pill floats right under the notch"): black like the notch, so it
+     reads as part of it, hanging from the top centre. It drops out from under the notch and tucks back up. */
+  #pill { position: absolute; top: var(--top, 6px); left: 50%; display: flex; align-items: center; gap: 9px; box-sizing: border-box; height: 36px;
+    min-width: 150px; max-width: 440px; padding: 0 14px 0 9px; border-radius: 999px; background: #050506;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .09), 0 12px 30px -10px rgba(0, 0, 0, .7);
+    opacity: 0; transform: translate(-50%, -46px) scale(.72); transform-origin: 50% 0; will-change: transform, opacity; }
+  #mark { flex: none; width: 30px; }
+  /* While it morphs to and from the notch, what's inside fades so the shape reads on its own. */
+  #pill > * { transition: opacity .14s ease; }
+  body[data-morph] #pill > * { opacity: 0; }
+  /* A called bot (November 24, 2026): its face in its colour instead of Taurus, a ring of its colour round the pill. */
+  #botmark { display: none; flex: none; width: 30px; place-items: center; color: var(--bot, #F4F3EE); }
+  #botmark svg { display: block; }
+  body[data-bot] #mark { display: none; }
+  body[data-bot] #botmark { display: grid; }
+  body[data-bot] #pill { box-shadow: 0 0 0 1.5px var(--bot), 0 12px 30px -10px rgba(0, 0, 0, .7); }
+  body[data-bot] #live i { background: var(--bot); }
+  body[data-bot][data-phase="thinking"] #live i { background: var(--bot); }
+  body[data-bot][data-phase="listening"] #botmark .horn { animation: perk 1.4s ease-in-out infinite; transform-origin: 50% 60%; }
+  @keyframes perk { 50% { transform: translateY(-1px) scale(1.04); } }
+  #mark .taurus { display: block; width: 100%; height: auto; overflow: visible; color: #F4F3EE; }
+  #line { min-width: 0; overflow: hidden; color: #E9E8E2; font-weight: 500; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+  body[data-phase="thinking"] #line { color: #A9A8A2; }
+  /* Listening: a small level meter; thinking: three dots that breathe. */
+  #live { flex: none; display: flex; align-items: center; gap: 2px; height: 14px; margin-left: auto; }
+  #live i { display: block; width: 3px; height: 4px; border-radius: 2px; background: #9EE6A8; opacity: 0; }
+  body[data-phase="listening"] #live i { opacity: 1; animation: level .9s ease-in-out infinite; }
+  body[data-phase="listening"] #live i:nth-child(2) { animation-delay: -.3s; } body[data-phase="listening"] #live i:nth-child(3) { animation-delay: -.6s; }
+  body[data-phase="thinking"] #live i { width: 4px; height: 4px; border-radius: 50%; background: #CFCEC8; opacity: 1; animation: breathe 1.1s ease-in-out infinite; }
+  body[data-phase="thinking"] #live i:nth-child(2) { animation-delay: .15s; } body[data-phase="thinking"] #live i:nth-child(3) { animation-delay: .3s; }
+  @keyframes level { 50% { height: 13px; } }
+  @keyframes breathe { 50% { opacity: .25; transform: translateY(-1px); } }
+  /* The × (November 24, 2026): the one spot that takes clicks. Quiet until the pointer comes near the pill. */
+  #close { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin: 0 -6px 0 2px; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, .1); color: #CFCEC8; line-height: 0; cursor: pointer;
+    transition: background .15s ease, color .15s ease, transform .15s ease; }
+  /* Drawn, not a font's ×, so it sits dead centre in the circle (owner, November 24, 2026). */
+  #close svg { display: block; }
+  #close:hover { background: rgba(255, 255, 255, .22); color: #fff; }
+  #close:active { transform: scale(.88); }
+  /* Still working: an amber heads-up in the pill, and the × turns amber too until a second tap or a few seconds pass. */
+  body[data-warn] #pill { box-shadow: 0 0 0 1px rgba(255, 180, 84, .55), 0 12px 30px -10px rgba(0, 0, 0, .7); }
+  body[data-warn] #line { color: #FFCF8A; }
+  body[data-warn] #close { background: rgba(255, 180, 84, .9); color: #1A1206; }
+  body[data-warn] #live { display: none; }
+  /* The answer, in a card under the pill. */
+  #bubble { position: absolute; top: calc(var(--top, 6px) + 44px); left: 50%; box-sizing: border-box; width: max-content; max-width: 460px; max-height: 232px; overflow: hidden;
+    padding: 12px 15px; border-radius: 18px; background: rgba(8, 8, 10, .94);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 0 0 1px rgba(255, 255, 255, .09), 0 24px 48px -20px rgba(0, 0, 0, .75);
+    opacity: 0; transform: translate(-50%, -8px) scale(.96); transform-origin: 50% 0;
     transition: opacity .14s ease-out, transform .14s ease-out; }
-  #bubble.in { opacity: 1; transform: none; transition-duration: .22s; transition-timing-function: cubic-bezier(.23, 1, .32, 1); }
+  #bubble.in { opacity: 1; transform: translate(-50%, 0); transition-duration: .22s; transition-timing-function: cubic-bezier(.23, 1, .32, 1); }
   #bubble[data-muted="true"] { color: #B4B3AC; }
   #bubble span { display: inline; animation: word .22s cubic-bezier(.23, 1, .32, 1) both; }
   @keyframes word { from { opacity: 0; filter: blur(2px); } }
-  @media (prefers-reduced-motion: reduce) { #bubble { transition: opacity .2s ease; transform: none; } #bubble span { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #bubble { transition: opacity .2s ease; } #bubble span, #live i { animation: none !important; } }
 </style>
 </head>
 <body data-state="out">
+<div id="pill"><span id="mark"></span><span id="botmark"></span><span id="line"></span><span id="live" aria-hidden="true"><i></i><i></i><i></i></span><button id="close" type="button" aria-label="Close Taurus"><svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M1.5 1.5 8.5 8.5M8.5 1.5 1.5 8.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
 <div id="bubble" role="status" aria-live="polite"></div>
-<div id="runner"></div>
 <script src="taurus-anywhere.js"></script>
 </body>
 </html>

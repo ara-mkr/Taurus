@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { MeterIcon } from './PixelIcon';
-import { say, stopSpeaking } from '../speech';
+import { say, hush, hushedAt, stopSpeaking } from '../speech';
 import { useDoubleClap } from '../clap';
 import { LocalRecognition, warmEars } from '../hearing';
+import { botNames, profileOf, tellBot } from '../bots';
 
 // Talking to Taurus. Authorized by the owner on October 31, 2026 (docs/decision-log.md): the browser's own speech
 // recognition, which sends audio to Google in Chrome and to Apple in Safari. Taurus records and stores nothing;
@@ -53,6 +54,28 @@ export function afterWake(phrase: string): string | null {
   return m ? said.slice(m[0].length).trim() : soundsLikeWake(said);
 }
 
+// Your bots answer to their names too (owner, November 24, 2026: "if i say like hey jade and jade is an actual bot i have
+// ... it should also listen for hey "botname" yo "botname" any address to the botname"). "Hey Jade", "Yo Jade, …" or
+// "Jade, …" wakes Jade instead of Taurus: a greeting before the name, or a comma or stop after it, or the name alone, so
+// a name that is also a word ("jade is green") said mid-talk doesn't. Names are matched as whole words, any case.
+const botGreeting = '(?:hey|hi|hiya|hello|yo|ayo|ay|aye|oi|okay|ok|sup|what\'?s up)';
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export interface Wake { rest: string; bot: string | null }
+export function wakeFor(phrase: string): Wake | null {
+  const said = phrase.trim().toLowerCase().replace(/[“”"]/g, '').replace(/-/g, ' ').replace(/^[^a-z0-9]+/, '');
+  // Longest names first, so "Jade Two" wins over "Jade".
+  for (const b of botNames().sort((x, y) => y.name.length - x.name.length)) {
+    const name = b.name.trim().toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ');
+    if (!name || /^(?:taurus|hey|yo|hi|ok|okay)$/.test(name)) continue;
+    const m = said.match(new RegExp(`^(${botGreeting}[\\s,]+(?:there[\\s,]+)?)?${escape(name).replace(/ /g, '\\s+')}(?:'s)?(?![a-z0-9])([\\s,.!?]*)`));
+    if (!m) continue;
+    const rest = said.slice(m[0].length).trim();
+    if (m[1] || /[,.!?]/.test(m[2]) || !rest) return { rest, bot: b.id };
+  }
+  const rest = afterWake(phrase);
+  return rest === null ? null : { rest, bot: null };
+}
+
 // Moonshine on the Mac often spells the name by ear (November 23, 2026: "Hey Taurus" came back as "Aetoras"). A first word
 // that sounds like it counts when its consonants are t-r-s (taurus, toras, tarus, toros) after an optional run-together
 // greeting ("ae", "hey", "yo"), and only when it is clearly a call: a greeting before it, a greeting run into it, a comma
@@ -73,8 +96,9 @@ function soundsLikeWake(said: string): string | null {
   if (wordsOnly.length > 1 && greeting.test(wordsOnly[0].text) && nameLike(wordsOnly[1].text)) { at = 1; called = true; }
   const name = nameLike(wordsOnly[at].text);
   if (!name) return null;
-  const after = tokens[tokens.indexOf(wordsOnly[at]) + 1];
-  if (!(called || name.joined || !after || /^[,.!?;:]$/.test(after.text))) return null;
+  // A guessed spelling on its own ("Tars.") is what noise turns into, so it needs a greeting before it or run into it
+  // (November 24, 2026: "any time it hears any noise"). The real spellings still wake him alone, above.
+  if (!(called || name.joined)) return null;
   return said.slice(wordsOnly[at].end).replace(/^[\s,.!?;:]+/, '').trim();
 }
 
@@ -93,7 +117,8 @@ const insecure = 'I can’t listen on this connection. Your phone reaches the Ma
 
 export type VoicePhase = 'idle' | 'listening' | 'thinking' | 'answer' | 'error';
 // What Taurus shows in his bubble.
-export interface VoiceView { phase: VoicePhase; text: string; woke: boolean; answered: boolean; browser: boolean; dismiss: () => void }
+// bot: the id of the bot you called by name ("hey Jade"), while it listens, works and answers; null for Taurus himself.
+export interface VoiceView { phase: VoicePhase; text: string; woke: boolean; answered: boolean; browser: boolean; bot: string | null; dismiss: () => void }
 
 export function useVoice(settings: VoiceSettings, onAsk: (question: string) => Promise<string>) {
   const [phase, setPhase] = useState<VoicePhase>('idle');
@@ -102,6 +127,9 @@ export function useVoice(settings: VoiceSettings, onAsk: (question: string) => P
   const [answered, setAnswered] = useState(false);
   const [browser, setBrowser] = useState(false);
   const [waking, setWaking] = useState(false);
+  const [bot, setBot] = useState<string | null>(null);
+  const botRef = useRef<string | null>(null);
+  const callBot = useCallback((id: string | null) => { botRef.current = id; setBot(id); }, []);
   const [visible, setVisible] = useState(() => !document.hidden);
   const talking = useRef<Recognition | null>(null);
   const heardRef = useRef('');
@@ -119,17 +147,22 @@ export function useVoice(settings: VoiceSettings, onAsk: (question: string) => P
   const listensAnywhere = inDesktop() && (settings.wake || settings.clap === true);
   useEffect(() => { (window as { taurusDesktop?: { keepHearing?: (on: boolean) => void } }).taurusDesktop?.keepHearing?.(listensAnywhere); }, [listensAnywhere]);
 
-  const show = useCallback((next: VoicePhase, words: string) => { phaseRef.current = next; setPhase(next); setText(words); }, []);
+  // Back to idle, the bot you called hands the stage back to Taurus.
+  const show = useCallback((next: VoicePhase, words: string) => { phaseRef.current = next; setPhase(next); setText(words); if (next === 'idle') callBot(null); }, [callBot]);
   // Taurus in the Mac's notch (November 6, 2026) shows him listening while the microphone is open here. Only that it is
   // open or closed goes to the server; the words go only with the question, as before. The server reports thinking
   // and the answer itself.
-  const told = useRef<'listening' | 'idle'>('idle');
+  // A bot you called by name goes too (its name, colour and face, nothing you said), so the pill wears it.
+  const told = useRef('idle');
   useEffect(() => {
     const now = phase === 'listening' ? 'listening' : phase === 'idle' || phase === 'error' ? 'idle' : null;
-    if (!now || now === told.current) return;
-    told.current = now;
-    void fetch('/api/voice/presence', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-taurus': '1' }, body: JSON.stringify({ phase: now }) }).catch(() => undefined);
-  }, [phase]);
+    const p = now === 'listening' && bot ? profileOf(bot) : undefined;
+    const key = `${now}:${p?.id ?? ''}`;
+    if (!now || key === told.current) return;
+    told.current = key;
+    const called = p && { name: p.name, colour: p.colour, horn: p.face.horn, eyes: p.face.eyes };
+    void fetch('/api/voice/presence', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-taurus': '1' }, body: JSON.stringify({ phase: now, ...(called ? { bot: called } : {}) }) }).catch(() => undefined);
+  }, [phase, bot]);
   const fail = useCallback((message: string) => { show('error', message); setAnswered(false); setBrowser(false); }, [show]);
   // The desktop app's own recognizer reports problems in words already.
   const failHere = useCallback((error: string) => {
@@ -139,8 +172,13 @@ export function useVoice(settings: VoiceSettings, onAsk: (question: string) => P
   const submit = useCallback(async (question: string) => {
     if (!question.trim()) { fail(problems['no-speech']); return; }
     show('thinking', question.trim());
+    const asked = Date.now();
+    const to = botRef.current;
     try {
-      const answer = await askRef.current(question.trim());
+      // Called by name, the bot answers instead of Taurus (bots.ts), in its own chat.
+      const answer = to ? await tellBot(to, question.trim(), true) ?? 'Still on the last thing. Ask me again when I’m done.' : await askRef.current(question.trim());
+      // Closed with the pill's × while he worked: the answer stays on the board but isn't said out loud.
+      if (hushedAt() >= asked) { show('idle', ''); return; }
       show('answer', answer); setAnswered(true);
       // Taurus's own voice (November 5, 2026): Kokoro on this Mac, or the browser's best voice when it's off.
       if (speakRef.current) void say(answer);
@@ -154,6 +192,8 @@ export function useVoice(settings: VoiceSettings, onAsk: (question: string) => P
     stopSpeaking();
     show('idle', ''); setWoke(false);
   }, [disarm, show]);
+  // The × on Taurus's pill under the notch (desktop app): stop listening and talking at once.
+  useEffect(() => (window as { taurusDesktop?: { onHush?: (cb: () => void) => () => void } }).taurusDesktop?.onHush?.(() => { hush(); dismiss(); }), [dismiss]);
 
   // Push-to-talk: one phrase, sent to Ask when it ends.
   const start = useCallback(() => {
@@ -178,17 +218,23 @@ export function useVoice(settings: VoiceSettings, onAsk: (question: string) => P
     rec.onerror = e => { failed = true; if (e.error !== 'aborted') failHere(e.error); };
     rec.onend = () => { if (talking.current !== rec) return; talking.current = null; if (!failed && phaseRef.current === 'listening') void submit(heard); };
     talking.current = rec; heardRef.current = '';
-    show('listening', ''); setWoke(false); setAnswered(false); setBrowser(false);
+    show('listening', ''); setWoke(false); setAnswered(false); setBrowser(false); callBot(null);
     try { rec.start(); } catch (e) { talking.current = null; fail((e as Error).message); }
-  }, [fail, failHere, show, submit]);
+  }, [fail, failHere, show, submit, callBot]);
   const stop = useCallback(() => { if (talking.current) talking.current.stop(); else dismiss(); }, [dismiss]);
 
   // Two claps or snaps start Talk, like tapping it (November 6, 2026). Same rules as the wake word: switched on in
   // Settings and only while this tab or window is showing.
+  // A second double clap disengages (owner, November 24, 2026: "double clapping makes it listen but also disengages it"):
+  // while he listens, thinks or talks it stops him, drops what he heard, and the pill under the notch tucks away.
   useDoubleClap(settings.clap === true && visible && Boolean(engine()), useCallback(() => {
-    if (phaseRef.current === 'listening' || phaseRef.current === 'thinking') return;
+    if (phaseRef.current === 'listening' || phaseRef.current === 'thinking' || phaseRef.current === 'answer') {
+      hush(); dismiss();
+      (window as { taurusDesktop?: { stopped?: () => void } }).taurusDesktop?.stopped?.();
+      return;
+    }
     start();
-  }, [start]));
+  }, [start, dismiss]));
 
   // Tap to talk (it stops by itself when you pause), or hold it while you speak and let go when you're done.
   const pressed = useRef(0);
@@ -207,10 +253,11 @@ export function useVoice(settings: VoiceSettings, onAsk: (question: string) => P
     if (!settings.wake || !visible || !Engine || !window.isSecureContext) return;
     if (inDesktop()) warmEars();
     let alive = true, rec: Recognition | null = null, restarts = 0, since = Date.now(), seen = 0;
-    const arm = (byWord: boolean, from: number) => {
+    const arm = (byWord: boolean, from: number, to: string | null = null) => {
       disarm();
-      armed.current = { from, timer: window.setTimeout(() => { armed.current = null; if (phaseRef.current === 'listening') dismiss(); }, 8_000) };
-      show('listening', ''); setWoke(byWord); setAnswered(false);
+      // 12 s to start talking after "hey Taurus" (was 8; November 24, 2026), since the Mac only hears a phrase once it ends.
+      armed.current = { from, timer: window.setTimeout(() => { armed.current = null; if (phaseRef.current === 'listening') dismiss(); }, 12_000) };
+      show('listening', ''); setWoke(byWord); setAnswered(false); callBot(to);
     };
     wakeArm.current = () => arm(false, seen);
     // "Hey Taurus" on its own: a hello back at once, out loud when Taurus's voice is on (November 7, 2026: "I say hey taurus it
@@ -235,16 +282,17 @@ export function useVoice(settings: VoiceSettings, onAsk: (question: string) => P
           const result = e.results[i], said = result[0].transcript;
           if (result.isFinal) seen = i + 1;
           if (!armed.current) {
-            const rest = afterWake(said);
-            if (rest === null) continue;
-            arm(true, i);
+            const woken = wakeFor(said);
+            if (woken === null) continue;
+            const rest = woken.rest;
+            arm(true, i, woken.bot);
             if (rest) setText(rest);
             else if (result.isFinal) hello(i);
             if (result.isFinal && rest) { disarm(); void submit(rest); }
             continue;
           }
           if (i < armed.current.from) continue;
-          const asked = i === armed.current.from ? afterWake(said) ?? said.trim() : said.trim();
+          const asked = i === armed.current.from ? wakeFor(said)?.rest ?? said.trim() : said.trim();
           if (!asked) { if (result.isFinal && i === armed.current.from) hello(i); continue; }
           // Taurus's own "Hey." coming back through the microphone isn't a question.
           if (Date.now() < echo.until && sameWords(asked, echo.text)) continue;
@@ -268,11 +316,11 @@ export function useVoice(settings: VoiceSettings, onAsk: (question: string) => P
     };
     run();
     return () => { alive = false; disarm(); wakeArm.current = null; rec?.abort(); setWaking(false); };
-  }, [settings.wake, visible, disarm, dismiss, fail, show, submit]);
+  }, [settings.wake, visible, disarm, dismiss, fail, show, submit, callBot]);
 
   useEffect(() => () => { talking.current?.abort(); stopSpeaking(); }, []);
 
-  const view: VoiceView = { phase, text, woke, answered, browser, dismiss };
+  const view: VoiceView = { phase, text, woke, answered, browser, bot, dismiss };
   return { view, waking, talkButton };
 }
 export type Voice = ReturnType<typeof useVoice>;

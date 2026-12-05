@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react';
-import { isMadeBot, makeBot, stateNames, tellBot, timeOf, useBots, type Bot, type BotLine } from '../bots';
+import { BOT_COLOURS, isMadeBot, makeBot, MAX_CURSORS, profileOf, removeBot, ROLES, stateNames, tellBot, timeOf, updateBot, useBots, type Bot, type BotLine, type Profile, type RoleId } from '../bots';
 import { Logo } from './Logo';
-import { inkOn, Mascot } from './Mascot';
+import { EYES, faceFor, HORNS, inkOn, Mascot, type Face } from './Mascot';
 
 // Bots (owner, November 23, 2026: "a new tab on the left called Bots, and then u see a list of all the bots and like the
 // openmaus ui of the entire chat with each bot"). Left, every bot working for you this session, live ones first, each
@@ -16,7 +16,7 @@ const took = (from: string, to: string) => { const s = Math.max(0, Math.round((D
 
 function Avatar({ bot, size = 34 }: { bot: Bot; size?: number }) {
   return <span className={`bots-avatar ${bot.id === 'taurus' ? 'is-taurus' : ''}`} style={{ '--c': bot.colour, '--s': `${size}px`, ...(bot.id === 'taurus' ? {} : { color: inkOn(bot.colour) }) } as CSSProperties} aria-hidden="true">
-    {bot.id === 'taurus' ? <Logo height={Math.round(size * 0.5)} /> : <Mascot id={bot.id} size={Math.round(size * 0.72)} />}
+    {bot.id === 'taurus' ? <Logo height={Math.round(size * 0.5)} /> : <Mascot id={bot.id} face={bot.face} size={Math.round(size * 0.72)} />}
   </span>;
 }
 
@@ -49,6 +49,42 @@ function Work({ lines, last }: { lines: BotLine[]; last: boolean }) {
   </details>;
 }
 
+// A bot's profile (owner, November 24, 2026: "each bot has its own profile like name, role, color u can customize face u
+// can customize"): name, role, colour, and a face from the owner's sheets, any of 15 horns with any of 6 eyes.
+type Draft = Omit<Profile, 'id'>;
+const blank = (n: number): Draft => ({ name: '', roleId: 'general', job: '', colour: BOT_COLOURS[n % BOT_COLOURS.length], face: faceFor(`new-${Date.now()}`) });
+function ProfileForm({ start, label, submit, onSubmit, onCancel, onRemove, withJob = true }: { start: Draft; label: string; submit: string; onSubmit: (d: Draft) => void; onCancel: () => void; onRemove?: () => void; withJob?: boolean }) {
+  const [d, setD] = useState<Draft>(start);
+  const set = (p: Partial<Draft>) => setD(x => ({ ...x, ...p }));
+  const face = (p: Partial<Face>) => setD(x => ({ ...x, face: { ...x.face, ...p } }));
+  const ink = inkOn(d.colour);
+  return <form className="bots-new-form bot-profile" aria-label={label} onSubmit={e => { e.preventDefault(); if (d.name.trim() || d.job.trim()) onSubmit(d); }}>
+    <div className="bot-profile-top">
+      <span className="bots-avatar" style={{ '--c': d.colour, '--s': '56px', color: ink } as CSSProperties} aria-hidden="true"><Mascot id="preview" face={d.face} size={40} /></span>
+      <label>Name<input value={d.name} onChange={e => set({ name: e.target.value })} placeholder="Inbox Zero" maxLength={40} autoFocus /></label>
+    </div>
+    <label>Role<select value={d.roleId} onChange={e => set({ roleId: e.target.value as RoleId })}>
+      {ROLES.map(r => <option key={r.id} value={r.id}>{r.name}: {r.about}</option>)}
+    </select></label>
+    <fieldset className="bot-swatches"><legend>Colour</legend>
+      {BOT_COLOURS.map(c => <button key={c} type="button" className="bot-swatch" style={{ background: c }} aria-label={c} aria-pressed={d.colour === c} onClick={() => set({ colour: c })} />)}
+      <label className="bot-swatch custom" title="Any colour"><span className="sr-only">Any colour</span><input type="color" value={d.colour} onChange={e => set({ colour: e.target.value })} /></label>
+    </fieldset>
+    <fieldset className="bot-faces"><legend>Horns</legend>
+      {HORNS.map((h, i) => <button key={h.name} type="button" className="bot-face-pick" aria-label={h.name} title={h.name} aria-pressed={d.face.horn === i} onClick={() => face({ horn: i })}><Mascot id="h" face={{ horn: i, eyes: d.face.eyes }} size={28} /></button>)}
+    </fieldset>
+    <fieldset className="bot-faces"><legend>Eyes</legend>
+      {EYES.map((e, i) => <button key={e.name} type="button" className="bot-face-pick" aria-label={e.name} title={e.name} aria-pressed={d.face.eyes === i} onClick={() => face({ eyes: i })}><Mascot id="e" face={{ horn: d.face.horn, eyes: i }} size={28} /></button>)}
+    </fieldset>
+    {withJob && <label>What should it do?<textarea rows={3} value={d.job} onChange={e => set({ job: e.target.value })} placeholder="Go through my inbox and tell me what needs a reply today" maxLength={200} /></label>}
+    <div className="bots-new-actions">
+      <button type="submit" className="primary" disabled={!d.name.trim() && !d.job.trim()}>{submit}</button>
+      <button type="button" onClick={onCancel}>Cancel</button>
+      {onRemove && <button type="button" className="text-button danger" onClick={onRemove}>Delete bot</button>}
+    </div>
+  </form>;
+}
+
 export function BotsPage({ onAsk, pending }: { onAsk: (question: string) => void; pending: boolean }) {
   const all = useBots();
   const bots = all.length ? all : [alone];
@@ -71,21 +107,24 @@ export function BotsPage({ onAsk, pending }: { onAsk: (question: string) => void
     e?.preventDefault();
     const text = draft.trim();
     if (!text || busy) return;
-    if (mine) void tellBot(bot.id, text);
+    if (mine) tellBot(bot.id, text).catch(() => undefined);
     else onAsk(bot.id === 'taurus' ? text : `About ${bot.name} (${bot.role}${bot.where ? `, on ${bot.where}` : ''}): ${text}`);
     setDraft('');
   };
-  // A new bot: a name and a job, then it starts (owner, November 23, 2026: "in bots u cant create a new bot").
+  // A new bot: a profile and a job, then it starts (owner, November 23, 2026: "in bots u cant create a new bot").
   const [making, setMaking] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newJob, setNewJob] = useState('');
-  const create = (e: FormEvent) => {
-    e.preventDefault();
-    if (!newJob.trim()) return;
-    const id = makeBot(newName, newJob);
-    setMaking(false); setNewName(''); setNewJob('');
+  // Which bot's profile is open; moving to another bot closes it.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = editingId === bot.id;
+  const setEditing = (on: boolean) => setEditingId(on ? bot.id : null);
+  const mineCount = bots.filter(b => isMadeBot(b.id)).length;
+  const create = (d: Draft) => {
+    const id = makeBot(d);
+    setMaking(false);
     location.hash = `#bots/${encodeURIComponent(id)}`;
   };
+  const inUse = bots.reduce((t, b) => t + (isMadeBot(b.id) ? b.cursors ?? 0 : 0), 0);
+  const profile = mine ? profileOf(bot.id) : undefined;
   const enter = (e: KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
 
   return <main id="main" tabIndex={-1} className="bots deck-look" data-thread={location.hash.startsWith('#bots/') || undefined}>
@@ -93,17 +132,18 @@ export function BotsPage({ onAsk, pending }: { onAsk: (question: string) => void
       <header className="deck-bar"><h2>Bots</h2><span className="deck-count">{bots.filter(b => b.live && b.state === 'working').length} working</span></header>
       <div className="bots-new">
         {!making ? <button type="button" className="primary" onClick={() => setMaking(true)}>New bot</button>
-          : <form className="bots-new-form" onSubmit={create} aria-label="New bot">
-            <label>Name<input value={newName} onChange={e => setNewName(e.target.value)} placeholder="Inbox Zero" maxLength={40} autoFocus /></label>
-            <label>What should it do?<textarea rows={3} value={newJob} onChange={e => setNewJob(e.target.value)} placeholder="Go through my inbox and tell me what needs a reply today" maxLength={200} /></label>
-            <div className="bots-new-actions"><button type="submit" className="primary" disabled={!newJob.trim()}>Start</button><button type="button" onClick={() => setMaking(false)}>Cancel</button></div>
-          </form>}
+          : <ProfileForm start={blank(mineCount)} label="New bot" submit="Make bot" onSubmit={create} onCancel={() => setMaking(false)} />}
+        <div className="bot-pool" role="group" aria-label="Helper cursors">
+          <div className="bot-pool-row"><span>{mineCount} {mineCount === 1 ? 'bot' : 'bots'}</span><span>{inUse} cursors allocated</span></div>
+          <div className="bot-pool-bar" aria-hidden="true">{bots.filter(b => isMadeBot(b.id) && (b.cursors ?? 0) > 0).map(b => <span key={b.id} style={{ width: `${((b.cursors ?? 0) / inUse) * 100}%`, background: b.colour }} />)}</div>
+          <p className="muted">The cursor pool grows with active bots. Each run can request up to {MAX_CURSORS} helpers.</p>
+        </div>
       </div>
       <ul>
         {bots.map(b => { const last = b.lines.at(-1); return <li key={b.id}>
           <a className="bots-item" href={`#bots/${encodeURIComponent(b.id)}`} aria-current={b.id === bot.id ? 'page' : undefined}>
             <Avatar bot={b} />
-            <span className="bots-item-text"><strong>{b.name}</strong><span>{last?.text ?? b.doing}</span></span>
+            <span className="bots-item-text"><strong>{b.name}</strong><span>{isMadeBot(b.id) ? `${b.role}${b.cursors ? ` · ${b.cursors} cursors` : ''} · ` : ''}{last?.text ?? b.doing}</span></span>
             <span className="bots-item-meta">{last && <time dateTime={last.at}>{timeOf(last.at)}</time>}
               <span className="bot-light" data-state={b.state} role="img" aria-label={stateNames[b.state]} /></span>
           </a>
@@ -115,8 +155,12 @@ export function BotsPage({ onAsk, pending }: { onAsk: (question: string) => void
       <a className="button bots-back" href="#bots">All bots</a>
       <header className="bots-head">
         <Avatar bot={bot} size={40} />
-        <div><h1 id="bots-name">{bot.name}</h1><p><span className="bots-role">{bot.role}</span> · {stateNames[bot.state]}{bot.where ? ` · ${bot.where}` : ''}</p></div>
+        <div><h1 id="bots-name">{bot.name}</h1><p><span className="bots-role">{bot.role}</span> · {stateNames[bot.state]}{bot.where ? ` · ${bot.where}` : ''}{mine && bot.cursors ? ` · ${bot.cursors} cursors allocated` : ''}</p>
+          {mine && bot.job && <p className="muted bots-job">{bot.job}</p>}</div>
+        {mine && !editing && <button type="button" className="bots-edit" onClick={() => setEditing(true)}>Edit profile</button>}
       </header>
+      {mine && editing && profile && <div className="bots-editor"><ProfileForm key={bot.id} start={profile} label={`Edit ${bot.name}`} submit="Save" onSubmit={d => { updateBot(bot.id, d); setEditing(false); }} onCancel={() => setEditing(false)}
+        onRemove={() => { if (confirm(`Delete ${bot.name}? Its chat goes too.`)) { removeBot(bot.id); setEditing(false); location.hash = '#bots'; } }} /></div>}
       <div className="bots-timeline" ref={timeline} role="log" aria-label={`Everything ${bot.name} did`} tabIndex={0}>
         {bot.frame && <figure className="bots-screen"><img src={bot.frame} alt={bot.where ? `What ${bot.name} sees on ${bot.where}` : `What ${bot.name} sees`} draggable={false} />
           <figcaption>Live{bot.where ? ` · ${bot.where}` : ''}</figcaption></figure>}

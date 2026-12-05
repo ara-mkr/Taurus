@@ -47,10 +47,21 @@ const coreDefs: Def[] = [
       const gmail = (path: string) => api<any>(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, { token: t });
       // Updates stay in the query so isBulk can still rescue security mail from that category.
       const query = 'is:unread in:inbox newer_than:3d -category:promotions -category:social -category:forums';
-      const [list, inbox] = await Promise.all([gmail(`messages?maxResults=30&q=${encodeURIComponent(query)}`), gmail('labels/INBOX')]);
+      // The newest mail in the Primary inbox, read or not, for the Inbox card (November 24, 2026).
+      const [list, inbox, latest] = await Promise.all([gmail(`messages?maxResults=30&q=${encodeURIComponent(query)}`), gmail('labels/INBOX'),
+        gmail(`messages?maxResults=15&q=${encodeURIComponent('in:inbox category:primary newer_than:14d')}`).catch(() => ({ messages: [] }))]);
       const wanted = ['From', 'Subject', 'List-Unsubscribe', 'List-Id', 'Precedence', 'Auto-Submitted'].map(h => `metadataHeaders=${h}`).join('&');
-      const messages = await Promise.all((list.messages ?? []).map((m: any) => gmail(`messages/${m.id}?format=metadata&${wanted}`)));
+      const ids = [...new Set([...(list.messages ?? []), ...(latest.messages ?? [])].map((m: any) => String(m.id)))];
+      const all = new Map<string, any>((await Promise.all(ids.map(id => gmail(`messages/${id}?format=metadata&${wanted}`).catch(() => null)))).filter(Boolean).map((m: any) => [m.id, m]));
+      const messages = (list.messages ?? []).map((m: any) => all.get(m.id)).filter(Boolean);
+      const mail = (latest.messages ?? []).map((m: any) => all.get(m.id)).filter(Boolean).map((m: any) => {
+        const headers: Record<string, string> = Object.fromEntries((m.payload?.headers ?? []).map((h: any) => [h.name, h.value]));
+        const from = parseFrom(headers.From);
+        return { id: `gmail:${m.id}`, who: from.name, from: from.email, subject: headers.Subject || '(no subject)', snippet: decode(m.snippet), at: iso(Number(m.internalDate)),
+          unread: (m.labelIds ?? []).includes('UNREAD'), source: 'Gmail', url: `https://mail.google.com/mail/u/0/#inbox/${m.threadId}` };
+      });
       return {
+        mail,
         inbox: [{ source: 'Gmail', unread: inbox.messagesUnread ?? 0, label: 'unread', url: 'https://mail.google.com/mail/u/0/#inbox' }],
         needs: messages.flatMap((m: any) => {
           const headers: Record<string, string> = Object.fromEntries((m.payload?.headers ?? []).map((h: any) => [h.name, h.value]));
@@ -107,6 +118,15 @@ const coreDefs: Def[] = [
           })),
       };
     },
+  },
+  {
+    // Notion Calendar (owner, November 24, 2026: "notion calender has no connection"). Notion publishes no Calendar API:
+    // the app is a view of the Google (and iCloud) calendars you add to it. So it connects through Google Calendar's
+    // sign-in and reads exactly the calendars Notion Calendar shows; signing in here signs Google Calendar in.
+    id: 'notion-calendar', name: 'Notion Calendar', group: 'Calendar', sameAs: 'google-calendar',
+    reads: 'The Google calendars Notion Calendar shows, today and tomorrow. Notion Calendar has no API of its own, so this signs in with the same Google account.',
+    oauth: { app: 'google', scopes: ['https://www.googleapis.com/auth/calendar.readonly'] }, fields: appFields('google'),
+    setup: 'Sign in with the Google account you use in Notion Calendar. iCloud calendars in Notion Calendar come through Apple Calendar on this Mac.', setupUrl: 'https://www.notion.so/help/category/notion-calendar',
   },
   {
     id: 'outlook-calendar', name: 'Outlook Calendar', group: 'Calendar', reads: 'Your default calendar, today and tomorrow. Cancelled and declined events are skipped.',
@@ -549,9 +569,9 @@ function occurrences(e: Record<string, Prop>, from: number, to: number): Calenda
 
 let publicUrl = 'http://localhost:8787';
 export const setPublicUrl = (url: string) => { publicUrl = url.replace(/\/$/, ''); };
-const redirectUri = () => `${publicUrl}/api/oauth/callback`;
+const redirectUri = (app?: App) => `${app?.loopback ? publicUrl.replace('//localhost', '//127.0.0.1') : publicUrl}/api/oauth/callback`;
 // Taurus's own sign-in service. Set TAURUS_BROKER_URL to another deployment, or to empty to turn it off.
-const DEFAULT_BROKER = 'https://oxbot-signin.oxbot-signin.workers.dev';
+const DEFAULT_BROKER = 'https://signin.taurus-signin.workers.dev';
 const brokerUrl = () => (process.env.TAURUS_BROKER_URL ?? DEFAULT_BROKER).replace(/\/$/, '');
 let brokerApps: Partial<Record<AppName, boolean>> = {};
 // Asks the sign-in service which providers it holds keys for; refreshed every 10 minutes.
@@ -571,7 +591,7 @@ const byId = (id: string) => {
   if (!def) throw new Error(`Unknown connector ${id}`);
   return def;
 };
-const ownKeys = (app: App) => Boolean(store.secret(app.id) && store.secret(app.secret));
+const ownKeys = (app: App) => Boolean(store.secret(app.id) && (store.secret(app.secret) || app.publicClient));
 // Write grants never go through the sign-in service: it only ever asks providers for read access.
 const oneClick = (def: Def) => Boolean(!def.write && def.oauth && !ownKeys(apps[def.oauth.app]) && brokerUrl() && brokerApps[def.oauth.app]);
 const requiredFields = (def: Def) => (def.fields ?? []).filter(f => !f.optional && !f.instead && !(f.appKey && oneClick(def)));
@@ -581,22 +601,22 @@ const keyed = (def: Def) => {
   const keys = (def.fields ?? []).filter(f => f.instead && !f.optional);
   return keys.length > 0 && keys.every(f => store.secret(f.key)) && requiredFields(def).filter(f => !f.appKey).every(f => store.secret(f.key));
 };
-export const isConnected = (id: string) => { const def = byId(id); return def.oauth ? (Boolean(store.tokens(id)) && missing(def).length === 0) || keyed(def) : missing(def).length === 0; };
+export const isConnected = (id: string): boolean => { const def = byId(id); if (def.sameAs) return isConnected(def.sameAs); return def.oauth ? (Boolean(store.tokens(id)) && missing(def).length === 0) || keyed(def) : missing(def).length === 0; };
 
 export function connectorInfo(): ConnectorInfo[] {
   return defs.map(def => ({
     id: def.id, name: def.name, group: def.group, reads: def.reads, auth: def.oauth ? 'oauth' : def.toggle ? 'switch' : 'fields', mockOnly: Boolean(def.mockOnly),
     connected: isConnected(def.id), ready: missing(def).length === 0, missing: missing(def), oneClick: oneClick(def),
     fields: (def.fields ?? []).map(f => ({ key: f.key, label: f.label, secret: Boolean(f.secret), appKey: Boolean(f.appKey), instead: f.instead || undefined, set: Boolean(store.secret(f.key)), value: f.secret ? undefined : store.secret(f.key), placeholder: f.placeholder })),
-    setup: def.setup, setupUrl: def.setupUrl, redirectUri: def.oauth ? redirectUri() : undefined, lastError: errors.get(def.id),
-    accounts: def.oauth ? accounts(def.id).map(a => ({ key: a.key, account: a.account, primary: a.primary })) : undefined,
+    setup: def.setup, setupUrl: def.setupUrl, redirectUri: def.oauth ? redirectUri(apps[def.oauth.app]) : undefined, lastError: errors.get(def.id),
+    accounts: def.oauth ? accounts(def.sameAs ?? def.id).map(a => ({ key: a.key, account: a.account, primary: a.primary })) : undefined,
   }));
 }
 
 export function grantInfo(): Grant[] {
   return grants.map(def => ({
     id: def.id, name: def.name, app: def.group, does: def.reads, auth: def.oauth ? 'oauth' : def.toggle ? 'switch' : 'fields',
-    allowed: isConnected(def.id), ready: missing(def).length === 0, missing: missing(def), redirectUri: def.oauth ? redirectUri() : undefined,
+    allowed: isConnected(def.id), ready: missing(def).length === 0, missing: missing(def), redirectUri: def.oauth ? redirectUri(apps[def.oauth.app]) : undefined,
     fields: (def.fields ?? []).map(f => ({ key: f.key, label: f.label, secret: Boolean(f.secret), appKey: Boolean(f.appKey), set: Boolean(store.secret(f.key)), value: f.secret ? undefined : store.secret(f.key), placeholder: f.placeholder })),
     setup: def.setup, setupUrl: def.setupUrl, lastError: errors.get(def.id),
   }));
@@ -610,6 +630,8 @@ export function saveFields(id: string, values: Record<string, string>) {
 }
 
 export function disconnect(id: string, key?: string) {
+  const alias = byId(id).sameAs;
+  if (alias) return disconnect(alias, key);
   const def = byId(id);
   // One more account: only it goes.
   if (key && key !== id) { if (key.startsWith(`${id}${SEP}`)) store.removeTokens(key); return; }
@@ -631,6 +653,8 @@ function remember(id: string, entry: { verifier: string; handoff?: CryptoKey; id
 }
 
 export async function startOAuth(id: string, outside = false, add = false): Promise<string> {
+  const alias = byId(id).sameAs;
+  if (alias) return startOAuth(alias, outside, add);
   const def = byId(id);
   if (!def.oauth) throw new Error(`${def.name} uses a token, not sign-in`);
   const app = apps[def.oauth.app];
@@ -642,10 +666,10 @@ export async function startOAuth(id: string, outside = false, add = false): Prom
     return `${brokerUrl()}/start?${params}`;
   }
   const clientId = store.secret(app.id);
-  if (!clientId || !store.secret(app.secret)) throw new Error(`Add the ${app.name} client ID and secret first`);
+  if (!clientId || !ownKeys(app)) throw new Error(`Add the ${app.name} client ID${app.publicClient ? '' : ' and secret'} first`);
   const verifier = randomBytes(48).toString('base64url');
   const state = remember(id, { verifier, outside, add });
-  return authorizeUrl(app, clientId, redirectUri(), def.oauth.scopes, state, createHash('sha256').update(verifier).digest('base64url'));
+  return authorizeUrl(app, clientId, redirectUri(app), def.oauth.scopes, state, createHash('sha256').update(verifier).digest('base64url'));
 }
 
 // One sign-in, your whole account (owner, November 17, 2026: "a lot of things r sign in with gmail or apple account").
@@ -691,10 +715,10 @@ export async function startOAuthBundle(provider: string, outside = false, add = 
   if (!clientId || !store.secret(app.secret)) throw new Error(`Add the ${app.name} client ID and secret first`);
   const verifier = randomBytes(48).toString('base64url');
   const state = remember(primary, { verifier, ids, outside, add });
-  return authorizeUrl(app, clientId, redirectUri(), scopes, state, createHash('sha256').update(verifier).digest('base64url'));
+  return authorizeUrl(app, clientId, redirectUri(app), scopes, state, createHash('sha256').update(verifier).digest('base64url'));
 }
 
-const ownKeyExchange = (app: App, body: Record<string, string>) => exchange(app, store.secret(app.id)!, store.secret(app.secret)!, body);
+const ownKeyExchange = (app: App, body: Record<string, string>) => exchange(app, store.secret(app.id)!, store.secret(app.secret) ?? '', body);
 const take = (state: string) => {
   const entry = pending.get(state);
   pending.delete(state);
@@ -705,7 +729,7 @@ const take = (state: string) => {
 export async function finishOAuth(state: string, code: string): Promise<{ name: string; page: string }> {
   const entry = take(state);
   const def = byId(entry.id), app = apps[def.oauth!.app];
-  const tokens = await ownKeyExchange(app, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(), ...(app.pkce ? { code_verifier: entry.verifier } : {}) });
+  const tokens = await ownKeyExchange(app, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(app), ...(app.pkce ? { code_verifier: entry.verifier } : {}) });
   // A bundle saves the one token under each connector it covers; a single sign-in is just the one id.
   await keep(entry.ids ?? [def.id], tokens, Boolean(entry.add));
   const bundle = entry.ids && entry.ids.length > 1 ? providerBundles.find(b => b.provider === def.oauth!.app) : undefined;

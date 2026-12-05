@@ -73,16 +73,17 @@ test('phrases are cut by loudness: a pause ends one, a click is ignored', async 
     const frame = (level: number) => { const f = new Float32Array(1024); for (let i = 0; i < f.length; i++) f[i] = Math.sin(i / 3) * level * Math.SQRT2; return f; };
     const feed = (level: number, n: number) => { for (let i = 0; i < n; i++) cut.feed(frame(level)); };
     feed(0.002, 20);              // room noise
-    feed(0.2, 1); feed(0.002, 12); // a click: one loud frame
-    feed(0.1, 20); feed(0.002, 12); // a phrase of 1.3 s, then a pause
+    feed(0.2, 1); feed(0.002, 16); // a click: one loud frame
+    feed(0.1, 20); feed(0.002, 16); // a phrase of 1.3 s, then a pause
     feed(0.1, 5); cut.flush();     // stopped mid-word: still counts
     return { out, pcm: toPcm16([new Float32Array([0, 0.5, -1, 1])]).byteLength };
   });
   expect(result.out.length).toBe(2);
-  // The phrase keeps 256 ms from before the voice and ends after about half a second of quiet.
+  // The phrase keeps 256 ms from before the voice and ends after about 0.9 s of quiet (November 24, 2026).
   expect(result.out[0]).toBeGreaterThanOrEqual(20 + 4);
-  expect(result.out[0]).toBeLessThanOrEqual(20 + 4 + 9);
-  expect(result.pcm).toBe(8);
+  expect(result.out[0]).toBeLessThanOrEqual(20 + 4 + 15);
+  // Four samples, plus a quarter second of silence at 16 kHz.
+  expect(result.pcm).toBe(8 + 8000);
 });
 
 // November 19, 2026: "anything with taurus in it", and nothing without it.

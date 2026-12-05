@@ -7,7 +7,10 @@ export type AppName = 'google' | 'microsoft' | 'strava' | 'whoop' | 'oura' | 'to
 // tokenBody: extra fields every token request needs. unwrap: the tokens arrive inside this key.
 // scopeParam: the authorize parameter that carries the scopes (Slack's user token uses user_scope). noScope: the
 // provider fixes access in the app's own settings and takes no scope parameter (Notion). json: the token endpoint wants JSON.
-export interface App { name: string; authorize: string; token: string; id: string; secret: string; pkce: boolean; sep: string; extra?: Record<string, string>; refreshScope?: boolean; basic?: boolean; tokenBody?: Record<string, string>; unwrap?: string; scopeParam?: string; noScope?: boolean; json?: boolean }
+export interface App { name: string; authorize: string; token: string; id: string; secret: string; pkce: boolean; sep: string; extra?: Record<string, string>; refreshScope?: boolean; basic?: boolean; tokenBody?: Record<string, string>; unwrap?: string; scopeParam?: string; noScope?: boolean; json?: boolean;
+  // publicClient: PKCE with no client secret works (Spotify), so your own app needs only its client ID. loopback: the
+  // provider refuses "localhost" in redirect addresses and wants 127.0.0.1 (Spotify, since April 2025).
+  publicClient?: boolean; loopback?: boolean }
 
 export const apps: Record<AppName, App> = {
   google: { name: 'Google', authorize: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', id: 'GOOGLE_CLIENT_ID', secret: 'GOOGLE_CLIENT_SECRET', pkce: true, sep: ' ', extra: { access_type: 'offline', prompt: 'select_account consent', include_granted_scopes: 'true' } },
@@ -24,7 +27,7 @@ export const apps: Record<AppName, App> = {
   monday: { name: 'monday.com', authorize: 'https://auth.monday.com/oauth2/authorize', token: 'https://auth.monday.com/oauth2/token', id: 'MONDAY_CLIENT_ID', secret: 'MONDAY_CLIENT_SECRET', pkce: false, sep: ' ' },
   dropbox: { name: 'Dropbox', authorize: 'https://www.dropbox.com/oauth2/authorize', token: 'https://api.dropboxapi.com/oauth2/token', id: 'DROPBOX_CLIENT_ID', secret: 'DROPBOX_CLIENT_SECRET', pkce: true, sep: ' ', extra: { token_access_type: 'offline' } },
   box: { name: 'Box', authorize: 'https://account.box.com/api/oauth2/authorize', token: 'https://api.box.com/oauth2/token', id: 'BOX_CLIENT_ID', secret: 'BOX_CLIENT_SECRET', pkce: false, sep: ' ' },
-  spotify: { name: 'Spotify', authorize: 'https://accounts.spotify.com/authorize', token: 'https://accounts.spotify.com/api/token', id: 'SPOTIFY_CLIENT_ID', secret: 'SPOTIFY_CLIENT_SECRET', pkce: true, sep: ' ', basic: true },
+  spotify: { name: 'Spotify', authorize: 'https://accounts.spotify.com/authorize', token: 'https://accounts.spotify.com/api/token', id: 'SPOTIFY_CLIENT_ID', secret: 'SPOTIFY_CLIENT_SECRET', pkce: true, sep: ' ', basic: true, publicClient: true, loopback: true },
   zoom: { name: 'Zoom', authorize: 'https://zoom.us/oauth/authorize', token: 'https://zoom.us/oauth/token', id: 'ZOOM_CLIENT_ID', secret: 'ZOOM_CLIENT_SECRET', pkce: true, sep: ' ', basic: true },
   xero: { name: 'Xero', authorize: 'https://login.xero.com/identity/connect/authorize', token: 'https://identity.xero.com/connect/token', id: 'XERO_CLIENT_ID', secret: 'XERO_CLIENT_SECRET', pkce: true, sep: ' ', basic: true },
   withings: { name: 'Withings', authorize: 'https://account.withings.com/oauth2_user/authorize2', token: 'https://wbsapi.withings.net/v2/oauth2', id: 'WITHINGS_CLIENT_ID', secret: 'WITHINGS_CLIENT_SECRET', pkce: false, sep: ',', tokenBody: { action: 'requesttoken' }, unwrap: 'body' },
@@ -86,10 +89,12 @@ export function authorizeUrl(app: App, clientId: string, redirectUri: string, sc
 
 export async function tokenRequest(app: App, clientId: string, clientSecret: string, body: Record<string, string>): Promise<TokenSet> {
   const headers: Record<string, string> = { 'Content-Type': app.json ? 'application/json' : 'application/x-www-form-urlencoded', Accept: 'application/json' };
-  if (app.basic) headers.Authorization = `Basic ${btoa(`${clientId}:${clientSecret}`)}`;
-  const fields = { ...(app.basic ? {} : { client_id: clientId, client_secret: clientSecret }), ...app.tokenBody, ...body };
+  // A public client (PKCE, no secret) sends only its client ID in the form.
+  const basic = Boolean(app.basic && clientSecret);
+  if (basic) headers.Authorization = `Basic ${btoa(`${clientId}:${clientSecret}`)}`;
+  const fields = { ...(basic ? {} : { client_id: clientId, ...(clientSecret ? { client_secret: clientSecret } : {}) }), ...app.tokenBody, ...body };
   // Basic-auth providers still get the client ID in the form, as most of them document it; JSON ones take only the body.
-  if (app.basic && !app.json) Object.assign(fields, { client_id: clientId });
+  if (basic && !app.json) Object.assign(fields, { client_id: clientId });
   const response = await fetch(app.token, {
     method: 'POST', headers,
     body: app.json ? JSON.stringify(fields) : new URLSearchParams(fields),

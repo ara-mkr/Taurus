@@ -84,7 +84,7 @@ test('nothing open: it says how to connect, and never opens an app to control it
 
 test('"play juice wrld" with no sign-in opens Spotify’s own search in the app', async () => {
   const text = await talk('play juice wrld on spotify');
-  assert.match(text, /^Juice Wrld is up in Spotify\. Tap play there\./);
+  assert.match(text, /^Juice Wrld is up in Spotify\. Tap play there, or turn on Helpers in other apps/);
   assert.deepEqual(ran.find(r => r.program === 'open')?.args, ['spotify:search:juice wrld']);
 });
 

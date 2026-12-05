@@ -32,7 +32,9 @@ async function load(): Promise<Ears> {
   env.cacheDir = join(store.dir, 'models');
   env.allowLocalModels = false;
   const started = Date.now();
-  const asr = await pipeline('automatic-speech-recognition', MODEL, { dtype: { encoder_model: 'fp32', decoder_model_merged: 'q8' }, device: 'cpu' });
+    // The decoder at full precision too (November 24, 2026: "it sucks at recognizing my speech"): the 8-bit one dropped and
+  // swapped words; full precision costs a little more time per phrase and one more download.
+  const asr = await pipeline('automatic-speech-recognition', MODEL, { dtype: { encoder_model: 'fp32', decoder_model_merged: 'fp32' }, device: 'cpu' });
   note('voice', `Taurus can hear in the desktop app (${Math.max(1, Math.round((Date.now() - started) / 1000))} s to load)`, { by: 'taurus' });
   return async audio => {
     // transformers.js caps Moonshine at 6 tokens per whole second, which cut "open my notes app" to "open my notes".

@@ -18,7 +18,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
-export function handsService(o: { here: string; local: string; home: string; token: string; quitting: () => boolean; changed: () => void; origin: () => Electron.Rectangle | undefined }) {
+export function handsService(o: { here: string; local: string; home: string; token: string; quitting: () => boolean; changed: () => void; origin: () => Electron.Rectangle | undefined; working?: () => void }) {
   const cursor = workCursor(o);
   const file = join(o.home, 'hands.json');
   const helper = join(o.here, 'taurus-hands').replace(`app.asar${sep}`, `app.asar.unpacked${sep}`);
@@ -86,7 +86,7 @@ export function handsService(o: { here: string; local: string; home: string; tok
       backgroundColor: '#00000000', webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false } });
     w.setIgnoreMouseEvents(true);
     w.setAlwaysOnTop(true, 'screen-saver');
-    w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     const page = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><body style="margin:0;background:transparent;font:600 14px -apple-system,system-ui,sans-serif;overflow:hidden">${html}`;
     void w.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(page)}`).then(() => { if (!w.isDestroyed()) w.showInactive(); });
     return w;
@@ -95,6 +95,8 @@ export function handsService(o: { here: string; local: string; home: string; tok
     clearTimeout(idle);
     idle = setTimeout(() => release('Stopped waiting'), 30000);
     if (lease && lease.who === who && lease.app === app) return;
+    // Taurus's pill under the notch tucks away, so it never sits over what the helper works on (November 24, 2026).
+    o.working?.();
     banner?.destroy();
     lease = { who, colour, app };
     cursor.start(who, colour, app);
@@ -104,11 +106,16 @@ export function handsService(o: { here: string; local: string; home: string; tok
       `<div style="margin:4px auto;width:max-content;max-width:540px;padding:9px 16px;border-radius:14px;background:rgba(20,21,25,.92);color:#F2F1EC;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 0 2px ${escapeHtml(colour)}99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(who)} has the mouse in ${escapeHtml(app)} · Esc to stop</div>`);
     globalShortcut.register('Escape', () => stop('you pressed Esc'));
     clearInterval(watch);
+    let moved = 0;
     watch = setInterval(() => {
       const at = screen.getCursorScreenPoint();
       cursor.point(at);
       // The owner moving the mouse between steps takes it back.
-      if (!stepping && expected && Math.hypot(at.x - expected.x, at.y - expected.y) > 6) stop('you moved the mouse');
+      // A real move, not a nudge: more than 24 points away for two checks in a row (November 24, 2026: a hand resting
+      // on the trackpad stopped helpers mid-task).
+      const away = !stepping && expected && Math.hypot(at.x - expected.x, at.y - expected.y) > 24;
+      moved = away ? moved + 1 : 0;
+      if (moved >= 2) { moved = 0; stop('you moved the mouse'); }
     }, 33);
   }
   function release(status = 'Finished') {
@@ -263,6 +270,9 @@ export function handsService(o: { here: string; local: string; home: string; tok
       if (!now || (now.screen && now.accessibility)) return;
       await call('ask', { screen: !now.screen, accessibility: !now.accessibility }).catch(() => undefined);
     },
+    // The pill's × (November 24, 2026): whether a helper has the mouse now, and taking it back like Esc does.
+    get busy() { return Boolean(lease); },
+    stopNow(reason: string) { stop(reason); },
     quit() { release(); cursor.close(); proc?.kill(); },
   };
 }

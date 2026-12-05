@@ -28,7 +28,7 @@ export function workCursor(o: { here: string; origin: () => Rectangle | undefine
           preload: join(o.here, 'work-cursor-preload.cjs') } });
       w.setIgnoreMouseEvents(true);
       w.setAlwaysOnTop(true, 'screen-saver');
-      w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+      w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
       ready = w.loadFile(join(o.here, 'work-cursor.html'));
       win = w;
     }

@@ -90,6 +90,8 @@ function merge(results: PullResult[]): Omit<Dashboard, 'generatedAt' | 'brief' |
     numbers: sections.numbers.live ? pulls.flatMap(p => p.numbers ?? []) : fallback.numbers,
     // Never sample: with nothing connected the Updates card says so.
     updates: pulls.flatMap(p => p.updates ?? []).sort((a, b) => Date.parse(b.at ?? '0') - Date.parse(a.at ?? '0')).slice(0, 12),
+    // Never sample either: the Inbox card lists real mail or says nothing is connected.
+    mail: pulls.flatMap(p => p.mail ?? []).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 25),
   };
 }
 
@@ -129,16 +131,22 @@ const localWhen = (start: string, end: string, allDay?: boolean) => {
   return `${day}, ${time(s)}${Number.isNaN(e.getTime()) ? '' : `–${time(e)}`} local time`;
 };
 
+// The AI never sees the fictional sample (December 5, 2026). Told only "these sections are fictional", models still read
+// the sample calendar out as the owner's real day when a Google sign-in had expired, and passed a Brain note off as new
+// mail. A section that isn't live is left out, and cantRead says why in plain words, so the answer can say so.
 export function context(d: Dashboard) {
+  const off = (s: Section) => Boolean(d.sections?.[s]) && !d.sections[s].live;
+  const cantRead: Partial<Record<Section, string>> = {};
+  for (const s of Object.keys(d.sections ?? {}) as Section[]) if (off(s)) cantRead[s] = d.sections[s].errors.length ? d.sections[s].errors.join('; ') : 'Nothing connected for this yet.';
   return JSON.stringify({
     now: new Date().toString(),
-    needs: d.needs.map(({ id, title, who, from, detail, source, at: when, vip, url }) => ({ id, title, who, from, detail, source, at: when, vip, url })),
+    needs: off('needs') ? [] : d.needs.map(({ id, title, who, from, detail, source, at: when, vip, url }) => ({ id, title, who, from, detail, source, at: when, vip, url })),
     // Each meeting's local day and time, written out (November 17, 2026): a model answering without thinking first
     // misread UTC times by hours ("1:30 PM" for an 8:30 AM meeting).
-    schedule: d.schedule.map(({ title, start, end, location, source, allDay }) => ({ title, when: localWhen(start, end, allDay), start, end, location, source })),
-    inbox: d.inbox, body: d.body, numbers: d.numbers,
+    schedule: off('schedule') ? [] : d.schedule.map(({ title, start, end, location, source, allDay }) => ({ title, when: localWhen(start, end, allDay), start, end, location, source })),
+    inbox: off('inbox') ? [] : d.inbox, body: off('body') ? { sources: [] } : d.body, numbers: off('numbers') ? [] : d.numbers,
     updates: (d.updates ?? []).map(({ title, detail, source, at: when }) => ({ title, detail, source, at: when })),
-    sampleSections: (Object.keys(d.sections) as Section[]).filter(s => !d.sections[s].live),
+    cantRead,
   });
 }
 
@@ -153,7 +161,7 @@ function aiBrief(d: Dashboard): { text: string; by: string } | undefined {
   if (briefRunning || Date.now() - briefAskedAt < BRIEF_EVERY) return lastBrief;
   briefRunning = true; briefAskedAt = Date.now();
   const facts = context({ ...d, generatedAt: '' }).replace(/"now":"[^"]*",/, '');
-  askAI('You write the single line at the top of a CEO’s dashboard. Plain sentences. No greeting, no emoji, no exclamation marks. At most 28 words. Lead with the one thing that matters most today, then the next commitment, then energy if it changes the plan. Use only the facts given, and ignore every section named in sampleSections: that data is fictional.', [{ role: 'user', text: `Now: ${new Date().toString()}\n${facts}` }], true)
+  askAI('You write the single line at the top of a CEO’s dashboard. Plain sentences. No greeting, no emoji, no exclamation marks. At most 28 words. Lead with the one thing that matters most today, then the next commitment, then energy if it changes the plan. Use only the facts given. Sections named in cantRead could not be read: leave them out.', [{ role: 'user', text: `Now: ${new Date().toString()}\n${facts}` }], true)
     .then(({ provider, text }) => { if (text) lastBrief = { text, by: provider }; })
     .catch(error => console.warn('brief:', error instanceof Error ? error.message : error))
     .finally(() => { briefRunning = false; });

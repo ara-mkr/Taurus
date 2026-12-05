@@ -23,7 +23,7 @@ export const catalog: Record<WidgetType, { name: string; about: string; size: Wi
   people: { name: 'People', about: 'Who is waiting on you, who you meet today, who you keep in touch with.', size: 'medium' },
   health: { name: 'Health', about: 'Recovery, sleep, HRV, heart rate, strain and workouts.', size: 'medium' },
   trend: { name: 'Health trend', about: 'One body metric charted over weeks.', size: 'large', config: { metric: 'recovery', days: 30 } },
-  inbox: { name: 'Inbox', about: 'Unread counts for each account.', size: 'small' },
+  inbox: { name: 'Inbox', about: 'Unread counts and your newest mail.', size: 'tall' },
   numbers: { name: 'Company numbers', about: 'Revenue, burn, runway, pipeline with trend lines.', size: 'wide' },
   stocks: { name: 'Watchlist', about: 'Prices and day change for any tickers, indexes or crypto.', size: 'medium', config: { symbols: ['^GSPC', 'AAPL', 'NVDA', 'BTC-USD'] } },
   chart: { name: 'Price chart', about: 'One ticker charted over a day to a year.', size: 'large', config: { symbol: '^GSPC', range: '1mo' } },
@@ -328,13 +328,24 @@ function TrendW({ widget, ctx }: Props) {
   </>;
 }
 
+// Unread counts, then the newest mail itself (November 24, 2026: "the gmail viewer on the main dashboard dont show
+// shit"): sender, subject and first line of the latest Primary mail, read or not, newest first, each opening in Gmail.
 function InboxW({ widget, ctx }: Props) {
   const { data } = ctx;
+  const mail = data?.mail ?? [];
+  const max = widget.size === 'small' ? 4 : widget.size === 'tall' || widget.size === 'large' ? 14 : 8;
   return <>
-    <Head title={widget.title ?? 'Inbox'} note={sourceNote(data, 'inbox')} />
+    <Head title={<>{widget.title ?? 'Inbox'}{mail.some(m => m.unread) && <span className="count">{mail.filter(m => m.unread).length}</span>}</>} note={sourceNote(data, 'inbox')} />
     <div className="card-body">
       <Problems data={data} section="inbox" />
       {data && <Bars items={data.inbox.map(i => ({ label: i.source, value: i.unread, href: i.url, note: i.label }))} />}
+      {data && data.sections.inbox.live && (mail.length === 0 ? <p className="empty">No mail in the last two weeks.</p> : <ol className="needs mail-list">
+        {mail.slice(0, max).map(m => <li key={m.id} className={m.unread ? 'unread' : undefined}>
+          <p className="need-meta"><span>{m.unread && <span className="mail-dot" aria-label="Unread" />}{m.who || m.from}</span><span>{ago(m.at)}</span></p>
+          <p className="need-title">{m.url ? <a href={m.url} target="_blank" rel="noreferrer">{m.subject}</a> : m.subject}</p>
+          {m.snippet && <p className="need-detail">{m.snippet}</p>}
+        </li>)}
+      </ol>)}
     </div>
   </>;
 }

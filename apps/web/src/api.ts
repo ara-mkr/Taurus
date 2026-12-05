@@ -1,7 +1,10 @@
 import type { HomeState, MacState, SpeechState, Device } from '../../server/src/types';
 import type { AiCard, AiInfo, AskTurn, Activity, Board, BrowserState, ConnectorInfo, Dashboard, Grant, History, Memory, MusicState, MarketRange, NewsTopic, PhoneSettings, Prefs, Proposal, Quote, Reminder, Ring } from '../../server/src/types';
+import type { FeedItem, PlanLogin, PlanLoginMode, Scan, ScanSource } from '../../server/src/types';
 
 export type { Grant, Proposal } from '../../server/src/types';
+export type { FeedItem, Scan, ScanSource } from '../../server/src/types';
+export type { PlanLogin, PlanLoginMode } from '../../server/src/types';
 export type { Device, DeviceKind, HomeState, MacState, PanelSize, SpeechState, SpeechVoice, Hud, HudPanel } from '../../server/src/types';
 export type { Activity, Background, BrowserState, Memory, MusicState, TaurusWindow, Profile, Reminder, Timer, Tone } from '../../server/src/types';
 export type { AiCard, AiInfo, AskTurn, Board, CalendarEvent, ConnectorInfo, Dashboard, Group, Update, History, HistoryDay, MarketRange, Need, NewsTopic, Person, PhoneSettings, Prefs, Quote, Ring, Section, Tint, Todo, TrendMetric, Widget, WidgetConfig, WidgetSize, WidgetType } from '../../server/src/types';
@@ -31,7 +34,7 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
 // One sign-in that connects a whole provider (Google mail+calendar, Microsoft mail+calendar) at once.
 export interface Bundle { provider: string; name: string; ids: string[]; connected: boolean; oneClick: boolean; ready: boolean }
 
-export interface ComposioInfo { catalog: [string, string][]; readers: Record<string, string>; apps: { slug: string; name: string; reads?: string; error?: string }[] }
+export interface ComposioInfo { catalog: [string, string][]; readers: Record<string, string>; apps: { id?: string; slug: string; name: string; reads?: string; error?: string }[] }
 
 export interface PhoneInfo { settings: PhoneSettings; channels: { screens: number; ntfy: boolean; call: boolean; lastCall: { at: string; ok: boolean; message: string } | null; number?: string | null }; ai: string | null; bound: string; pairing: string[]; lanReady: boolean; tls?: { fingerprint: string; certificate: string[] } | null }
 
@@ -41,15 +44,12 @@ export interface McpServer { id: string; name: string; url: string; on: boolean;
 export interface Scheduled { id: string; task: string; when: string; repeat?: string; nextAt: string; next: string; on: boolean; lastAt?: string; last?: string; error?: string }
 
 // Scans, their feed and Messages on this Mac (November 16, 2026).
-export type ScanSource = 'email' | 'calendar' | 'messages' | 'chat';
-export interface Scan { id: string; name: string; sources: ScanSource[]; everyMinutes: number; instruction: string; on: boolean; ai: 'free' | 'mine'; lastRunAt?: string; lastNote?: string; lastError?: string }
-export interface FeedItem { id: string; scan: string; at: string; kind: 'update' | 'calendar' | 'reply' | 'note'; text: string; source?: string; item?: string; url?: string; proposal?: string; draft?: string }
 export interface MessagesStatus { on: boolean; state: 'off' | 'ready' | 'no-access' | 'missing' | 'not-mac'; detail?: string; steps?: string[]; newest?: string }
 export interface ScansInfo { scans: Scan[]; feed: FeedItem[]; messages: MessagesStatus; sources: ScanSource[]; error?: string; result?: { note: string } }
 export interface PlanStatus { id: string; installed: boolean; signedIn?: boolean; plan?: string; how?: string; error?: string }
 
 // Ask, streamed: lines of JSON as Taurus works. Falls back to the error a non-streamed reply carries.
-async function askStream(turns: AskTurn[], options: { image?: string; files?: { name: string; text: string }[]; via?: 'ask' | 'talk' }, on: { text?: (delta: string) => void; reset?: () => void; step?: (text: string) => void }): Promise<Answer> {
+async function askStream(turns: AskTurn[], options: { image?: string; files?: { name: string; text: string }[]; via?: 'ask' | 'talk'; cursors?: number; bot?: { name: string; colour: string; horn: number; eyes: number; heard?: string } }, on: { text?: (delta: string) => void; reset?: () => void; step?: (text: string) => void }): Promise<Answer> {
   let response: Response;
   try {
     response = await fetch('/api/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-taurus': '1' }, body: JSON.stringify({ turns: turns.map(({ role, text }) => ({ role, text })), ...options, stream: true }) });
@@ -85,7 +85,7 @@ type Via = 'board' | 'phone' | 'ring';
 
 export const api = {
   dashboard: (refresh = false) => request<Dashboard>(`/api/dashboard${refresh ? '?refresh' : ''}`),
-  composio: () => request<ComposioInfo>('/api/composio'),
+  composio: (refresh = false) => request<ComposioInfo>('/api/composio', refresh ? { method: 'POST' } : undefined),
   connectors: () => request<{ connectors: ConnectorInfo[]; bundles?: Bundle[]; redirectUri: string; home: string }>('/api/connectors'),
   saveFields: (id: string, values: Record<string, string>) => request<{ connectors: ConnectorInfo[] }>(`/api/connectors/${id}/fields`, { method: 'POST', body: { values } }),
   disconnect: (id: string, account?: string) => request<{ connectors: ConnectorInfo[] }>(`/api/connectors/${id}/disconnect${account ? `?account=${encodeURIComponent(account)}` : ''}`, { method: 'POST' }),
@@ -101,7 +101,9 @@ export const api = {
   warm: () => request<{ ai: string }>('/api/ask/warm', { method: 'POST' }),
   aiRoute: (body: { preset?: string; route?: Record<string, string> }) => request<AiInfo>('/api/ai/route', { method: 'POST', body }),
   aiPlans: (fresh = false) => request<{ plans: PlanStatus[] }>(`/api/ai/plans${fresh ? '?fresh' : ''}`),
-  aiPlanLogin: (id: string) => request<{ ok: boolean }>('/api/ai/plans/login', { method: 'POST', body: { id } }),
+  aiPlanLogin: (id: string, mode: PlanLoginMode) => request<{ login: PlanLogin }>('/api/ai/plans/login', { method: 'POST', body: { id, mode } }),
+  aiPlanSession: (id: string, attempt: string, op: 'status' | 'cancel') =>
+    request<{ login: PlanLogin }>('/api/ai/plans/login', { method: 'POST', body: { id, attempt, op } }),
   aiTest: (provider: string) => request<{ ok: boolean; text?: string; error?: string; ms: number }>('/api/ai/test', { method: 'POST', body: { provider } }),
   scans: () => request<ScansInfo>('/api/scans'),
   saveScan: (s: Partial<Scan>) => request<ScansInfo>('/api/scans', { method: 'POST', body: s }),

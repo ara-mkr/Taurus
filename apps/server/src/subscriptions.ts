@@ -1,10 +1,12 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { store } from './store.ts';
 import type { Turn } from './ai.ts';
+import type { PlanLogin, PlanLoginMode } from './types.ts';
 
 // Your own subscriptions (owner, November 6, 2026: "allow it so u can directly use ur existing claude, openai, or gemini,
 // kimi, glm subscription with this not just api key and if u do that u can see how much of ur usage u have"). Claude,
@@ -34,7 +36,7 @@ const work = () => { const d = join(store.dir, 'cli-work'); mkdirSync(d, { recur
 // variables a parent Claude Code session sets are dropped too, so the app doesn't think it is nested.
 const planEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ANTHROPIC_|CLAUDE_CODE_|CLAUDECODE$|CLAUDE_AGENT_SDK|OPENAI_API_KEY$|OPENAI_BASE_URL$)/.test(k)).concat([['NO_COLOR', '1']]));
 
-function runCli(file: string, args: string[], input: string, timeoutMs = 180_000, onLine?: (line: string) => void, withErr = false): Promise<string> {
+function runCli(file: string, args: string[], input: string, timeoutMs = 180_000, onLine?: (line: string) => void): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(file, args, { cwd: work(), env: planEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '', err = '', partial = '';
@@ -47,7 +49,7 @@ function runCli(file: string, args: string[], input: string, timeoutMs = 180_000
     child.on('error', e => { clearTimeout(timer); reject(e); });
     child.on('close', code => {
       clearTimeout(timer);
-      if (code === 0 || out.trim()) resolve(withErr ? `${out}\n${err}` : out);
+      if (code === 0 || out.trim()) resolve(out);
       else reject(new Error(/log ?in|auth|sign ?in|credential|unauthori[sz]ed/i.test(err) ? 'That app isn’t signed in. Open Terminal, run it once and sign in with your plan.' : `It stopped: ${err.trim().split('\n').at(-1)?.slice(0, 200) || `exit ${code}`}`));
     });
     child.stdin.on('error', () => undefined);
@@ -160,6 +162,20 @@ async function askCodex(file: string, system: string, turns: Turn[]): Promise<st
 // Each app's own status command, a fixed program with fixed arguments like the questions themselves. Reads nothing else.
 export interface PlanStatus { id: CliId; installed: boolean; signedIn?: boolean; plan?: string; how?: string; error?: string }
 const statusCache = new Map<CliId, { at: number; s: PlanStatus }>();
+// Adapted from OpenMausBot's Codex CLI status probe. See NOTICE.
+function codexPlanStatus(file: string, previous?: PlanStatus): Promise<Partial<PlanStatus>> {
+  return new Promise(resolve => execFile(file, ['login', 'status'], { cwd: work(), env: planEnv(), timeout: 8000 }, (error, stdout, stderr) => {
+    const said = `${stdout}\n${stderr}`;
+    if (!error && /^(?:logged in|api key configured)\b/im.test(said)) {
+      const how = /^(?:api key configured|logged in using an api key)\b/im.test(said) ? 'an API key' : 'your ChatGPT account';
+      resolve({ signedIn: true, how });
+    } else if (error && /^not logged in\b/im.test(said)) {
+      resolve({ signedIn: false });
+    } else {
+      resolve({ signedIn: previous?.signedIn, how: previous?.how, error: 'Couldn’t confirm the Codex sign-in. Check again in a moment.' });
+    }
+  }));
+}
 export async function planStatus(id: CliId, fresh = false): Promise<PlanStatus> {
   const hit = statusCache.get(id);
   if (!fresh && hit && Date.now() - hit.at < 60_000) return hit.s;
@@ -174,35 +190,108 @@ export async function planStatus(id: CliId, fresh = false): Promise<PlanStatus> 
       s = { ...s, signedIn: j.authMethod === 'claude.ai' ? true : j.loggedIn === false ? false : undefined, plan: j.subscriptionType ? String(j.subscriptionType) : undefined, how: j.authMethod === 'claude.ai' ? 'your Claude account' : undefined };
     } catch (e) { s = { ...s, signedIn: false, error: (e as Error).message.slice(0, 200) }; }
   } else if (file && id === 'chatgpt-plan') {
-    try {
-      // Codex prints its status on stderr.
-      const said = await runCli(file, ['login', 'status'], '', 15_000, undefined, true).catch((e: Error) => e.message);
-      s = { ...s, signedIn: /logged in/i.test(said) && !/not logged in/i.test(said), how: /chatgpt/i.test(said) ? 'your ChatGPT account' : /api key/i.test(said) ? 'an API key' : undefined };
-    } catch (e) { s = { ...s, signedIn: false, error: (e as Error).message.slice(0, 200) }; }
+    s = { ...s, ...await codexPlanStatus(file, hit?.s) };
   }
   statusCache.set(id, { at: Date.now(), s });
   return s;
 }
 // A plan whose app says it isn't signed in never gets asks: they'd only fail (owner, November 19, 2026: "chatgpt comes
 // preinstalled but like it doesnt do anything").
-export const knownSignedOut = (id: string) => statusCache.get(id as CliId)?.s.signedIn === false;
+export const knownSignedOut = (id: string) => {
+  const status = statusCache.get(id as CliId)?.s;
+  return status?.signedIn === false || (id === 'chatgpt-plan' && status?.how === 'an API key');
+};
 
 // Sign in with the plan app's own browser sign-in (owner, November 19, 2026: "make it just open up to ur browser"):
 // `claude auth login` and `codex login` open the company's login page themselves. A fixed program with fixed arguments.
 // Gemini CLI has no sign-in command of its own; it signs in the first time it runs in Terminal.
 const logins: Partial<Record<CliId, string[]>> = { 'claude-plan': ['auth', 'login'], 'chatgpt-plan': ['login'] };
-const loggingIn = new Map<CliId, ReturnType<typeof spawn>>();
-export function startPlanLogin(id: CliId): void {
+interface LoginAttempt { value: PlanLogin; cancel: () => void }
+const loggingIn = new Map<CliId, LoginAttempt>();
+
+// Adapted from the Codex branch of OpenMausBot's shared/device-sign-in.ts. See NOTICE.
+// CLI output arrives in chunks. Accept a complete code only after the exact provider page.
+function codexDevicePrompt(output: string) {
+  const lines = stripVTControlCharacters(output).split(/\r?\n/).slice(0, -1).map(line => line.trim());
+  const page = lines.findLastIndex(line => /^https:\/\/auth\.openai\.com\/codex\/device\/?$/.test(line));
+  if (page < 0) return;
+  const userCode = lines.slice(page + 1).map(line => line.replace(/^code:\s*/i, '')).find(line => /^[A-Z0-9]{4,8}-[A-Z0-9]{4,8}$/.test(line));
+  if (userCode) return { authorizationUrl: 'https://auth.openai.com/codex/device', userCode };
+}
+
+export function planLogin(id: CliId, attempt: string, cancel = false): PlanLogin | undefined {
+  const current = loggingIn.get(id);
+  if (current?.value.attempt !== attempt) return;
+  if (cancel) current.cancel();
+  return current.value;
+}
+
+export function startPlanLogin(id: CliId, mode: PlanLoginMode = 'browser'): PlanLogin {
   const file = binary(id), args = logins[id];
-  if (!file) throw new Error(`${id === 'claude-plan' ? 'Claude Code' : id === 'chatgpt-plan' ? 'Codex' : 'Gemini CLI'} isn’t on this Mac yet.`);
+  if (!file) throw new Error(`${cliNames[id]} isn’t on this Mac yet.`);
   if (!args) throw new Error('Gemini CLI signs in the first time you open it in Terminal.');
-  loggingIn.get(id)?.kill();
-  const child = spawn(file, args, { cwd: work(), stdio: 'ignore', env: { ...process.env, BROWSER: '' } });
-  loggingIn.set(id, child);
-  const stop = setTimeout(() => child.kill(), 10 * 60_000);
-  child.on('exit', () => { clearTimeout(stop); if (loggingIn.get(id) === child) loggingIn.delete(id); statusCache.delete(id); });
-  child.on('error', () => undefined);
+  if (mode === 'device' && id !== 'chatgpt-plan') throw new Error('Device-code sign-in is available for ChatGPT.');
+  const previous = loggingIn.get(id);
+  if (previous?.value.state === 'waiting' && previous.value.mode === mode) return previous.value;
+  previous?.cancel();
+  const attempt = randomBytes(16).toString('hex');
+  const capture = mode === 'device';
+  const child = spawn(file, capture ? [...args, '--device-auth'] : args,
+    { cwd: work(), stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'ignore', env: planEnv() });
+  let stdout = '', stderr = '';
+  const finish = (value: PlanLogin) => {
+    if (run.value.state !== 'waiting') return;
+    run.value = value;
+    stdout = stderr = '';
+    clearTimeout(timeout);
+    if (value.state !== 'confirmed') statusCache.delete(id);
+  };
+  const fail = (message: string) => finish({ attempt, state: 'failed', message });
+  const run: LoginAttempt = { value: { attempt, state: 'waiting', mode }, cancel: () => {
+    if (run.value.state === 'waiting') {
+      finish({ attempt, state: 'cancelled' });
+      child.kill();
+    }
+  } };
+  const timeout = setTimeout(() => { fail('Sign-in timed out. Start again to get a new session.'); child.kill(); }, 10 * 60_000);
+  timeout.unref();
+  loggingIn.set(id, run);
   statusCache.delete(id);
+  const collect = (stream: 'stdout' | 'stderr', data: Buffer) => {
+    if (run.value.state !== 'waiting') return;
+    if (stream === 'stdout') stdout = (stdout + data).slice(-4000);
+    else stderr = (stderr + data).slice(-4000);
+    const device = codexDevicePrompt(stdout) ?? codexDevicePrompt(stderr);
+    if (device) run.value = { attempt, state: 'waiting', mode, device };
+  };
+  child.stdout?.on('data', data => collect('stdout', data));
+  child.stderr?.on('data', data => collect('stderr', data));
+  child.on('error', () => fail(`Couldn’t open ${cliNames[id]}. Check that the CLI can run on this Mac.`));
+  child.on('close', async code => {
+    if (run.value.state !== 'waiting') return;
+    if (code !== 0) {
+      const message = capture && /device.{0,40}(?:disabled|not enabled|not allowed)/i.test(stdout + stderr)
+        ? 'Enable device-code login in ChatGPT security settings, or use browser sign-in.'
+        : capture && /(?:unexpected argument|unknown option).*device-auth/i.test(stdout + stderr)
+          ? 'This version of Codex doesn’t support device-code sign-in. Use browser sign-in or update Codex.'
+          : `Sign-in closed before ${id === 'chatgpt-plan' ? 'ChatGPT' : 'Claude'} confirmed it. Try again.`;
+      fail(message);
+      return;
+    }
+    // Clear the short-lived code as soon as the CLI exits.
+    run.value = { attempt, state: 'waiting', mode };
+    try {
+      const status = await planStatus(id, true);
+      if (status.signedIn && status.how !== 'an API key') {
+        finish({ attempt, state: 'confirmed' });
+      } else {
+        fail('Sign-in finished, but Taurus couldn’t confirm your subscription account. Check sign-in and try again.');
+      }
+    } catch {
+      fail('Couldn’t confirm sign-in. Check sign-in and try again.');
+    }
+  });
+  return run.value;
 }
 
 async function askGeminiCli(file: string, system: string, turns: Turn[]): Promise<string> {

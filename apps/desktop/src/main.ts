@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu, Notification, Tray, nativeImage, nativeTheme, screen, session, shell, systemPreferences, utilityProcess, type MenuItemConstructorOptions, type UtilityProcess } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, Notification, Tray, nativeImage, nativeTheme, screen, session, shell, systemPreferences, utilityProcess, type MenuItemConstructorOptions, type UtilityProcess } from 'electron';
 import { createServer } from 'node:net';
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { open as openFile, readdir } from 'node:fs/promises';
@@ -8,6 +8,9 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { swarmScreens } from './swarm-screens';
+
+// Seconds since the last key or mouse on this Mac, for the double clap (preload.ts idleSeconds). No permission needed.
+ipcMain.handle('taurus:idle', () => powerMonitor.getSystemIdleTime());
 import { handsService } from './hands';
 import { notchService, type Notch } from './notch';
 import { taurusAnywhere, type TaurusAnywhere } from './taurus-anywhere';
@@ -286,7 +289,7 @@ function endRing() {
 // A ring fills the whole screen, above full-screen apps and on every Space, like an incoming call.
 function takeOver(on: boolean, bounds?: Electron.Rectangle) {
   if (!win || win.isDestroyed()) return;
-  win.setVisibleOnAllWorkspaces(on, { visibleOnFullScreen: true });
+  win.setVisibleOnAllWorkspaces(on, { visibleOnFullScreen: true, skipTransformProcessType: true });
   win.setAlwaysOnTop(on, 'screen-saver');
   if (mac) win.setSimpleFullScreen(on);
   else win.setFullScreen(on);
@@ -356,10 +359,21 @@ async function start() {
   if ((await health())?.app !== 'taurus') {
     if (!(await portFree()) || !(await startServer(lanOn()))) { busyWindow(); return; }
   }
-  swarms = swarmScreens({ here, local, on: swarmOn, main: () => win, quitting: () => quitting, origin: () => tray?.getBounds() });
-  hands = handsService({ here, local, home, token: owned ? handsToken : '', quitting: () => quitting, changed: () => trayMenu(), origin: () => tray?.getBounds() });
+  // Cursors come out from under Taurus's pill while it shows under the notch, else from the menu bar (November 24, 2026).
+  const cursorsFrom = () => anywhere?.rect() ?? tray?.getBounds();
+  swarms = swarmScreens({ here, local, on: swarmOn, main: () => win, quitting: () => quitting, origin: cursorsFrom });
+  // The helper's key goes in Taurus's private folder too, so helpers work with a Taurus server started some other way.
+  try { writeFileSync(join(home, 'hands-token'), handsToken, { mode: 0o600 }); chmodSync(join(home, 'hands-token'), 0o600); } catch { /* folder not ready: only a server this app starts gets the key */ }
+  hands = handsService({ here, local, home, token: handsToken, quitting: () => quitting, changed: () => trayMenu(), origin: cursorsFrom, working: () => anywhere?.dismiss() });
   createWindow();
-  anywhere = taurusAnywhere({ here, main: () => win });
+  anywhere = taurusAnywhere({
+    here, main: () => win,
+    // The pill's ×: still working means a helper has the mouse or a swarm is out.
+    busy: async () => hands?.busy === true || await fetch(`${local}/api/swarm`, { signal: AbortSignal.timeout(1_500) }).then(r => r.json())
+      .then((d: { swarm?: { state?: string } | null }) => d.swarm?.state === 'running' || d.swarm?.state === 'merging').catch(() => false),
+    stop: () => { hands?.stopNow('you closed Taurus'); void fetch(`${local}/api/swarm/stop`, { method: 'POST', headers: { 'x-taurus': '1' } }).catch(() => undefined); },
+    hush: () => { if (win && !win.isDestroyed()) win.webContents.send('taurus:hush'); },
+  });
   notch = notchService({
     here, local,
     load: () => readJson<{ notch?: unknown }>(desktopFile, {}).notch,

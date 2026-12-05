@@ -11,11 +11,11 @@ What it does, and nothing more:
 
 It has no database and keeps no logs of tokens. Its OAuth state is an encrypted, 10-minute blob. Mail, calendars and health data never pass through it: each Taurus talks to the providers directly with its own tokens.
 
-Live: https://oxbot-signin.oxbot-signin.workers.dev (Cloudflare Workers free plan, account akhil.ramudhan@gmail.com). Taurus uses it by default.
+Live: https://signin.taurus-signin.workers.dev (Cloudflare Workers free plan, account akhil.ramudhan@gmail.com). Taurus uses it by default.
 
 ## Add a provider
 
-Register Taurus's app with the provider, using `https://oxbot-signin.oxbot-signin.workers.dev/callback` as its redirect URL, then from `apps/broker` run `npx wrangler@4 secret put <PROVIDER>_CLIENT_ID` and `npx wrangler@4 secret put <PROVIDER>_CLIENT_SECRET` and paste each value when asked. Every Taurus picks it up within 10 minutes.
+Register Taurus's app with the provider, using `https://signin.taurus-signin.workers.dev/callback` as its redirect URL, then from `apps/broker` run `npx wrangler@4 secret put <PROVIDER>_CLIENT_ID` and `npx wrangler@4 secret put <PROVIDER>_CLIENT_SECRET` and paste each value when asked. Every Taurus picks it up within 10 minutes.
 
 ## Deploy on Cloudflare (free tier is enough)
 

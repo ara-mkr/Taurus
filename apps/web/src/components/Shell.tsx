@@ -87,7 +87,6 @@ export function Rail({ expanded, onToggleExpand, page, dock, setDock, open, onCl
         <ul className="rail-list rail-taurus" aria-label="Taurus">
           {/* November 22, 2026 (owner): Ask Taurus and ProFinder are gone; the chat bar asks, and Legal holds the resume and papers. */}
           <li><a href="#bots" data-rail-title="Bots" aria-current={page === 'bots' ? 'page' : undefined} onClick={onClose}><SoftIcon name="bot" /><span className="rail-label">Bots</span></a></li>
-          <li><a href="#house" data-rail-title="House" aria-current={page === 'house' ? 'page' : undefined} onClick={onClose}><SoftIcon name="house" /><span className="rail-label">House</span></a></li>
           <li><a href="#brain" data-rail-title="Brain" aria-current={page === 'brain' ? 'page' : undefined} onClick={onClose}><SoftIcon name="brain" /><span className="rail-label">Brain</span></a></li>
           <li><a href="#legal" data-rail-title="Legal" aria-current={page === 'legal' ? 'page' : undefined} onClick={onClose}><SoftIcon name="book" /><span className="rail-label">Legal</span></a></li>
           <li><button type="button" data-rail-title="Browser" aria-pressed={dock === 'browser'} onClick={() => toggle('browser')}><SoftIcon name="globe" /><span className="rail-label">Browser</span></button></li>

@@ -127,3 +127,15 @@ test('the AI sees each meeting’s local day and time written out, not only UTC'
     schedule: [{ id: 'e1', title: 'Leadership sync', start: start.toISOString(), end: end.toISOString(), source: 'Google Calendar' }] }));
   assert.equal(c.schedule[0].when, 'Tue, Nov 17, 8:30 AM–9:00 AM local time');
 });
+
+test('a section that can’t be read reaches the AI as the reason, never as the fictional sample', async () => {
+  const { context } = await import('../src/dashboard.ts');
+  const c = JSON.parse(context({ generatedAt: '', brief: '', briefBy: '', needs: [{ id: 's1', title: 'Term sheet redlines', source: 'Gmail', at: new Date().toISOString() }], inbox: [], body: { sources: [] }, numbers: [], updates: [],
+    schedule: [{ id: 'e2', title: 'Investor call: Northgate Capital', start: new Date().toISOString(), end: new Date().toISOString(), source: 'Google Calendar' }],
+    sections: { needs: { live: false, sources: [], errors: ['Gmail: Google sign-in expired.'] }, schedule: { live: false, sources: [], errors: [] }, inbox: { live: false, sources: [], errors: [] }, body: { live: false, sources: [], errors: [] }, numbers: { live: false, sources: [], errors: [] }, updates: { live: false, sources: [], errors: [] } } as never }));
+  assert.deepEqual(c.needs, []);
+  assert.deepEqual(c.schedule, []);
+  assert.equal(c.cantRead.needs, 'Gmail: Google sign-in expired.');
+  assert.equal(c.cantRead.schedule, 'Nothing connected for this yet.');
+  assert.ok(!JSON.stringify(c).includes('Northgate'));
+});

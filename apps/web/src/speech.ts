@@ -99,6 +99,12 @@ export function chunks(text: string): string[] {
   return out.slice(0, 14);
 }
 
+// The pill's × (owner, November 24, 2026: "make it stop doing whatever it is or talking"): stop now, and don't speak an
+// answer to a question asked before this moment when it turns up later.
+let hushed = 0;
+export const hushedAt = () => hushed;
+export function hush() { hushed = Date.now(); stopSpeaking(); }
+
 export function stopSpeaking() {
   run++;
   aborts.forEach(a => a.abort()); aborts = [];

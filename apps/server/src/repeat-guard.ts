@@ -69,3 +69,14 @@ export function announcesAction(text: string): boolean {
   return /(?:[:—–]|\.\.\.|…)$/.test(reply) ||
     /^(?:checking|let me(?! know\b)|(?:i'll|i’ll|i will|i'm going to|i’m going to|i am going to)\s+(?:now\s+)?(?:check|look|pull|search|open|read|fetch|find|grab|see|browse)|opening|pulling|looking|searching|navigating|reading|fetching|loading|one sec|hang on|now (?:let me|opening|checking|pulling|reading))\b/i.test(reply);
 }
+
+// Lock in (owner, November 24, 2026: "now it js completely missed it and dipped and didnt do shit"). A model that writes
+// its own tool names out as prose ("Mac open youtube.com, then app_look") or asks leave to do what the owner already
+// asked ("Do you want me to proceed?") has stalled, even though the reply ends in a question. Only that: a real question
+// about something the owner didn't say (which Sam? what time?) still goes through.
+const toolWords = /\b(?:app_look|app_do|app_read|browse_(?:click|type|now)|screen_look|search_mail|mac\s+(?:open|state)|tool lines?|<tool>)\b/i;
+const asksLeave = /\b(?:do you want me to|should i|shall i|want me to|would you like me to)\s+(?:proceed|go ahead|continue|start|try(?: it| that)?|do (?:that|this|it|so))\b/i;
+export function stallsForOk(text: string): boolean {
+  const reply = text.trim();
+  return Boolean(reply) && reply.length <= 1_500 && (toolWords.test(reply) || asksLeave.test(reply));
+}

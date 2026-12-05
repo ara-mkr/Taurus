@@ -53,6 +53,20 @@ export function clapDetector(options: { min?: number; over?: number } = {}): Det
   };
 }
 
+// Typing sounds like clapping to a microphone a few centimetres from the keys (owner, November 24, 2026: "everytime i just
+// type it starts listening ... any time it hears any noise"). Clapping takes both hands, so a double heard within 1.5 s of
+// a key or a click doesn't count: in this page, and in the desktop app anywhere on the Mac (macOS gives the time since
+// the last input in whole seconds).
+const HANDS_BUSY_MS = 1500;
+let lastInput = -Infinity;
+if (typeof window !== 'undefined') for (const type of ['keydown', 'pointerdown', 'wheel'] as const) window.addEventListener(type, () => { lastInput = performance.now(); }, { capture: true, passive: true });
+async function handsFree(): Promise<boolean> {
+  if (performance.now() - lastInput < HANDS_BUSY_MS) return false;
+  const idle = (window as { taurusDesktop?: { idleSeconds?: () => Promise<number> } }).taurusDesktop?.idleSeconds;
+  if (!idle) return true;
+  try { return (await idle()) >= 1; } catch { return true; }
+}
+
 export function useDoubleClap(on: boolean, onDouble: () => void) {
   const handler = useRef(onDouble);
   useEffect(() => { handler.current = onDouble; }, [onDouble]);
@@ -75,7 +89,7 @@ export function useDoubleClap(on: boolean, onDouble: () => void) {
         analyser.getFloatTimeDomainData(data);
         let peak = 0;
         for (const v of data) peak = Math.max(peak, Math.abs(v));
-        if (detect.feed(peak, performance.now())) handler.current();
+        if (detect.feed(peak, performance.now())) void handsFree().then(free => { if (free && alive) handler.current(); });
       }, 12);
     }).catch(() => undefined);
     return () => { alive = false; window.clearInterval(timer); stream?.getTracks().forEach(t => t.stop()); void ctx?.close(); };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type AiInfo, type ConnectorInfo, type PlanStatus } from '../api';
+import { api, ApiError, type AiInfo, type ConnectorInfo, type PlanLogin, type PlanLoginMode, type PlanStatus } from '../api';
 import { AppLogo } from './Connections';
 
 // Asks that one AI to say hello, so you know it really answers, and how fast (November 16, 2026).
@@ -34,6 +34,7 @@ export function AI() {
   const [busy, setBusy] = useState(false);
   const [tab, setTabState] = useState<Tab | null>(readTab);
   const [open, setOpen] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const setTab = (t: Tab) => { setTabState(t); try { localStorage.setItem('taurus-ai-tab', t); } catch { /* storage blocked: the tab lasts this visit */ } };
   const load = useCallback(async (fresh = false) => {
     try {
@@ -42,6 +43,7 @@ export function AI() {
       setStatus((await api.aiPlans(fresh).catch(() => ({ plans: [] }))).plans);
     } catch (e) { setError((e as Error).message); }
   }, []);
+  const refresh = useCallback(() => load(true), [load]);
   useEffect(() => {
     const first = window.setTimeout(() => void load(), 0);
     // Sign-in finishes in the browser: show it when you come back.
@@ -67,9 +69,10 @@ export function AI() {
   // One word for each card: what state it's in, never a code.
   function state(c: ConnectorInfo): { word: string; on?: boolean; bad?: boolean } {
     const p = byId(c.id), s = status.find(x => x.id === c.id);
-    if (info?.using?.id === c.id) return { word: 'Answering', on: true };
     if (p?.installed === false) return { word: 'Not on this Mac' };
-    if (s?.signedIn === false) return { word: 'Not signed in', bad: Boolean(c.connected) };
+    if (s?.signedIn === false || (c.id === 'chatgpt-plan' && s?.how === 'an API key')) return { word: 'Not signed in', bad: Boolean(c.connected) };
+    if (s?.signedIn && !p?.connected) return { word: 'Signed in' };
+    if (info?.using?.id === c.id) return { word: 'Answering', on: true };
     if (p?.connected) return { word: 'Ready', on: true };
     if (c.auth === 'switch') return { word: p?.installed ? 'Off' : 'Not on this Mac' };
     return { word: c.id === 'openrouter' ? 'Free' : c.id === 'ollama' ? 'Add address' : 'Add key' };
@@ -86,6 +89,7 @@ export function AI() {
     </button></li>;
   };
   const current = ai.find(c => c.id === open);
+  const visibleKeys = keys.filter(c => `${c.name} ${c.id} ${byId(c.id)?.maker ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   return <main id="main" tabIndex={-1} className="connections directory ai">
     <div className="page-head">
@@ -105,8 +109,11 @@ export function AI() {
     </section>}
 
     {info && shown === 'keys' && <section role="tabpanel" id="ai-panel-keys" aria-labelledby="ai-tab-keys" className="ai-panel">
-      <p className="ai-intro">Paste a key from any lab. You pay them for what you use; keys stay on this Mac.</p>
-      <ul className="app-grid">{keys.map(card)}</ul>
+      <div className="ai-directory-bar">
+        <p>API keys stay on this Mac. Each provider bills its own usage.</p>
+        <label><span className="sr-only">Find an AI provider</span><input type="search" placeholder="Find an AI provider" value={query} onChange={e => setQuery(e.target.value)} /></label>
+      </div>
+      {visibleKeys.length ? <ul className="app-grid">{visibleKeys.map(card)}</ul> : <p className="muted">No providers match that search.</p>}
     </section>}
 
     {info && shown === 'route' && <section role="tabpanel" id="ai-panel-route" aria-labelledby="ai-tab-route" className="ai-panel">
@@ -121,7 +128,7 @@ export function AI() {
       </> : <p className="ai-intro">Connect a plan or a key first. Then pick who answers what here.</p>}
     </section>}
 
-    {current && info && <AiSheet c={current} info={info} plan={status.find(s => s.id === current.id)} busy={busy} onClose={() => setOpen(null)} onSave={save} onChange={changed} onRefresh={() => load(true)} />}
+    {current && info && <AiSheet c={current} info={info} plan={status.find(s => s.id === current.id)} busy={busy} onClose={() => setOpen(null)} onSave={save} onChange={changed} onRefresh={refresh} />}
   </main>;
 }
 
@@ -133,21 +140,44 @@ function AiSheet({ c, info, plan, busy, onClose, onSave, onChange, onRefresh }: 
   const p = info.providers.find(x => x.id === c.id);
   const [values, setValues] = useState<Record<string, string>>({});
   const [note, setNote] = useState('');
-  const [waiting, setWaiting] = useState(false);
+  const [login, setLogin] = useState<PlanLogin>();
+  const [starting, setStarting] = useState<PlanLoginMode>();
+  const [cancelling, setCancelling] = useState(false);
+  const [copied, setCopied] = useState(false);
   const toggle = c.auth === 'switch' ? c.fields[0] : undefined;
   const isOn = toggle ? toggle.value === '1' || toggle.set : false;
   const onMac = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const name = c.id === 'openrouter' ? 'OpenRouter' : shortName(c.name);
   const answering = info.using?.id === c.id;
-  // Signed in while the sheet was open: stop waiting.
-  const signingIn = waiting && !plan?.signedIn;
-  // While a browser sign-in is open, check every few seconds so the card turns Ready without a reload.
+  const attempt = login?.state === 'waiting' ? login.attempt : undefined;
+  const signingIn = Boolean(starting || attempt);
+  const requestingCode = starting === 'device' || (login?.state === 'waiting' && login.mode === 'device');
+  const device = login?.state === 'waiting' && login.device?.authorizationUrl === 'https://auth.openai.com/codex/device' ? login.device : undefined;
+  const chatgpt = c.id === 'chatgpt-plan';
+  const needsSignIn = plan?.signedIn === false || (chatgpt && (!plan?.signedIn || plan.how === 'an API key'));
+
   useEffect(() => {
-    if (!signingIn) return;
-    const t = window.setInterval(() => void onRefresh(), 3000);
-    const stop = window.setTimeout(() => setWaiting(false), 180_000);
-    return () => { window.clearInterval(t); window.clearTimeout(stop); };
-  }, [signingIn, onRefresh]);
+    if (!attempt || cancelling) return;
+    let active = true;
+    let next = 0;
+    const poll = async () => {
+      try {
+        const { login } = await api.aiPlanSession(c.id, attempt, 'status');
+        if (!active) return;
+        setLogin(login);
+        setNote('');
+        if (login.state === 'confirmed') void onRefresh();
+        if (login.state !== 'waiting') return;
+      } catch (e) {
+        if (!active) return;
+        if (e instanceof ApiError && e.status === 404) { setLogin(undefined); setNote(e.message); return; }
+        setNote('Couldn’t check sign-in. Retrying.');
+      }
+      next = window.setTimeout(poll, 1200);
+    };
+    next = window.setTimeout(poll, 600);
+    return () => { active = false; window.clearTimeout(next); };
+  }, [attempt, c.id, cancelling, onRefresh]);
 
   const saveFields = async (extra: Record<string, string> = {}) => {
     const filled = Object.fromEntries(Object.entries({ ...values, ...extra }).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]));
@@ -155,16 +185,32 @@ function AiSheet({ c, info, plan, busy, onClose, onSave, onChange, onRefresh }: 
     setNote('');
     try { await onChange((await api.saveFields(c.id, filled)).connectors); setValues({}); } catch (e) { setNote((e as Error).message); }
   };
-  const signIn = async () => {
+  const signIn = async (mode: PlanLoginMode) => {
     setNote('');
-    try { await api.aiPlanLogin(c.id); setWaiting(true); setNote(`Finish signing in with ${planWho[c.id] ?? name} in your browser.`); } catch (e) { setNote((e as Error).message); }
+    setLogin(undefined);
+    setCopied(false);
+    setStarting(mode);
+    try { setLogin((await api.aiPlanLogin(c.id, mode)).login); }
+    catch (e) { setNote((e as Error).message); }
+    finally { setStarting(undefined); }
+  };
+  const cancelLogin = async () => {
+    if (!attempt) return;
+    setCancelling(true);
+    try {
+      const { login } = await api.aiPlanSession(c.id, attempt, 'cancel');
+      setLogin(login);
+      setNote('');
+      if (login.state === 'confirmed') void onRefresh();
+    } catch (e) { setNote((e as Error).message); }
+    finally { setCancelling(false); }
   };
   const entry = c.fields.filter(f => f !== toggle);
 
   return <dialog ref={ref} className="sheet app-sheet ai-sheet" aria-label={name} onClose={onClose} onClick={e => { if (e.target === ref.current) ref.current.close(); }}>
     <div className="sheet-head">
       <span className="ai-sheet-title"><AppLogo id={logoId(c.id)} name={c.name} size={40} /><span><strong>{name}</strong><span className="muted">{p?.maker}</span></span></span>
-      <button type="button" className="text-button" onClick={() => ref.current?.close()}>Done</button>
+      <button type="button" className="text-button" onClick={() => ref.current?.close()}>{signingIn ? 'Close' : 'Done'}</button>
     </div>
     <div className="sheet-body ai-sheet-body">
       {/* Plans that run through the company's own app on this Mac. */}
@@ -172,15 +218,40 @@ function AiSheet({ c, info, plan, busy, onClose, onSave, onChange, onRefresh }: 
         {p?.installed === false ? <>
           <p>{name} runs through {c.id === 'claude-plan' ? 'Claude Code' : c.id === 'chatgpt-plan' ? 'Codex' : 'Gemini CLI'}, which isn’t on this Mac yet.</p>
           <div className="actions"><a className="button primary" href={p.keyUrl} target="_blank" rel="noreferrer">Get it</a></div>
-        </> : plan?.signedIn === false ? <>
-          <p>Not signed in to your {name} plan yet.</p>
-          <div className="actions">{c.id === 'gemini-plan'
-            ? <p className="muted">Gemini CLI signs in the first time you open it in Terminal.</p>
-            : <button type="button" className="primary" disabled={!onMac || signingIn} onClick={signIn}>{signingIn ? 'Waiting for your browser' : `Sign in with ${planWho[c.id]}`}</button>}</div>
-        </> : <>
+        </> : signingIn || needsSignIn ? <section className="ai-sign-in" aria-labelledby="ai-sign-in-title">
+          <h2 id="ai-sign-in-title">Connect your {name} account</h2>
+          {signingIn ? <>
+            {device ? <>
+              <p>Open ChatGPT in your browser and enter this one-time code.</p>
+              <div className="ai-device-code">
+                <code aria-label="Device code">{device.userCode}</code>
+                <button type="button" onClick={async () => {
+                  try { await navigator.clipboard.writeText(device.userCode); setCopied(true); }
+                  catch { setNote('Couldn’t copy the code. You can select it and copy it manually.'); }
+                }}>{copied ? 'Copied' : 'Copy code'}</button>
+              </div>
+              <a className="button primary" href={device.authorizationUrl} target="_blank" rel="noreferrer">Open ChatGPT</a>
+              <p className="muted" role="status">Waiting for sign-in to finish.</p>
+            </> : <p role="status">{requestingCode ? 'Requesting a device code…' : `Finish signing in with ${planWho[c.id] ?? name} in your browser.`}</p>}
+            {attempt && <button type="button" className="text-button" disabled={cancelling} onClick={() => void cancelLogin()}>Cancel sign-in</button>}
+          </> : <>
+            <p>{chatgpt && plan?.how === 'an API key' ? 'Codex currently uses an API key. Sign in to use your ChatGPT subscription.' : plan?.error ?? `Sign in to use your ${name} plan in Taurus.`}</p>
+            {login?.state === 'failed' && <p className="problem" role="alert">{login.message}</p>}
+            {login?.state === 'cancelled' && <p className="muted" role="status">Sign-in cancelled.</p>}
+            {!onMac && <p className="muted">Open Taurus on your Mac to sign in.</p>}
+            <div className="actions">{c.id === 'gemini-plan'
+              ? <p className="muted">Gemini CLI signs in the first time you open it in Terminal.</p>
+              : <button type="button" className="primary" disabled={!onMac} onClick={() => void signIn('browser')}>{`Sign in with ${planWho[c.id]}`}</button>}
+              {chatgpt && <>
+                <button type="button" disabled={!onMac} onClick={() => void signIn('device')}>Use a device code</button>
+                <button type="button" className="text-button" onClick={() => void onRefresh()}>Check sign-in</button>
+              </>}
+            </div>
+          </>}
+        </section> : <>
           {plan?.signedIn && <p>Signed in{plan.how ? ` with ${plan.how}` : ''}{plan.plan ? `, ${plan.plan} plan` : ''}.</p>}
           <div className="actions">
-            {!isOn ? <button type="button" className="primary" onClick={() => void saveFields({ [toggle.key]: '1' })}>Turn on</button>
+            {!isOn ? <button type="button" className="primary" onClick={() => void saveFields({ [toggle.key]: '1' })}>Use {name} in Taurus</button>
               : <>
                 {!answering && <button type="button" className="primary" disabled={busy} onClick={() => void onSave({ provider: c.id })}>Use for everything</button>}
                 <button type="button" onClick={async () => { await onChange((await api.disconnect(c.id)).connectors); }}>Turn off</button>
@@ -222,7 +293,7 @@ function AiSheet({ c, info, plan, busy, onClose, onSave, onChange, onRefresh }: 
         </div>
         <TestAnswer id={c.id} />
       </>}
-      {note && (signingIn || !waiting) && <p className={signingIn ? 'muted' : 'problem'} role="status">{note}</p>}
+      {note && <p className={signingIn ? 'muted' : 'problem'} role="status">{note}</p>}
     </div>
   </dialog>;
 }

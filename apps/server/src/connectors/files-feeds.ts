@@ -121,7 +121,7 @@ export const filesFeedsDefs: Def[] = [
     id: 'spotify', name: 'Spotify', group: 'Media', mockOnly: true,
     reads: 'What you’re playing now and the last few tracks you played.',
     oauth: { app: 'spotify', scopes: ['user-read-currently-playing', 'user-read-recently-played'] }, fields: appFields('spotify'),
-    setup: 'Spotify for Developers → Create app → Web API. Add the redirect URL. Taurus asks only for user-read-currently-playing and user-read-recently-played.', setupUrl: 'https://developer.spotify.com/dashboard',
+    setup: 'Spotify for Developers → Create app. Tick Web API, add the redirect URL below (Spotify wants 127.0.0.1, not localhost), save, and paste only the Client ID here: no secret needed. In Development mode add your Spotify email under User Management.', setupUrl: 'https://developer.spotify.com/dashboard',
     async pull({ token }) {
       const t = await token();
       const [now, recent] = await Promise.all([

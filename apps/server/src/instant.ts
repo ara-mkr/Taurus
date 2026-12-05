@@ -9,7 +9,8 @@ import { send } from './ring.ts';
 import { emailRoutine } from './routines.ts';
 import { brainCommand } from './recall.ts';
 import { homeCommand } from './home.ts';
-import { appearance, findApp, findShortcut, macAllowed, isMac, openApp, runningApps, runShortcut, sleepDisplay, trustedShortcut, volume } from './mac.ts';
+import { appearance, findApp, findShortcut, installedApps, macAllowed, macContacts, isMac, openApp, openUrl, runningApps, runShortcut, sleepDisplay, trustedShortcut, volume } from './mac.ts';
+import { phoneNumber } from './ring.ts';
 import { forget, remember, showMemory } from './memory.ts';
 import { canPlay, control, play, type Control } from './music.ts';
 import { cancelReminder, cancelTimer, DURATION, duration, remind, runningTimers, showReminders, spokenDuration, spokenTime, startFocus, startTimer, upcoming, WHEN, when } from './timers.ts';
@@ -125,6 +126,69 @@ async function macCommand(said: string, heard: string, via: Via): Promise<Instan
   return null;
 }
 
+// ---------- Calling and texting people (owner, November 24, 2026: "figure out a way for it to acc call cus it never
+// does for some reason even when i ask") ----------
+// "Call mom", "call Sam on his cell", "call 415 555 0100", "text Priya saying running 5 late". The name is looked up
+// in Contacts on this Mac (read-only), and the call or text goes on an approval card like every other action: nothing
+// dials until the owner says OK. A call rings the owner's own phone first, then connects the other person.
+const CALL = /^(?:call|phone|ring|dial|facetime|give)\s+(?!(?:me|it|back|off|a|an|the helpers|them|those|uber|lyft|ride|car|cab|taxi|meeting|shots?)\b)(.+?)(?:\s+a (?:call|ring))?(?:\s+(?:for me|now|right now|real quick|on (?:the|my) phone|on (?:his|her|their) (?:cell|mobile|phone)))?$/;
+const TEXT = /^(?:text|send a text to|send (?:a )?message to|message)\s+(.+?)\s+(?:saying|that says|and say|and tell (?:him|her|them)|to say)\s+(.+)$/;
+async function whoIs(target: string): Promise<{ to: string; name: string } | { error: string }> {
+  const t = target.replace(/^(?:my|the)\s+/, '').trim();
+  const direct = phoneNumber(t);
+  if (direct) return { to: direct, name: '' };
+  if (/\d{3}/.test(t)) return { error: `“${t}” isn’t a number I can dial. Say it with the area code.` };
+  if (!isMac()) return { error: `I don’t have ${t}’s number. Say the number instead.` };
+  const people = await macContacts(t);
+  const numbers = people.flatMap(p => p.phones.map(ph => ({ p, ph, n: phoneNumber(ph.number) }))).filter(x => x.n);
+  if (!numbers.length) return { error: people.length ? `${people[0].name} has no number I can dial in Contacts.` : `I couldn’t find ${t} in your contacts. Say their number.` };
+  // The person whose name or nickname is exactly what was said, then their mobile.
+  const exact = numbers.filter(x => [x.p.name, x.p.nickname, x.p.name.split(' ')[0]].some(v => v?.toLowerCase() === t.toLowerCase()));
+  const pool = exact.length ? exact : numbers;
+  const best = pool.find(x => /mobile|iphone|cell/i.test(x.ph.label)) ?? pool[0];
+  return { to: best.n, name: best.p.name || t };
+}
+async function people(said: string, via: Via): Promise<Instant | null> {
+  const text = said.match(TEXT);
+  if (text) {
+    const who = await whoIs(text[1]);
+    if ('error' in who) return /couldn’t find/.test(who.error) ? null : { text: who.error };
+    const p = await propose('text.send', { to: who.to, name: who.name, text: text[2] }, via);
+    return { text: via === 'phone' ? `${p.title}: “${text[2]}”. Say yes to send it.` : `${p.title}? It’s waiting for your OK.` };
+  }
+  const call = said.match(CALL);
+  // "Give" only with "a call": "give Sam a call", never "give me ideas".
+  if (!call || call[1].split(' ').length > 5 || (said.startsWith('give') && !/\sa (?:call|ring)\b/.test(said))) return null;
+  const who = await whoIs(call[1]);
+  // Not in Contacts and not a number: the AI takes it from here (it may know the number from the board or ask).
+  if ('error' in who) return /couldn’t find/.test(who.error) ? null : { text: who.error };
+  const p = await propose('call.connect', { to: who.to, name: who.name }, via);
+  return { text: via === 'phone' ? `${p.title}. Say yes and I’ll connect you.` : `${p.title}? Tap OK: your phone rings first, then I connect you.` };
+}
+
+// ---------- YouTube (owner, November 24, 2026: Taurus opened Chrome with YouTube, then said it couldn't click or type)
+// "Play lofi on YouTube", "open YouTube and watch Mrwhosetheboss", "search YouTube for f1 highlights". No clicking: the
+// first video is read from YouTube's public results page (one GET, the words only) and its own address opens in
+// Chrome, or the results page does for a search. Needs "Control this Mac", like opening apps.
+const YT_PLAY = /^(?:(?:open|go to|pull up|bring up|go on)(?: up)? (?:youtube|yt)(?: in chrome)? (?:and |& |then )?)?(play|watch|put on|throw on|show me|search(?: for)?|look up|find)\s+(.+?)(?:\s+(?:on|in|from) (?:youtube|yt))?(?: (?:in|on) chrome)?$/;
+const YT_SEARCH = /^(?:search|look up|find)(?: on)? (?:youtube|yt)(?: for)?\s+(.+)$/;
+async function youtube(said: string, heard: string, via: Via): Promise<Instant | null> {
+  if (!/\b(?:youtube|yt)\b/.test(said) || via === 'phone') return null;
+  const search = said.match(YT_SEARCH);
+  const ask = search ? null : said.match(YT_PLAY);
+  const query = (search?.[1] ?? ask?.[2] ?? '').replace(/\b(?:on|in) (?:youtube|yt)\b/g, '').replace(/^(?:a |some |the )?(?:video|videos) (?:of|about|on) /, '').trim();
+  if (!query || query.split(' ').length > 14) return null;
+  if (!macAllowed()) return { text: 'I can’t open things on this Mac yet. Allow “Control this Mac” in Settings, then Actions.' };
+  const browser = installedApps().includes('Google Chrome') ? 'Google Chrome' : undefined;
+  const results = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+  const play = Boolean(ask) && /^(?:play|watch|put on|throw on|show me)$/.test(ask![1]);
+  if (!play) { await openUrl(results, browser, heard); return { text: `Searching YouTube for ${query}.` }; }
+  const id = await fetch(results, { signal: AbortSignal.timeout(6_000), headers: { 'Accept-Language': 'en-US,en;q=0.9', 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' } })
+    .then(r => r.text()).then(html => html.match(/"videoRenderer":\{"videoId":"([\w-]{11})"/)?.[1] ?? html.match(/"videoId":"([\w-]{11})"/)?.[1]).catch(() => undefined);
+  await openUrl(id ? `https://www.youtube.com/watch?v=${id}` : results, browser, heard);
+  return { text: id ? `Playing ${query} on YouTube.` : `YouTube is up with ${query}. Pick one.` };
+}
+
 // ---------- The router ----------
 
 export async function instant(raw: string, via: Via): Promise<Instant | null> {
@@ -149,6 +213,10 @@ async function route(said: string, heard: string, via: Via): Promise<Instant | n
   // Taurus's own pages come before Mac apps (November 19, 2026): "open the brain map", "show me my profile".
   const page = go(said, via);
   if (page) return page;
+  const calling = await people(said, via);
+  if (calling) return calling;
+  const video = await youtube(said, heard, via);
+  if (video) return video;
   const placement = windowPlacement(said);
   if (placement) {
     if (via === 'phone') return { text: 'Arrange windows from Taurus on your Mac.' };
@@ -245,9 +313,14 @@ async function route(said: string, heard: string, via: Via): Promise<Instant | n
     const list = upcoming();
     return { text: list.length ? `${list.length} coming up. Next: ${list[0].text}, ${spokenTime(new Date(list[0].dueAt))}.` : 'No reminders set.' };
   }
-  const cancel = said.match(/^(?:cancel|delete|remove|clear)(?: the| my)?( all)?(?: my)? reminders?(?: (?:about|to|for) (.+))?$/);
+  // "Cancel the stretch reminder" as well as "cancel the reminder to stretch" (December 5, 2026): the first fell through
+  // to the AI, which has no reminder tool and said there was nothing to cancel. With one reminder set, "cancel my
+  // reminder" cancels that one instead of asking which.
+  const cancel = said.match(/^(?:cancel|delete|remove|clear)(?: the| my)?( all)?(?: my)? reminders?(?: (?:about|to|for) (.+))?$/)
+    ?? said.match(/^(?:cancel|delete|remove|clear)(?: the| my)?()(?: (.+?))? reminders?$/);
   if (cancel) {
-    const gone = cancelReminder(cancel[1] ? 'all' : cancel[2] ?? '');
+    const only = !cancel[1] && !cancel[2] && upcoming().length === 1 ? upcoming()[0].text : undefined;
+    const gone = cancelReminder(cancel[1] ? 'all' : cancel[2] ?? only ?? '');
     return { text: gone.length ? (gone.length === 1 ? `Cancelled: ${gone[0].text}.` : `Cancelled ${gone.length} reminders.`) : cancel[2] ? 'I couldn’t find that reminder.' : 'Which reminder? Say what it was about.' };
   }
   if (/^(?:remind me|set (?:a |me a )?reminder|don'?t let me forget)\b/.test(said)) {

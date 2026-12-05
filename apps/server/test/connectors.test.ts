@@ -352,7 +352,11 @@ const fixtures: Record<string, Fixture> = {
         assert.equal(c.headers.get('x-api-key'), 'cmp-test');
         assert.match(c.url, /user_ids=akhil/);
         // Every app Taurus has a reader for, one that fails, and one it can't read yet.
-        return { items: [...Object.keys(composioMocks).map(slug => ({ id: `ca_${slug}`, toolkit: { slug: slug.toUpperCase() }, state: { val: { subdomain: 'acme' } } })), { id: 'ca_attio', toolkit: { slug: 'attio' }, state: { val: {} } }] };
+        return { items: [
+          ...Object.keys(composioMocks).map(slug => ({ id: `ca_${slug}`, toolkit: { slug: slug.toUpperCase() }, state: { val: { subdomain: 'acme' } } })),
+          { id: 'ca_attio', toolkit: { slug: 'attio' }, state: { val: {} } },
+          { id: 'ca_attio_second', toolkit: { slug: 'attio' }, state: { val: {} } },
+        ] };
       }],
       [/backend\.composio\.dev\/api\/v3\.1\/tools\/execute\/proxy$/, (c: Call) => {
         const body = JSON.parse(c.body!);
@@ -456,7 +460,31 @@ test('every Composio reader has a mocked response', async () => {
 
 test('the Connections page lists Composio apps Taurus cannot read yet, and errors per app', async () => {
   const { composioApps } = await import('../src/connectors/composio.ts');
-  const apps = composioApps();
+  const apps = composioApps('cmp-test', 'akhil');
   assert.equal(apps.find(a => a.slug === 'attio')?.reads, undefined);
+  assert.deepEqual(apps.filter(a => a.slug === 'attio').map(a => a.id), ['ca_attio', 'ca_attio_second']);
   assert.ok(apps.filter(a => a.reads).every(a => !a.error), apps.filter(a => a.error).map(a => `${a.name}: ${a.error}`).join('; '));
+});
+
+test('refreshing Composio lists accounts with GET only and keeps project inventories separate', async () => {
+  const { composioApps, refreshComposioApps } = await import('../src/connectors/composio.ts');
+  let calls = 0;
+  globalThis.fetch = (async (input, options) => {
+    calls++;
+    const endpoint = new URL(String(input));
+    assert.equal(endpoint.origin, 'https://backend.composio.dev');
+    assert.equal(endpoint.pathname, '/api/v3.1/connected_accounts');
+    assert.equal(endpoint.searchParams.get('user_ids'), 'second-user');
+    assert.equal(options?.method ?? 'GET', 'GET');
+    assert.equal(new Headers(options?.headers).get('x-api-key'), 'example-other-key');
+    return Response.json({ items: [{ id: 'ca_fixture', toolkit: { slug: 'attio' }, state: { val: { ignored: 'fixture-secret' } } }] });
+  }) as typeof fetch;
+  try {
+    const apps = await refreshComposioApps('example-other-key', 'second-user');
+    assert.equal(calls, 1);
+    assert.deepEqual(apps.map(app => app.id), ['ca_fixture']);
+    assert.doesNotMatch(JSON.stringify(apps), /fixture-secret/);
+    assert.deepEqual(composioApps('example-other-key', 'another-user'), []);
+    assert.deepEqual(composioApps('cmp-test', 'akhil'), []);
+  } finally { globalThis.fetch = realFetch; }
 });

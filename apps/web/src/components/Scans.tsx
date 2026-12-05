@@ -8,7 +8,9 @@ import { api, type Scan, type ScanSource, type ScansInfo } from '../api';
 
 const sourceNames: Record<ScanSource, string> = { email: 'Email', calendar: 'Calendar', messages: 'Messages on this Mac', chat: 'Chat (Slack, Teams)' };
 const blank: Partial<Scan> = { name: '', sources: ['email', 'calendar'], everyMinutes: 30, instruction: '', ai: 'free', on: true };
+const blankWatch: Partial<Scan> = { name: '', jobWatch: { boards: [], roles: [] }, on: true };
 const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+const nonempty = (lines: string[]) => lines.map(line => line.trim()).filter(Boolean);
 
 export function Scans() {
   const [info, setInfo] = useState<ScansInfo | null>(null);
@@ -32,39 +34,61 @@ export function Scans() {
       return true;
     } catch (e) { setError((e as Error).message); return false; } finally { setBusy(''); }
   };
-  const save = async (e: FormEvent) => { e.preventDefault(); if (edit && await run('save', () => api.saveScan(edit))) setEdit(null); };
+  const watch = edit?.jobWatch;
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!edit) return;
+    const input = watch ? { ...edit, jobWatch: { boards: nonempty(watch.boards), roles: nonempty(watch.roles) } } : edit;
+    if (await run('save', () => api.saveScan(input))) setEdit(null);
+  };
   const toggleSource = (s: ScanSource) => setEdit(x => x && { ...x, sources: x.sources?.includes(s) ? x.sources.filter(y => y !== s) : [...(x.sources ?? []), s] });
   const m = info?.messages;
 
   return <main id="main" tabIndex={-1} className="settings-page skills-page scans-page">
     <div className="page-head"><h1>Scans</h1></div>
-    <p className="muted">Every few minutes Taurus reads what you pick, keeps only what he hasn’t told you before, and posts it below. He catches meetings and deadlines for your calendar and drafts replies to people waiting on you. Replies and calendar changes wait for your OK in Actions. Scans use Taurus’s free models, so they cost nothing; when nothing is new, no AI is asked at all.</p>
+    <p className="muted">Taurus checks the sources you pick in the background and posts new findings here. Inbox scans can draft replies and calendar changes for your review in Actions.</p>
     {error && <p className="problem" role="alert">{error}</p>}
 
     <section aria-labelledby="scans-h">
       <div className="section-row"><h2 id="scans-h">Your scans</h2>
-        <button type="button" className="text-button" onClick={() => setEdit({ ...blank })}>Add a scan</button>
-      </div>
-      {edit && <form className="scan-edit skill-edit" onSubmit={save} aria-label={edit.id ? 'Edit scan' : 'New scan'}>
-        <label>Name<input type="text" required maxLength={80} value={edit.name ?? ''} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="Investor emails" /></label>
-        <fieldset className="scan-sources"><legend>What to read</legend>
-          {(info?.sources ?? ['email', 'calendar', 'messages', 'chat'] as ScanSource[]).map(s => <label key={s} className="check"><input type="checkbox" checked={Boolean(edit.sources?.includes(s))} onChange={() => toggleSource(s)} /> {sourceNames[s]}</label>)}
-        </fieldset>
-        <label>Every<span className="scan-every"><input type="number" min={5} max={1440} step={5} required value={edit.everyMinutes ?? 30} onChange={e => setEdit({ ...edit, everyMinutes: Number(e.target.value) })} /> minutes</span></label>
-        <label>What Taurus should look for<textarea rows={3} maxLength={1000} value={edit.instruction ?? ''} onChange={e => setEdit({ ...edit, instruction: e.target.value })} placeholder="Anything from investors, and anything due this week" /></label>
-        <label>Which AI<select value={edit.ai ?? 'free'} onChange={e => setEdit({ ...edit, ai: e.target.value === 'mine' ? 'mine' : 'free' })}>
-          <option value="free">Taurus (free)</option>
-          <option value="mine">The AI you picked for Ask</option>
-        </select></label>
         <div className="actions">
-          <button type="submit" className="primary" disabled={busy === 'save' || !edit.sources?.length}>{busy === 'save' ? 'Saving' : 'Save'}</button>
+          <button type="button" className="text-button" onClick={() => setEdit({ ...blank })}>Add a scan</button>
+          <button type="button" className="text-button" onClick={() => setEdit({ ...blankWatch })}>Add a job watch</button>
+        </div>
+      </div>
+      {edit && <form className={`scan-edit skill-edit${watch ? ' job-watch-edit' : ''}`} onSubmit={save} aria-label={`${edit.id ? 'Edit' : 'New'} ${watch ? 'job watch' : 'scan'}`}>
+        <label>Name<input type="text" required autoFocus maxLength={80} value={edit.name ?? ''} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder={watch ? 'Engineering internships' : 'Investor emails'} /></label>
+        {watch ? <>
+          <label>Job boards
+            <textarea required rows={3} maxLength={3010} aria-describedby="watch-boards-help" value={watch.boards.join('\n')} onChange={e => setEdit({ ...edit, jobWatch: { ...watch, boards: e.target.value.split('\n') } })} />
+          </label>
+          <p className="muted" id="watch-boards-help">Add up to 10 Greenhouse, Lever or Ashby boards. Paste one link per line, or use a board ID like greenhouse:example.</p>
+          <label>Role phrases
+            <textarea required rows={3} maxLength={972} placeholder={'Embedded systems\nMechanical engineering\nInternship'} aria-describedby="watch-roles-help" value={watch.roles.join('\n')} onChange={e => setEdit({ ...edit, jobWatch: { ...watch, roles: e.target.value.split('\n') } })} />
+          </label>
+          <p className="muted" id="watch-roles-help">Enter up to 12 phrases, one per line. Taurus checks once a day for postings that match any phrase in the title or employment type.</p>
+        </> : <>
+          <fieldset className="scan-sources"><legend>What to read</legend>
+            {(info?.sources ?? ['email', 'calendar', 'messages', 'chat'] as ScanSource[]).map(s => <label key={s} className="check"><input type="checkbox" checked={Boolean(edit.sources?.includes(s))} onChange={() => toggleSource(s)} /> {sourceNames[s]}</label>)}
+          </fieldset>
+          <label>Every<span className="scan-every"><input type="number" min={5} max={1440} step={5} required value={edit.everyMinutes ?? 30} onChange={e => setEdit({ ...edit, everyMinutes: Number(e.target.value) })} /> minutes</span></label>
+          <label>What Taurus should look for<textarea rows={3} maxLength={1000} value={edit.instruction ?? ''} onChange={e => setEdit({ ...edit, instruction: e.target.value })} placeholder="Anything from investors, and anything due this week" /></label>
+          <label>Which AI<select value={edit.ai ?? 'free'} onChange={e => setEdit({ ...edit, ai: e.target.value === 'mine' ? 'mine' : 'free' })}>
+            <option value="free">Taurus (free)</option>
+            <option value="mine">The AI you picked for Ask</option>
+          </select></label>
+        </>}
+        <div className="actions">
+          <button type="submit" className="primary" disabled={busy === 'save' || (!watch && !edit.sources?.length)}>{busy === 'save' ? 'Saving' : 'Save'}</button>
           <button type="button" className="text-button" onClick={() => setEdit(null)}>Cancel</button>
         </div>
       </form>}
-      <ul className="row-list">{info?.scans.map(s => <li key={s.id} className="row">
+      <ul className="row-list">{info?.scans.map(s => <li key={s.id} className={s.jobWatch ? 'row job-watch-row' : 'row'}>
         <div className="row-main">
           <p className="strong">{s.name}</p>
-          <p className="muted">{s.sources.map(x => sourceNames[x]).join(', ')} · every {s.everyMinutes} minutes · {s.ai === 'free' ? 'Taurus (free)' : 'your AI'}</p>
+          <p className="muted">{s.jobWatch
+            ? `Job watch · daily · ${s.jobWatch.boards.length} ${s.jobWatch.boards.length === 1 ? 'board' : 'boards'}`
+            : `${s.sources.map(x => sourceNames[x]).join(', ')} · every ${s.everyMinutes} minutes · ${s.ai === 'free' ? 'Taurus (free)' : 'your AI'}`}</p>
           {s.lastRunAt && <p className="muted">Last ran {when(s.lastRunAt)}: {s.lastNote}</p>}
           {s.lastError && <p className="problem">{s.lastError}</p>}
         </div>
@@ -100,7 +124,7 @@ export function Scans() {
       <ul className="row-list feed-list">{info?.feed.map(f => <li key={f.id} className="row feed-row">
         <div className="row-main">
           <p>{f.text}</p>
-          <p className="muted">{when(f.at)}{f.source ? ` · ${f.source}` : ''}{f.url && <> · <a href={f.url} target="_blank" rel="noreferrer">Open</a></>}{f.proposal && <> · <a href="#actions">Review in Actions</a></>}</p>
+          <p className="muted">{when(f.at)}{f.source ? ` · ${f.source}` : ''}{f.url && <> · <a href={f.url} target="_blank" rel="noreferrer" aria-label={f.kind === 'job' ? `Open job: ${f.text}` : undefined}>{f.kind === 'job' ? 'Open job' : 'Open'}</a></>}{f.proposal && <> · <a href="#actions">Review in Actions</a></>}</p>
           {f.draft && <details><summary>Drafted reply</summary><p className="schedule-last">{f.draft}</p></details>}
         </div>
       </li>)}</ul>

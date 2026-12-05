@@ -90,7 +90,7 @@ async function device(t: string): Promise<{ id: string; name: string } | undefin
 }
 
 const blank = (extra: Partial<MusicState> = {}): MusicState => ({ playing: false, track: null, progressMs: 0, at: new Date().toISOString(), ...extra });
-const needsGrant = 'Allow Spotify playback first: Settings, then Actions.';
+const needsGrant = 'Open Spotify or Music on this Mac and I can run it, or connect Spotify in Settings, then Actions.';
 
 // The Spotify or Music app open on this Mac, as a MusicState (November 20, 2026): used whenever there's no Spotify
 // playback sign-in, so "skip", "pause" and "what's playing" work with nothing connected (mac.ts, "Music apps already open").
@@ -126,16 +126,43 @@ async function readState(): Promise<MusicState> {
 const settle = () => new Promise(r => setTimeout(r, process.env.TAURUS_FAST ? 0 : 700));
 const window = (music: MusicState, said?: string) => show({ id: 'music', kind: 'music', music, said });
 
+// The top search result's Play button in the Spotify app, pressed through the helper that works in apps on the owner's
+// allow list (Spotify is on it by default; Helpers in other apps must be switched on). Its label is "Play <name>";
+// the player bar's own "Play" and "Pause" are skipped. False when helpers are off or nothing shows up in a few seconds.
+async function pressPlayInSpotify(name: string): Promise<boolean> {
+  const { handsReady, readApp, turn, doStep } = await import('./hands.ts');
+  if (!handsReady()) return false;
+  const who = { name: 'Taurus', colour: '#1DB954' };
+  return turn(async () => {
+    for (let i = 0; i < 8; i++) {
+      await new Promise(r => setTimeout(r, i ? 500 : 1_100));
+      const tree = await readApp('Spotify', who);
+      const button = tree.elements.find(e => /button/i.test(e.role) && /^play\s+\S/i.test(e.label ?? '') && !/^play(?:\/pause)?$/i.test((e.label ?? '').trim()));
+      if (button) { await doStep({ app: 'Spotify', do: 'press', id: button.id, says: `Play ${name}` }, who); return true; }
+    }
+    return false;
+  }).catch(() => false);
+}
+
 export async function play(said: string, heard?: string): Promise<{ text: string; music: MusicState }> {
   lastState = undefined;
   if (!canSearch()) {
     const { q, by } = readQuery(said);
     const name = [q, by].filter(Boolean).join(' by ').replace(/\b\w/g, c => c.toUpperCase()) || 'music';
-    // No Spotify sign-in, but the app is on this Mac: its own search opens there, one tap from playing.
+    // No Spotify sign-in, but the app is on this Mac: its own search opens there. Then, the way OpenMausBot works an
+    // app (owner, November 24, 2026: "try getting the same connection to spotify through how openmausbot does it"), a
+    // helper presses the top result's Play button in the Spotify app, when Helpers in other apps is on.
     if (await openInSpotify([q, by].filter(Boolean).join(' ')).catch(() => false)) {
       const music = blank({ context: { kind: 'track', name, url: `https://open.spotify.com/search/${encodeURIComponent(name)}` }, device: 'Spotify on this Mac' });
+      const pressed = await pressPlayInSpotify(name);
+      if (pressed) {
+        const now = await new Promise(r => setTimeout(r, 900)).then(() => mediaNow()).catch(() => undefined);
+        const playing = now?.app === 'Spotify' && now.title ? `${now.title}${now.artist ? ` by ${now.artist}` : ''}` : name;
+        window(music, heard);
+        return { text: `Playing ${playing} in Spotify.`, music };
+      }
       window(music, heard);
-      return { text: `${name} is up in Spotify. Tap play there. To have me start songs myself, allow playback in Settings, then Actions.`, music };
+      return { text: `${name} is up in Spotify. Tap play there, or turn on Helpers in other apps in Taurus's menu and I'll press it myself.`, music };
     }
     const music = blank({ setup: true, problem: 'Connect Spotify so I can find it and play it: Settings, then Actions.',
       context: { kind: 'track', name, url: `https://open.spotify.com/search/${encodeURIComponent(name)}` } });

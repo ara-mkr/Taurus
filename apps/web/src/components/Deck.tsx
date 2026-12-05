@@ -33,6 +33,7 @@ const CLOUDS: { x: number; y: number; r: number; c: 'pink' | 'violet' | 'rose' }
   { x: 0, y: 0.12, r: 0.42, c: 'rose' }, { x: 0.06, y: 0.5, r: 0.3, c: 'violet' }, { x: 0.15, y: 0.06, r: 0.2, c: 'pink' }, { x: 0.2, y: 0.32, r: 0.2, c: 'rose' }, { x: 0.02, y: 0.7, r: 0.2, c: 'violet' },
   { x: 1, y: 0.1, r: 0.42, c: 'rose' }, { x: 0.94, y: 0.46, r: 0.3, c: 'violet' }, { x: 0.85, y: 0.04, r: 0.18, c: 'pink' }, { x: 0.8, y: 0.3, r: 0.18, c: 'rose' }, { x: 0.98, y: 0.68, r: 0.2, c: 'violet' },
 ];
+const rgbOf = (colour: string) => hex(colour).join(', ');
 const hex = (s: string): [number, number, number] => { const m = /^#?([\da-f]{6})$/i.exec(s.trim()); const n = m ? parseInt(m[1], 16) : 0xffffff; return [n >> 16, (n >> 8) & 255, n & 255]; };
 
 function PixelSky() {
@@ -134,6 +135,48 @@ function Agents({ bots, picked, onPick, open, setOpen }: { bots: Bot[]; picked: 
   </section>;
 }
 
+function TeamMap({ bots, onPick }: { bots: Bot[]; onPick: (id: string) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const chief = bots.find(bot => bot.id === 'taurus') ?? alone;
+  const matches = query.trim().toLowerCase();
+  const groups = new Map<string, Bot[]>();
+  if (open) for (const bot of bots) {
+    if (bot.id === chief.id || !`${bot.name} ${bot.role}`.toLowerCase().includes(matches)) continue;
+    const group = groups.get(bot.role) ?? [];
+    group.push(bot);
+    groups.set(bot.role, group);
+  }
+  const select = (id: string) => { onPick(id); dialog.current?.close(); };
+  return <>
+    <button type="button" className="deck-chip" aria-haspopup="dialog" onClick={() => { setOpen(true); setQuery(''); dialog.current?.showModal(); search.current?.focus(); }}>Team map</button>
+    <dialog ref={dialog} className="team-map" aria-labelledby="team-map-title" onClose={() => setOpen(false)}>
+      <header className="team-map-head">
+        <h2 id="team-map-title">Team map</h2>
+        <button type="button" className="deck-chip" onClick={() => dialog.current?.close()}>Close</button>
+      </header>
+      <label className="team-map-search">Find a bot<input ref={search} type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
+      {open && <div className="team-map-body">
+        <button type="button" className="team-map-node team-map-chief" onClick={() => select(chief.id)}>
+          <strong>{chief.name}</strong><span>{chief.role} · {stateNames[chief.state]}</span>
+        </button>
+        {groups.size ? <div className="team-map-groups">
+          {[...groups].sort(([a], [b]) => a.localeCompare(b)).map(([role, members]) => <section key={role}>
+            <h3>{role}</h3>
+            <ul>{members.map(bot => <li key={bot.id}>
+              <button type="button" className="team-map-node" onClick={() => select(bot.id)}>
+                <strong>{bot.name}</strong><span>{stateNames[bot.state]}{bot.cursors ? ` · ${bot.cursors} cursors allocated` : ''}</span>
+              </button>
+            </li>)}</ul>
+          </section>)}
+        </div> : <p className="team-map-empty">{matches ? 'No bots match your search.' : 'Make a bot from the Bots page to add it here.'}</p>}
+      </div>}
+    </dialog>
+  </>;
+}
+
 // ---------- The bots around Taurus ----------
 
 // The owner's "grokbot" boxes: one small square per bot working for you, up to 15, loosely bubbled around Taurus's window
@@ -148,20 +191,22 @@ const boxSize = (n: number) => n <= 5 ? 60 : n <= 10 ? 46 : 34;
 // from the window's middle along that angle until it clears the window, plus a small gap. All from the bot's id and its
 // place in the list, so nothing jumps between renders.
 function placed(bots: Bot[], win: { w: number; h: number }, size: number) {
-  const spots = new Map<string, CSSProperties>();
+  const spots = new Map<string, CSSProperties & { at: [number, number] }>();
   const step = 360 / Math.max(1, bots.length), start = -100;
   bots.forEach((b, i) => {
     const h = hashOf(b.id);
     const angle = (start + step * i + ((h % 100) / 100 - 0.5) * step * 0.45) * Math.PI / 180;
     const cos = Math.cos(angle), sin = Math.sin(angle), gap = 14 + ((h >>> 8) % 100) / 100 * 22;
     const reach = Math.min((win.w / 2 + size / 2 + gap) / Math.max(Math.abs(cos), 1e-3), (win.h / 2 + size / 2 + gap) / Math.max(Math.abs(sin), 1e-3));
-    spots.set(b.id, { '--x': `${(cos * reach).toFixed(1)}px`, '--y': `${(sin * reach).toFixed(1)}px`, '--tilt': `${(((((h >>> 16) % 100) / 100) - 0.5) * 7).toFixed(1)}deg`,
-      '--c': b.colour, color: inkOn(b.colour) } as CSSProperties);
+    spots.set(b.id, { at: [cos * reach, sin * reach], '--x': `${(cos * reach).toFixed(1)}px`, '--y': `${(sin * reach).toFixed(1)}px`, '--tilt': `${(((((h >>> 16) % 100) / 100) - 0.5) * 7).toFixed(1)}deg`,
+      '--c': b.colour, color: inkOn(b.colour) } as CSSProperties & { at: [number, number] });
   });
   return spots;
 }
 
-function BotRing({ bots, picked, onPick, children }: { bots: Bot[]; picked: string; onPick: (id: string) => void; children: ReactNode }) {
+// A bot you call by name ("hey Jade", November 24, 2026) pops into the ring, and a thin line draws from its box to Taurus's
+// window while it listens, works and answers (deck.css, .bot-link).
+function BotRing({ bots, picked, onPick, called, children }: { bots: Bot[]; picked: string; onPick: (id: string) => void; called?: string | null; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [win, setWin] = useState({ w: 234, h: 260 });
   useEffect(() => {
@@ -172,15 +217,19 @@ function BotRing({ bots, picked, onPick, children }: { bots: Bot[]; picked: stri
     return () => watch.disconnect();
   }, []);
   const size = boxSize(bots.length), spots = placed(bots, win, size);
+  const link = called ? spots.get(called) : undefined;
   return <div ref={ref} className="bot-ring" data-bots={bots.length} style={{ '--box': `${size}px` } as CSSProperties}
     role={bots.length ? 'group' : undefined} aria-label={bots.length ? `${bots.length} ${bots.length === 1 ? 'bot' : 'bots'} working` : undefined}>
+    {link && <svg key={called} className="bot-link" width="1" height="1" aria-hidden="true" style={{ '--c': link['--c' as keyof CSSProperties] } as CSSProperties}>
+      <line x1="0" y1="0" x2={link.at[0].toFixed(1)} y2={link.at[1].toFixed(1)} pathLength={1} />
+    </svg>}
     {children}
-    {bots.map(b => <button key={b.id} type="button" className="bot-box" data-state={b.state} aria-pressed={picked === b.id} data-tile={b.id.startsWith('h-') ? b.id.slice(2) : undefined}
-      title={`${b.name}: ${b.doing}`} style={spots.get(b.id)} onClick={() => onPick(b.id)}>
+    {bots.map(b => <button key={b.id} type="button" className="bot-box" data-state={b.state} data-called={b.id === called || undefined} aria-pressed={picked === b.id} data-tile={b.id.startsWith('h-') ? b.id.slice(2) : undefined}
+      title={`${b.name}: ${b.doing}`} style={spots.get(b.id) && { ...spots.get(b.id), at: undefined } as CSSProperties} onClick={() => onPick(b.id)}>
       <span className="sr-only">{b.name}, {stateNames[b.state]}: {b.doing}</span>
       {/* A swarm helper's cursor (Swarm.tsx) points into its own box here, as it did into the old Swarm panel's tiles. */}
       {b.id.startsWith('h-') && <span className="swarm-page bot-page" aria-hidden="true" />}
-      <Mascot id={b.id} size={Math.round(size * 0.62)} />
+      <Mascot id={b.id} face={b.face} size={Math.round(size * 0.62)} />
       <span className="bot-light" aria-hidden="true" />
     </button>)}
   </div>;
@@ -269,9 +318,15 @@ export function Deck({ uiVersion, ctx, voice, profile, log, appearance, setAppea
   const all = useBots();
   const bots = all.length ? all : [alone];
   // The boxes around Taurus: the bots working now, not Taurus himself, at most fifteen.
-  const boxes = bots.filter(b => b.live && b.id !== 'taurus').slice(0, MAX_BOXES);
+  // A bot you called by name joins them at once, even before it has done anything, and the Agents window shows it.
+  const called = all.find(b => b.id === voice.view.bot && b.face) ?? null;
+  const working = bots.filter(b => b.live && b.id !== 'taurus');
+  const boxes = (called && !working.some(b => b.id === called.id) ? [called, ...working] : working).slice(0, MAX_BOXES);
   const [picked, setPicked] = useState('taurus');
   const [thoughts, setThoughts] = useState(false);
+  const calledId = called?.id ?? null;
+  const [shownCall, setShownCall] = useState<string | null>(null);
+  if (calledId !== shownCall) { setShownCall(calledId); if (calledId) { setPicked(calledId); setThoughts(true); } }
   const pickBox = (id: string) => { setPicked(id); setThoughts(true); };
   const phase = voice.view.phase;
   const talking = speaking.active && phase !== 'listening' && phase !== 'thinking';
@@ -283,6 +338,7 @@ export function Deck({ uiVersion, ctx, voice, profile, log, appearance, setAppea
   const needs = data?.needs.length ?? 0;
 
   // The headline is what Taurus is doing this moment; with nothing going on it greets you.
+  const who = called?.name ?? 'Taurus';
   const mode = phase === 'listening' ? 'Listening' : phase === 'thinking' ? 'Thinking' : talking ? 'Speaking' : phase === 'error' ? 'Problem' : running ? 'Working' : 'Standing by';
   const headline = phase === 'listening' ? (voice.view.text || 'Listening.')
     : phase === 'thinking' ? `“${voice.view.text}”`
@@ -300,11 +356,12 @@ export function Deck({ uiVersion, ctx, voice, profile, log, appearance, setAppea
   const dark = appearance === 'dark' || (appearance === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 
   return <main id="main" tabIndex={-1} className="deck deck-look" data-phase={phase}>
-    <section className="deck-center" aria-label="Taurus">
+    <section className="deck-center" aria-label={who}>
       {uiVersion === 'v1' && <PixelSky />}
       <div className="deck-top">
         <div className="deck-tools">
           <span className="deck-date">{today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · {clock(today.toISOString())}</span>
+          <TeamMap bots={bots} onPick={pickBox} />
           <div className="deck-theme" role="radiogroup" aria-label="Appearance">
             <button type="button" role="radio" aria-checked={!dark} onClick={() => setAppearance('light')}>Light</button>
             <button type="button" role="radio" aria-checked={dark} onClick={() => setAppearance('dark')}>Dark</button>
@@ -314,12 +371,12 @@ export function Deck({ uiVersion, ctx, voice, profile, log, appearance, setAppea
       </div>
 
       <div className="deck-hero">
-        <BotRing bots={boxes} picked={picked} onPick={pickBox}>
-        <div className="deck-win deck-logo-win">
-          <header className="deck-bar deck-identity"><h2>Taurus</h2><span className="deck-count" aria-live="polite">{mode}</span></header>
+        <BotRing bots={boxes} picked={picked} onPick={pickBox} called={calledId}>
+        <div className="deck-win deck-logo-win" data-called={called ? '' : undefined} style={called ? { '--call': called.colour, '--call-ink': inkOn(called.colour) } as CSSProperties : undefined}>
+          <header className="deck-bar deck-identity"><h2 title={who}>{who}</h2><span className="deck-count" aria-live="polite">{mode}</span></header>
           <button type="button" className="deck-logo" data-taurus-center aria-pressed={phase === 'listening'} data-widget={widget?.kind}
-            aria-label={phase === 'listening' ? 'Taurus is listening. Tap to stop' : 'Talk to Taurus'} aria-describedby={widget ? 'deck-widget-name' : undefined} {...voice.talkButton}>
-            <ParticleOrb state={orb} level={speaking.level} />
+            aria-label={phase === 'listening' ? `${who} is listening. Tap to stop` : 'Talk to Taurus'} aria-describedby={widget ? 'deck-widget-name' : undefined} {...voice.talkButton}>
+            <ParticleOrb state={orb} level={speaking.level} face={called?.face} rgb={called ? rgbOf(called.colour) : undefined} />
           </button>
           {/* The widget sits over the button and lets taps through, so tapping still talks to Taurus. */}
           {widget && <div className="cw-layer deck-cw" aria-hidden="true"><CenterFace key={widget.key} center={widget} data={data} music={live.music} now={tick} /></div>}

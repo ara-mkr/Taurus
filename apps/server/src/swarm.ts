@@ -39,7 +39,8 @@ export const colourFor = (i: number) => i < palette.length ? palette[i] : hslHex
 
 // A part is a page to read, or (since November 5, 2026, docs/19-computer-use.md) a goal in an app on the owner's list.
 export interface Part { label: string; url: string; search?: boolean; app?: string; goal?: string }
-export interface Job { job: string; kind: Swarm['kind']; query: string; count: number; parts?: Part[] }
+// who: a bot of the owner's sent them (November 24, 2026), so they wear its name and colour instead of Scout's.
+export interface Job { job: string; kind: Swarm['kind']; query: string; count: number; parts?: Part[]; who?: { name: string; colour: string } }
 
 const clampCount = (n: number) => Math.max(MIN_HELPERS, Math.min(MAX_HELPERS, Math.round(n) || 10));
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url.slice(0, 40); } };
@@ -521,7 +522,7 @@ export async function runSwarm(job: Job, options: { merge?: 'ai' | 'rules' } = {
   frames.clear(); lastFrame.clear();
   const at = iso();
   const helpers: SwarmHelper[] = Array.from({ length: count }, (_, i) => ({
-    id: `h${i + 1}`, n: i + 1, name: `Scout ${i + 1}`, colour: colourFor(i), label: job.parts?.[i]?.label ?? '', doing: 'leaving Taurus', state: 'waiting', moves: 0, at,
+    id: `h${i + 1}`, n: i + 1, name: `${job.who?.name ?? 'Scout'} ${i + 1}`, colour: job.who?.colour ?? colourFor(i), label: job.parts?.[i]?.label ?? '', doing: 'leaving Taurus', state: 'waiting', moves: 0, at,
   }));
   const swarm: Swarm = { id: randomUUID(), job: job.job, kind: job.kind, state: 'running', helpers, startedAt: at, width: HELPER_WIDTH, height: HELPER_HEIGHT, parallel: PARALLEL };
   now = swarm;

@@ -15,7 +15,7 @@ const pages: [RegExp, Page][] = [
   // Legal (owner, November 22, 2026: "make a tab called Legal u put resume and all stuff legal ... corporate"), where ProFinder was.
   [/^(?:legal|legal (?:stuff|tab|page|documents|docs|papers)|my (?:legal )?(?:documents|docs|papers)|(?:my )?resume|contracts|corporate (?:stuff|documents|docs))$/, { hash: '#legal', name: 'Legal' }],
   [/^(?:chat|ask|conversation|our chat|chat history)$/, { hash: '#ask', name: 'Chat' }],
-  [/^(?:house|smart home|home controls|lights and devices|devices)$/, { hash: '#house', name: 'House' }],
+  // House is out of the UI for now (owner, November 24, 2026); the smart-home code stays, only the page is hidden.
   [/^(?:profile|me|about me)$/, { hash: '#profile', name: 'Profile' }],
   [/^(?:boards?|board view|widgets)$/, { hash: '#hud', name: 'Home' }],
   [/^(?:standby|ring ?screen|alarm screen)$/, { hash: '#ring', name: 'Standby' }],

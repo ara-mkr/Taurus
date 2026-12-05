@@ -21,8 +21,8 @@ function tick(t: number) {
   } else at = target;
   cursor.style.transform = `translate3d(${at.x}px,${at.y}px,0)`;
   // Keep the label on screen even for windows against the right or bottom edge.
-  label.style.left = at.x > innerWidth - 340 ? '-310px' : '22px';
-  label.style.top = at.y > innerHeight - 70 ? '-28px' : '24px';
+  label.style.left = at.x > innerWidth - 220 ? '-120px' : '13px';
+  label.style.top = at.y > innerHeight - 60 ? '-24px' : '19px';
   cursor.dataset.phase = phase;
   if (phase === 'arriving' || phase === 'leaving') frame = requestAnimationFrame(tick);
 }

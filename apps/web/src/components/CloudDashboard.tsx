@@ -24,7 +24,6 @@ export const hudDefaults = (): Hud => ({
     { id: 't-todo', type: 'todo', size: 'medium', side: 'left' },
     { id: 't-health', type: 'health', size: 'medium', side: 'right' },
     { id: 't-schedule', type: 'schedule', size: 'medium', side: 'right', title: 'Up next' },
-    { id: 't-house', type: 'house', size: 'small', side: 'right' },
   ],
   clouds: 'calm', taurusSize: 'medium', chips: true, facts: true, start: 'hud',
 });

@@ -14,10 +14,10 @@ import { prices, research, runSwarm, stopSwarm, swarmBusy, swarmState, tasks, wa
 import { connect as handsConnect, handsReady, handsSettings, result as handsResult, stopped as handsStopped, trusted as handsTrusted } from './hands.ts';
 import { imageParts, seesImages, current as currentAi } from './ai.ts';
 import { voice, voiceUrl } from './voice.ts';
-import { composioApps, composioCatalog, readers as composioReaders } from './connectors/composio.ts';
+import { composioApps, composioCatalog, readers as composioReaders, refreshComposioApps } from './connectors/composio.ts';
 import { aiCard, board, generateBoard, prefs, savePrefs } from './boards.ts';
 import { aiInfo, providerForBrand, ask as askAi, openRouterFinish, openRouterSignIn, providers as aiProviders, warmAi, type Turn } from './ai.ts';
-import { planStatus, startPlanLogin } from './subscriptions.ts';
+import { planLogin, planStatus, startPlanLogin } from './subscriptions.ts';
 import { saveRoute, type Brand } from './route.ts';
 import { feed, removeScan, runScan, saveScan, scans as scanList, scanSources, startScans } from './scans.ts';
 import { MESSAGES_SWITCH, messagesStatus } from './messages.ts';
@@ -98,6 +98,16 @@ async function raw(req: IncomingMessage, limit = 256_000) {
   for await (const chunk of req) { size += chunk.length; if (size > limit) throw new HttpError(413, 'Request too large'); chunks.push(chunk); }
   return Buffer.concat(chunks).toString();
 }
+// One of the owner's bots, as the web page describes it when he calls it by name (November 24, 2026): its name, colour and
+// face (horn 0-14, eyes 0-5), and on an ask the words he said without the bot's brief. Anything else is dropped.
+interface VoiceBot { name: string; colour: string; horn: number; eyes: number; heard?: string }
+function voiceBot(v: unknown): VoiceBot | undefined {
+  const b = v as Partial<VoiceBot> | null;
+  if (!b || typeof b !== 'object' || typeof b.name !== 'string' || !b.name.trim() || typeof b.colour !== 'string' || !/^#[\da-f]{6}$/i.test(b.colour)) return undefined;
+  const int = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < max ? n as number : 0;
+  return { name: b.name.trim().slice(0, 40), colour: b.colour, horn: int(b.horn, 15), eyes: int(b.eyes, 6), ...(typeof b.heard === 'string' ? { heard: b.heard.slice(0, 200) } : {}) };
+}
+
 async function bytes(req: IncomingMessage, limit: number) {
   let size = 0;
   const chunks: Buffer[] = [];
@@ -111,15 +121,15 @@ async function json<T>(req: IncomingMessage, limit?: number): Promise<T> {
 
 // Ask, streamed: one JSON object per line. {type: 'text', delta} pieces of the answer, {type: 'reset'} when what was
 // shown turned into working notes, {type: 'step', text} while Taurus works, then {type: 'done', answer} or {type: 'error'}.
-async function streamAsk(res: ServerResponse, asked: Turn[], spoken: boolean, said: string) {
+async function streamAsk(res: ServerResponse, asked: Turn[], spoken: boolean, said: string, cursors?: number, bot?: VoiceBot) {
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
   const line = (v: unknown) => { if (!res.writableEnded) res.write(`${JSON.stringify(v)}\n`); };
   try {
-    const answer = await converse(asked, spoken ? 'talk' : 'ask', { onText: delta => line({ type: 'text', delta }), onReset: () => line({ type: 'reset' }), onStep: text => line({ type: 'step', text }) });
-    if (spoken) broadcast('voice', { phase: 'answer', said, text: answer.text.slice(0, 600), at: new Date().toISOString() });
+    const answer = await converse(asked, spoken ? 'talk' : 'ask', { onText: delta => line({ type: 'text', delta }), onReset: () => line({ type: 'reset' }), onStep: text => line({ type: 'step', text }), cursors, who: bot && { name: bot.name, colour: bot.colour } });
+    if (spoken) broadcast('voice', { phase: 'answer', said, text: answer.text.slice(0, 600), bot, at: new Date().toISOString() });
     line({ type: 'done', answer });
   } catch (error) {
-    if (spoken) broadcast('voice', { phase: 'error', said, text: (error as Error).message.slice(0, 300), at: new Date().toISOString() });
+    if (spoken) broadcast('voice', { phase: 'error', said, text: (error as Error).message.slice(0, 300), bot, at: new Date().toISOString() });
     line({ type: 'error', error: (error as Error).message });
   }
   res.end();
@@ -224,9 +234,20 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   if (method === 'GET' && path === '/api/connectors') return send(res, 200, { connectors: connectorInfo(), bundles: bundleInfo(), redirectUri: `${publicUrl}/api/oauth/callback`, home: store.dir });
 
   // Composio: every app it lists, which of them Taurus reads, and what your own Composio project returned last pull.
-  if (method === 'GET' && path === '/api/composio') return send(res, 200, {
-    catalog: composioCatalog, readers: Object.fromEntries(Object.entries(composioReaders).map(([slug, r]) => [slug, r.reads])), apps: composioApps(),
-  });
+  if (path === '/api/composio' && (method === 'GET' || method === 'POST')) {
+    const key = store.secret('COMPOSIO_API_KEY');
+    const user = store.secret('COMPOSIO_USER_ID') || 'default';
+    let apps = key ? composioApps(key, user) : [];
+    if (method === 'POST') {
+      if (!key) return send(res, 400, { error: 'Save a Composio project key first.' });
+      try { apps = await refreshComposioApps(key, user); }
+      catch { return send(res, 502, { error: 'Composio couldn’t refresh your accounts. Check your project key and user ID, then try again.' }); }
+      if (store.secret('COMPOSIO_API_KEY') !== key || (store.secret('COMPOSIO_USER_ID') || 'default') !== user) {
+        return send(res, 409, { error: 'The Composio project changed during refresh. Try again.' });
+      }
+    }
+    return send(res, 200, { catalog: composioCatalog, readers: Object.fromEntries(Object.entries(composioReaders).map(([slug, r]) => [slug, r.reads])), apps });
+  }
   let m = path.match(/^\/api\/connectors\/([a-z-]+)\/(fields|disconnect)$/);
   if (method === 'POST' && m) {
     if (m[2] === 'fields') saveFields(m[1], (await json<{ values: Record<string, string> }>(req)).values ?? {});
@@ -303,7 +324,9 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   // Ask and Talk. An optional camera frame (owner, November 1, 2026) rides along with the last question only; it is
   // passed to the AI and never written anywhere.
   if (method === 'POST' && path === '/api/ask') {
-    const { turns, image, via, files, stream } = await json<{ turns: AskTurn[]; image?: string; via?: string; files?: { name?: string; text?: string }[]; stream?: boolean }>(req, 8_000_000);
+    const { turns, image, via, files, stream, cursors: share, bot: asker } = await json<{ turns: AskTurn[]; image?: string; via?: string; files?: { name?: string; text?: string }[]; stream?: boolean; cursors?: number; bot?: unknown }>(req, 8_000_000);
+    const bot = voiceBot(asker);
+    const cursors = typeof share === 'number' && Number.isFinite(share) ? Math.max(1, Math.min(50, Math.round(share))) : undefined;
     const clean = (turns ?? []).filter(t => (t.role === 'user' || t.role === 'assistant') && typeof t.text === 'string').slice(-16).map(t => ({ role: t.role, text: t.text.slice(0, 8000) }));
     if (!clean.length || clean.at(-1)!.role !== 'user') return send(res, 400, { error: 'Ask something' });
     if (image !== undefined && (typeof image !== 'string' || !imageParts(image) || image.length > 6_000_000)) return send(res, 400, { error: 'That picture didn’t come through. Try a PNG, JPEG or WebP under 4 MB.' });
@@ -313,16 +336,17 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const asked = [...clean.slice(0, -1), image ? { ...last, image } : last];
     // Spoken questions show in Taurus's notch on the Mac as they happen (November 6, 2026): thinking, then his answer.
     // In memory only, on the same local stream as Taurus's windows; nothing is stored.
-    const spoken = via === 'talk', said = clean.at(-1)!.text.slice(0, 200);
-    if (spoken) broadcast('voice', { phase: 'thinking', said, at: new Date().toISOString() });
+    // A bot you called by name (November 24, 2026) sends its own brief ahead of your words, so it says what you said.
+    const spoken = via === 'talk', said = (bot?.heard ?? clean.at(-1)!.text).slice(0, 200);
+    if (spoken) broadcast('voice', { phase: 'thinking', said, bot, at: new Date().toISOString() });
     // Streaming (November 16, 2026): stream: true answers in lines of JSON as Taurus works: text pieces, steps, then the answer.
-    if (stream === true || url.searchParams.has('stream')) return streamAsk(res, asked, spoken, said);
+    if (stream === true || url.searchParams.has('stream')) return streamAsk(res, asked, spoken, said, cursors, bot);
     try {
-      const answer = await converse(asked, spoken ? 'talk' : 'ask');
-      if (spoken) broadcast('voice', { phase: 'answer', said, text: answer.text.slice(0, 600), at: new Date().toISOString() });
+      const answer = await converse(asked, spoken ? 'talk' : 'ask', { cursors, who: bot && { name: bot.name, colour: bot.colour } });
+      if (spoken) broadcast('voice', { phase: 'answer', said, text: answer.text.slice(0, 600), bot, at: new Date().toISOString() });
       return send(res, 200, answer);
     } catch (error) {
-      if (spoken) broadcast('voice', { phase: 'error', said, text: (error as Error).message.slice(0, 300), at: new Date().toISOString() });
+      if (spoken) broadcast('voice', { phase: 'error', said, text: (error as Error).message.slice(0, 300), bot, at: new Date().toISOString() });
       return send(res, 409, { error: (error as Error).message });
     }
   }
@@ -348,9 +372,14 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   }
   if (method === 'POST' && path === '/api/ai/plans/login') {
     if (!isLoopback(req)) return send(res, 403, { error: 'Sign in on your Mac.' });
-    const { id } = await json<{ id?: string }>(req);
+    const { id, mode, attempt, op } = await json<{ id?: string; mode?: string; attempt?: string; op?: string }>(req, 2000);
     if (id !== 'claude-plan' && id !== 'chatgpt-plan' && id !== 'gemini-plan') return send(res, 400, { error: 'No such plan.' });
-    try { startPlanLogin(id); return send(res, 200, { ok: true }); } catch (e) { return send(res, 400, { error: (e as Error).message }); }
+    if (op === 'status' || op === 'cancel') {
+      const login = typeof attempt === 'string' ? planLogin(id, attempt, op === 'cancel') : undefined;
+      return login ? send(res, 200, { login }) : send(res, 404, { error: 'This sign-in session has ended. Start again.' });
+    }
+    if (op !== undefined || (mode !== undefined && mode !== 'browser' && mode !== 'device')) return send(res, 400, { error: 'Unknown sign-in request.' });
+    try { return send(res, 200, { login: startPlanLogin(id, mode) }); } catch (e) { return send(res, 400, { error: (e as Error).message }); }
   }
   if (method === 'POST' && path === '/api/ai/test') {
     const { provider } = await json<{ provider?: string }>(req);
@@ -379,9 +408,11 @@ async function route(req: IncomingMessage, res: ServerResponse) {
 
   // The web app says when its microphone opens and closes, so the notch can show Taurus listening. Words never travel here.
   if (method === 'POST' && path === '/api/voice/presence') {
-    const { phase } = await json<{ phase?: string }>(req, 1_000);
+    const { phase, bot } = await json<{ phase?: string; bot?: unknown }>(req, 1_000);
     if (phase !== 'listening' && phase !== 'idle') return send(res, 400, { error: 'phase must be listening or idle' });
-    broadcast('voice', { phase, at: new Date().toISOString() });
+    // Which of your bots you called ("hey Jade"), so the pill under the notch wears its face and colour. Its profile only.
+    const called = voiceBot(bot);
+    broadcast('voice', { phase, ...(called ? { bot: { name: called.name, colour: called.colour, horn: called.horn, eyes: called.eyes } } : {}), at: new Date().toISOString() });
     return send(res, 200, { ok: true });
   }
   // The desktop app's ears (November 7, 2026): a stretch of speech in, its words out, on this Mac only. ?warm loads
