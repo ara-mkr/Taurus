@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { addTodo, removeTodo, toggleTodo, useTodos } from '../todos';
+import { openBrief } from './Morning';
 import { ago, api, clock, type AiCard, type CalendarEvent, type Dashboard, type History, type MarketRange, type Person, type Prefs, type Quote, type Section, type TrendMetric, type Widget, type WidgetConfig, type WidgetSize, type WidgetType } from '../api';
 import { Bars, LineChart, Ring, Sparkline } from './charts';
 
@@ -104,11 +106,11 @@ function BriefW({ ctx }: Props) {
 }
 
 function FocusW({ widget, ctx }: Props) {
-  const { data, now, prefs, liveOnly } = ctx;
+  const { data, now, liveOnly } = ctx;
   const next = data?.schedule.find(e => !e.allDay && Date.parse(e.end) > now && Date.parse(e.start) - now < 14 * 3_600_000);
   const ongoing = next && Date.parse(next.start) <= now;
   const top = data?.needs[0];
-  const todo = prefs.todos.find(t => !t.done);
+  const todo = useTodos().todos.find(t => !t.done);
   return <>
     <Head title={widget.title ?? 'Right now'} />
     <div className="card-body focus">
@@ -167,23 +169,22 @@ function NeedsW({ widget, ctx }: Props) {
   </>;
 }
 
-function TodoW({ widget, ctx }: Props) {
+function TodoW({ widget }: Props) {
   const [text, setText] = useState('');
-  const { prefs, setPrefs } = ctx;
-  const done = prefs.todos.filter(t => t.done).length;
-  const add = (e: FormEvent) => { e.preventDefault(); const t = text.trim(); if (!t) return; setPrefs(p => ({ ...p, todos: [{ id: newId(), text: t, done: false, at: new Date().toISOString() }, ...p.todos] })); setText(''); };
-  const toggle = (id: string) => setPrefs(p => ({ ...p, todos: p.todos.map(t => t.id === id ? { ...t, done: !t.done } : t) }));
-  const open = prefs.todos.filter(t => !t.done), closed = prefs.todos.filter(t => t.done);
+  const { todos } = useTodos();
+  const done = todos.filter(t => t.done);
+  const add = (e: FormEvent) => { e.preventDefault(); const t = text.trim(); if (!t) return; void addTodo(t); setText(''); };
+  const open = todos.filter(t => !t.done);
   return <>
-    <Head title={widget.title ?? 'To do'} note={done > 0 ? <button className="text-button" onClick={() => setPrefs(p => ({ ...p, todos: p.todos.filter(t => !t.done) }))}>Clear {done} done</button> : undefined} />
+    <Head title={widget.title ?? 'To do'} note={<>{done.length > 0 && <button className="text-button" onClick={() => { for (const t of done) void removeTodo(t.id); }}>Clear {done.length} done</button>} <button className="text-button" onClick={openBrief}>Today’s brief</button></>} />
     <div className="card-body">
       <form className="inline-add" onSubmit={add}>
         <label className="sr-only" htmlFor={`todo-${widget.id}`}>Add a to-do</label>
-        <input type="text" id={`todo-${widget.id}`} value={text} onChange={e => setText(e.target.value)} placeholder="Add a to-do" maxLength={300} autoComplete="off" />
+        <input type="text" id={`todo-${widget.id}`} value={text} onChange={e => setText(e.target.value)} placeholder="Add a to-do" maxLength={200} autoComplete="off" />
       </form>
-      {prefs.todos.length > 0 && <ul className="todos">
-        {[...open, ...closed].map(t => <li key={t.id} className={t.done ? 'done' : undefined}>
-          <label><input type="checkbox" checked={t.done} onChange={() => toggle(t.id)} /><span>{t.text}</span></label>
+      {todos.length > 0 && <ul className="todos">
+        {[...open, ...done].map(t => <li key={t.id} className={t.done ? 'done' : undefined}>
+          <label><input type="checkbox" checked={t.done} onChange={() => void toggleTodo(t.id, !t.done)} /><span>{t.text}{(t.why || t.due) && <span className="todo-why">{[t.due, t.why].filter(Boolean).join(' · ')}{t.by === 'brief' ? ' · from your brief' : t.by === 'taurus' ? ' · added by Taurus' : ''}</span>}</span></label>
         </li>)}
       </ul>}
     </div>

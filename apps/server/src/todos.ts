@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { prefs } from './boards.ts';
 import { send } from './ring.ts';
 import { store } from './store.ts';
 
@@ -8,7 +9,18 @@ import { store } from './store.ts';
 
 export interface Todo { id: string; text: string; why?: string; due?: string; done: boolean; doneAt?: string; by: 'brief' | 'taurus' | 'you'; source?: string; at: string }
 const FILE = 'todos.json';
-const list = () => store.doc<Todo[]>(FILE, []);
+// The to-dos the Home widget kept in the board settings before December 19, 2026 move here once.
+let moved = false;
+function list(): Todo[] {
+  const have = store.doc<Todo[] | null>(FILE, null);
+  if (have) return have;
+  if (moved) return [];
+  moved = true;
+  const old = prefs().todos ?? [];
+  const carried: Todo[] = old.filter(t => t?.text?.trim()).map(t => ({ id: `t-${randomBytes(4).toString('hex')}`, text: t.text.trim().slice(0, 200), done: Boolean(t.done), ...(t.done ? { doneAt: t.at } : {}), by: 'you' as const, at: t.at || new Date().toISOString() }));
+  store.saveDoc(FILE, carried);
+  return carried;
+}
 const words = (s: string) => new Set(s.toLowerCase().split(/\W+/).filter(w => w.length > 2));
 function same(a: string, b: string) { const x = words(a), y = words(b); if (!x.size || !y.size) return false; let n = 0; for (const w of x) if (y.has(w)) n++; return n / Math.min(x.size, y.size) >= 0.75; }
 

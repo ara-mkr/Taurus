@@ -10,3 +10,9 @@
 @media (max-width: 700px) {
   :root[data-ui="v2"] .settings-layout { gap: 12px; }
 }
+
+/* Skills Taurus wrote, waiting for a keep or delete (December 19, 2026). */
+.skill-review { margin: 8px 0 18px; padding: 12px 0 4px; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule); }
+.skill-review h3 { margin: 0 0 6px; font-size: var(--text-small); font-weight: 600; }
+.skill-review details { margin-top: 4px; font-size: var(--text-meta); }
+.skill-steps { margin: 6px 0 0; white-space: pre-wrap; font: var(--text-meta)/1.5 var(--font); color: var(--ink-2); }

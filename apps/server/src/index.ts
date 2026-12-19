@@ -32,6 +32,7 @@ import { briefOnOpen, morningSettings, saveMorningSettings, startMorning, writeB
 import { addTodo, removeTodo, setDone, todos } from './todos.ts';
 import { buildPortrait, portrait } from './portrait.ts';
 import { autoLearnOn, setAutoLearn } from './autolearn.ts';
+import { hasNote as brainHas, hubForFact } from './brain.ts';
 import { control, controls, state as musicState, type Control } from './music.ts';
 import { cancelReminderById, cancelTimerById, doneReminder, runningTimers, snoozeReminder, upcoming } from './timers.ts';
 import { close as closeWindow, openWindows } from './windows.ts';
@@ -450,7 +451,8 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   if (method === 'POST' && path === '/api/portrait') {
     try { return send(res, 200, { portrait: (await buildPortrait()) ?? portrait(), facts: memories().length }); } catch (e) { return send(res, 502, { error: (e as Error).message }); }
   }
-  if (method === 'GET' && path === '/api/learned') return send(res, 200, { on: autoLearnOn(), memories: memories().slice().reverse().slice(0, 300) });
+  // Each fact says where it lives in the Brain (a person's note, or the dot it fits), so the map can draw it as a star.
+  if (method === 'GET' && path === '/api/learned') return send(res, 200, { on: autoLearnOn(), memories: memories().slice().reverse().slice(0, 400).map(m => ({ ...m, home: m.person && brainHas(m.person) ? m.person : hubForFact(m.text, m.kind) })) });
   if (method === 'POST' && path === '/api/learned/settings') { const { on } = await json<{ on?: boolean }>(req); setAutoLearn(on !== false); return send(res, 200, { on: autoLearnOn() }); }
 
   // Skills, MCP servers and scheduled tasks (owner, November 6, 2026).

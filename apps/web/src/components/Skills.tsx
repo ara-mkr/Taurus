@@ -45,9 +45,19 @@ export function Skills() {
         <label>What Taurus should do<textarea required rows={8} maxLength={20000} value={editing.instructions ?? ''} onChange={e => setEditing({ ...editing, instructions: e.target.value })} placeholder={'Three short sections: wins, misses, asks.\nNumbers first, from Stripe and the dashboard.\nUnder 200 words.'} /></label>
         <div className="actions"><button type="submit" className="primary" disabled={busy === 'skill'}>{busy === 'skill' ? 'Saving' : 'Save skill'}</button><button type="button" className="text-button" onClick={() => setEditing(null)}>Cancel</button></div>
       </form>}
-      {list && list.length === 0 && !editing && <p className="empty-line muted">No skills yet.</p>}
-      <ul className="row-list">{list?.map(s => <li key={s.id} className="row">
-        <div className="row-main"><p className="strong">{s.name}</p><p className="muted">{s.description || s.instructions.split('\n')[0].slice(0, 120)}</p></div>
+      {/* Skills Taurus wrote from jobs that worked (December 19, 2026): they wait, off, until you keep them. */}
+      {(list ?? []).some(s => s.review) && <div className="skill-review">
+        <h3>Taurus wrote {(list ?? []).filter(s => s.review).length === 1 ? 'a skill' : `${(list ?? []).filter(s => s.review).length} skills`} from jobs that worked</h3>
+        <ul className="row-list">{(list ?? []).filter(s => s.review).map(s => <li key={s.id} className="row">
+          <div className="row-main"><p className="strong">{s.name}</p><p className="muted">{s.description}</p>
+            <details><summary>Steps</summary><pre className="skill-steps">{s.instructions}</pre></details></div>
+          <button type="button" className="primary" onClick={() => void run(s.id, () => api.saveSkill({ id: s.id, on: true }), r => setList(r.skills))}>Keep</button>
+          <button type="button" className="text-button" onClick={() => void run(s.id, () => api.removeSkill(s.id), r => setList(r.skills))}>Delete</button>
+        </li>)}</ul>
+      </div>}
+      {list && list.length === 0 && !editing && <p className="empty-line muted">No skills yet. Taurus also writes his own from jobs that work, for you to keep.</p>}
+      <ul className="row-list">{list?.filter(s => !s.review).map(s => <li key={s.id} className="row">
+        <div className="row-main"><p className="strong">{s.name}</p><p className="muted">{s.by === 'taurus' ? `Written by Taurus${s.uses && s.uses > 1 ? `, improved ${s.uses - 1} time${s.uses === 2 ? '' : 's'}` : ''} · ` : ''}{s.description || s.instructions.split('\n')[0].slice(0, 120)}</p></div>
         <label className="switch-label"><input type="checkbox" role="switch" checked={s.on} onChange={e => void run(s.id, () => api.saveSkill({ id: s.id, on: e.target.checked }), r => setList(r.skills))} /><span className="sr-only">{s.name} on</span></label>
         <button type="button" className="text-button" onClick={() => setEditing(s)}>Edit</button>
         <button type="button" className="text-button" onClick={() => void run(s.id, () => api.removeSkill(s.id), r => setList(r.skills))}>Remove</button>

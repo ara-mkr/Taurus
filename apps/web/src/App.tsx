@@ -14,6 +14,7 @@ import { Swarm } from './components/Swarm';
 import { Phone } from './components/Phone';
 import { ProfilePage } from './components/Profile';
 import { Schedule, Skills } from './components/Skills';
+import { HeadsUp, Morning } from './components/Morning';
 import { BrainPage } from './components/Brain';
 import { LegalPage } from './components/Legal';
 import { BotsPage } from './components/Bots';
@@ -334,5 +335,7 @@ function Workspace() {
     {!ring && <Swarm />}
     {ring && <RingScreen ring={ring} onDone={clear} waiting={waiting} onUpdate={update} />}
     {!ring && showVoice && <VoiceStrip voice={voice.view} />}
+    {!ring && <Morning />}
+    {!ring && <HeadsUp />}
   </>;
 }

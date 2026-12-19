@@ -82,6 +82,12 @@ export async function mock(page: Page | BrowserContext, ringing = false, waiting
   await page.route('**/api/dashboard*', r => r.fulfill({ json: dashboard }));
   await page.route('**/api/prefs', r => r.fulfill({ json: r.request().method() === 'POST' ? r.request().postDataJSON() : prefs }));
   await page.route('**/api/history', r => r.fulfill({ json: history }));
+  // The to-do list, the morning brief, the portrait and what Taurus keeps (December 19, 2026). No brief by default, so
+  // it doesn't cover the page under test.
+  await page.route('**/api/todos*', r => r.fulfill({ json: { todos: prefs.todos.map(t => ({ ...t, by: 'you' })) } }));
+  await page.route('**/api/morning*', r => r.fulfill({ json: { brief: null, first: false, settings: { on: true, time: '08:00', push: true, headsUp: true } } }));
+  await page.route('**/api/portrait', r => r.fulfill({ json: { portrait: null, facts: 0 } }));
+  await page.route('**/api/learned*', r => r.fulfill({ json: { on: true, memories: [] } }));
   await page.route('**/api/markets*', r => r.fulfill({ json: { quotes: quotes.filter(q => new URL(r.request().url()).searchParams.get('symbols')!.split(',').includes(q.symbol)) } }));
   await page.route('**/api/news*', r => r.fulfill({ json: news }));
   await page.route('**/api/connectors', r => r.fulfill({ json: { connectors, redirectUri: 'http://localhost:8787/api/oauth/callback', home: '~/.taurus' } }));

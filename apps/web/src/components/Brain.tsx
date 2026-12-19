@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import ForceGraph from 'force-graph';
 import { api, type BrainGraph, type BrainNode, type BrainNote, type BrainSuggestion } from '../api';
 import { BrainMemory } from './BrainMemory';
+import { BrainPortrait } from './BrainPortrait';
+import { BrainLearned } from './BrainLearned';
+import type { LearnedFact } from '../api';
 import type { Extras } from './ChatBar';
 import '../styles/brain.css';
 
@@ -21,15 +24,16 @@ const hubPalette = {
   Projects: ['#437342', '#9ECE87'],
 } as const;
 type Hub = keyof typeof hubPalette;
-type GNode = BrainNode & { x?: number; y?: number; hub?: Hub };
+// A fact Taurus keeps is drawn as a small star beside the note it belongs to (December 19, 2026).
+type GNode = Omit<BrainNode, 'kind'> & { kind: BrainNode['kind'] | 'fact'; x?: number; y?: number; hub?: Hub };
 type GLink = { source: string | GNode; target: string | GNode };
 const idOf = (end: string | GNode) => typeof end === 'string' ? end : end.id;
 const namedHub = (title: string): title is Hub => Object.hasOwn(hubPalette, title);
 
-function graphHubs(nodes: BrainNode[]) {
+function graphHubs(nodes: GNode[]) {
   const byId = new Map(nodes.map(n => [n.id, n]));
   return new Map(nodes.map(node => {
-    let current: BrainNode | undefined = node;
+    let current: GNode | undefined = node;
     const visited = new Set<string>();
     while (current && !visited.has(current.id)) {
       if (current.kind === 'hub' && namedHub(current.title)) return [node.id, current.title] as const;
@@ -65,7 +69,17 @@ const alpha = (hex: string, a: number) => {
   return m ? `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${a})` : hex;
 };
 
-function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected: string; query: string; onPick: (n: BrainNode) => void }) {
+// Facts as stars around their note, linked to it.
+function withFacts(graph: BrainGraph, facts: LearnedFact[]): { nodes: GNode[]; links: BrainGraph['links'] } {
+  const ids = new Set(graph.nodes.map(n => n.id));
+  const stars = facts.filter(f => f.home && ids.has(f.home)).slice(0, 400);
+  return {
+    nodes: [...graph.nodes, ...stars.map(f => ({ id: `fact:${f.id}`, title: f.text, kind: 'fact' as const, up: f.home, size: 1 }))],
+    links: [...graph.links, ...stars.map(f => ({ source: f.home!, target: `fact:${f.id}` }))],
+  };
+}
+
+function Graph({ graph, selected, query, onPick }: { graph: { nodes: GNode[]; links: BrainGraph['links'] }; selected: string; query: string; onPick: (n: GNode) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const fg = useRef<ForceGraph<GNode, GLink> | null>(null);
   const hover = useRef<string | null>(null);
@@ -90,8 +104,9 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
     const onLink = (l: GLink) => { const h = focusOf(); return Boolean(h) && (idOf(l.source) === h || idOf(l.target) === h); };
     // Draw small dots at a nearly constant screen size. Use the hub color for its notes and attachments.
     const degree = (n: GNode) => near.current.get(n.id)?.size ?? 0;
-    const screenR = (n: GNode) => n.kind === 'hub' ? Math.min(4.3, 3.2 + Math.sqrt(degree(n)) * 0.24)
-      : Math.min(2.8, 1.65 + Math.sqrt(degree(n)) * 0.24);
+    const screenR = (n: GNode) => n.kind === 'hub' ? Math.min(5.2, 3.6 + Math.sqrt(degree(n)) * 0.22)
+      : n.kind === 'fact' ? 0.95 : Math.min(3.2, 1.9 + Math.sqrt(degree(n)) * 0.22);
+    const started = performance.now();
     const radius = (n: GNode, scale: number) => screenR(n) * Math.min(1.15, Math.max(0.85, scale)) / scale;
     const colorOf = (hub?: Hub) => hub ? hubPalette[hub][state.current.dark ? 1 : 0] : state.current.ink;
 
@@ -119,10 +134,11 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
         const a = l.source as GNode, b = l.target as GNode;
         if (a.x === undefined || b.x === undefined) return;
         const h = focusOf();
+        const star = a.kind === 'fact' || b.kind === 'fact';
         ctx.beginPath(); ctx.moveTo(a.x, a.y!); ctx.lineTo(b.x, b.y!);
-        ctx.lineWidth = (onLink(l) ? 1.2 : 0.7) / scale;
+        ctx.lineWidth = (onLink(l) ? 1.2 : star ? 0.45 : 0.7) / scale;
         const color = a.hub && a.hub === b.hub ? colorOf(a.hub) : state.current.ink;
-        ctx.strokeStyle = alpha(color, onLink(l) ? 0.65 : h || state.current.query ? 0.07 : 0.23);
+        ctx.strokeStyle = alpha(color, onLink(l) ? 0.65 : h || state.current.query ? 0.05 : star ? 0.1 : 0.23);
         ctx.stroke();
       })
       .nodeCanvasObject((n, ctx, scale) => {
@@ -132,6 +148,34 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
         const focused = focusOf() === n.id || n.id === s.selected;
         const strength = focused || match ? 1 : on ? (n.kind === 'missing' ? 0.35 : 0.95) : 0.17;
         const r = radius(n, scale);
+        const color = colorOf(n.hub);
+        // A soft glow around the main dots and the people in your life, and a slow orbit around each main dot.
+        if ((n.kind === 'hub' || degree(n) >= 3) && on) {
+          const halo = r * (n.kind === 'hub' ? 6 : 4);
+          const g = ctx.createRadialGradient(n.x!, n.y!, r * 0.4, n.x!, n.y!, halo);
+          g.addColorStop(0, alpha(color, (s.dark ? 0.32 : 0.18) * strength)); g.addColorStop(1, alpha(color, 0));
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x!, n.y!, halo, 0, 2 * Math.PI); ctx.fill();
+        }
+        if (n.kind === 'hub') {
+          ctx.save();
+          ctx.setLineDash([2 / scale, 5 / scale]);
+          ctx.lineDashOffset = reduce ? 0 : -((performance.now() - started) / 900) / scale;
+          ctx.beginPath(); ctx.arc(n.x!, n.y!, r * 2.6, 0, 2 * Math.PI);
+          ctx.strokeStyle = alpha(color, 0.35 * strength); ctx.lineWidth = 0.8 / scale; ctx.stroke();
+          ctx.restore();
+        }
+        if (n.kind === 'fact') {
+          // A star: brighter when its note is picked or it's under the cursor, its words only then.
+          const twinkle = reduce ? 1 : 0.75 + 0.25 * Math.sin((performance.now() - started) / 700 + (n.x ?? 0));
+          ctx.beginPath(); ctx.arc(n.x!, n.y!, r, 0, 2 * Math.PI);
+          ctx.fillStyle = alpha(color, (focused ? 1 : on ? 0.7 : 0.14) * twinkle); ctx.fill();
+          if (focused || (hover.current === n.id)) {
+            ctx.font = `400 ${12.5 / scale}px ${s.font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            ctx.fillStyle = alpha(s.ink, 0.95);
+            ctx.fillText(n.title.length > 64 ? `${n.title.slice(0, 63)}…` : n.title, n.x!, n.y! + r + 4 / scale);
+          }
+          return;
+        }
         if (focused) {
           ctx.beginPath(); ctx.arc(n.x!, n.y!, r + 3 / scale, 0, 2 * Math.PI);
           ctx.strokeStyle = alpha(s.ink, 0.8); ctx.lineWidth = 1 / scale; ctx.stroke();
@@ -155,10 +199,15 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
         ctx.fillText(n.title, n.x!, n.y! + r + (focused ? 6 : 4) / scale);
       })
       .nodePointerAreaPaint((n, color, ctx, scale) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(n.x!, n.y!, Math.max(radius(n, scale) + 4 / scale, 9 / scale), 0, 2 * Math.PI); ctx.fill(); })
+      // Light runs along the links toward each note, the web thinking.
+      .linkDirectionalParticles(l => reduce || (l.target as GNode).kind === 'fact' || (l.source as GNode).kind === 'fact' ? 0 : 1)
+      .linkDirectionalParticleSpeed(0.0032)
+      .linkDirectionalParticleWidth(1.3)
+      .linkDirectionalParticleColor(l => alpha(colorOf((l.source as GNode).hub ?? (l.target as GNode).hub), state.current.dark ? 0.9 : 0.7))
       .onNodeHover(n => { hover.current = n?.id ?? null; el.style.cursor = n ? 'pointer' : ''; })
       .onNodeClick(n => pick.current(n));
-    (g.d3Force('link') as unknown as { distance?: (v: number) => void } | undefined)?.distance?.(34);
-    (g.d3Force('charge') as unknown as { strength?: (v: number) => void } | undefined)?.strength?.(-70);
+    (g.d3Force('link') as unknown as { distance?: (v: (l: GLink) => number) => void } | undefined)?.distance?.(l => (l.target as GNode).kind === 'fact' || (l.source as GNode).kind === 'fact' ? 16 : 48);
+    (g.d3Force('charge') as unknown as { strength?: (v: number) => void } | undefined)?.strength?.(-150);
 
     // The cursor force: dots inside a small radius are pushed straight away from the pointer; the other forces ease them
     // back the moment it moves on, so the web bends around the cursor. Added to velocity directly, so it works even
@@ -197,7 +246,13 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
     const first = old.size === 0;
     g.graphData({ nodes, links: graph.links.map(l => ({ ...l })) });
     // The web keeps simulating, so there is no "engine stop" to wait for: give it a beat to spread, then frame it.
-    if (first) { const t = setTimeout(() => { g.zoomToFit(500, 60); setTimeout(() => { if (g.zoom() > 2.2) g.zoom(2.2, 300); }, 520); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 60 : 900); return () => clearTimeout(t); }
+    // Framed once early and again when it has spread out, so a small brain doesn't sit tiny in the middle.
+    if (first) {
+      const fit = () => { g.zoomToFit(500, 60); setTimeout(() => { if (g.zoom() > 4) g.zoom(4, 300); }, 520); };
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const ts = [setTimeout(fit, still ? 60 : 900), ...(still ? [] : [setTimeout(fit, 2600)])];
+      return () => ts.forEach(clearTimeout);
+    }
   }, [graph, groups]);
 
   // Picking a dot brings it to the middle.
@@ -217,11 +272,11 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
       </li>)}
     </ul>
     <div className="brain-viewport">
-      <div ref={box} className="brain-graph" role="img" aria-label={`Brain graph: ${graph.nodes.filter(n => n.kind === 'hub' || n.kind === 'note').length} notes and ${graph.nodes.filter(n => n.kind === 'file').length} files. Every note is also listed beside it.`} />
+      <div ref={box} className="brain-graph" role="img" aria-label={`Brain graph: ${graph.nodes.filter(n => n.kind === 'hub' || n.kind === 'note').length} notes, ${graph.nodes.filter(n => n.kind === 'fact').length} facts and ${graph.nodes.filter(n => n.kind === 'file').length} files. Every note is also listed beside it, and every fact below.`} />
       <div className="brain-zoom">
         <button type="button" className="glass-button" onClick={() => zoom(1.4)} aria-label="Zoom in">+</button>
         <button type="button" className="glass-button" onClick={() => zoom(1 / 1.4)} aria-label="Zoom out">−</button>
-        <button type="button" className="glass-button" onClick={() => { const g = fg.current; if (!g) return; g.zoomToFit(400, 60); setTimeout(() => { if (g.zoom() > 2.2) g.zoom(2.2, 250); }, 420); }}>Fit</button>
+        <button type="button" className="glass-button" onClick={() => { const g = fg.current; if (!g) return; g.zoomToFit(400, 60); setTimeout(() => { if (g.zoom() > 4) g.zoom(4, 250); }, 420); }}>Fit</button>
       </div>
     </div>
   </div>;
@@ -263,6 +318,11 @@ export function BrainPage({ onAsk }: { onAsk: (question: string, frame?: string,
   const [busy, setBusy] = useState('');
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [facts, setFacts] = useState<LearnedFact[]>([]);
+  const [learning, setLearning] = useState(true);
+  const loadFacts = useCallback(() => api.learned().then(r => { setFacts(r.memories); setLearning(r.on); }).catch(() => undefined), []);
+  useEffect(() => { void loadFacts(); }, [loadFacts]);
+  const sky = useMemo(() => graph ? withFacts(graph, facts) : null, [graph, facts]);
 
   const open = useCallback((title: string) => {
     setProblem(''); setEditing(null);
@@ -283,7 +343,7 @@ export function BrainPage({ onAsk }: { onAsk: (question: string, frame?: string,
   const q = query.trim().toLowerCase();
   const found = q ? notes.filter(n => n.title.toLowerCase().includes(q)) : [];
 
-  const pick = (n: BrainNode) => { if (n.kind === 'file') { if (n.up) open(n.up); } else open(n.title); };
+  const pick = (n: GNode) => { if (n.kind === 'file' || n.kind === 'fact') { if (n.up) open(n.up); } else open(n.title); };
   async function save() {
     if (!editing) return;
     setBusy('Saving'); setProblem('');
@@ -333,11 +393,12 @@ export function BrainPage({ onAsk }: { onAsk: (question: string, frame?: string,
         <span className="brain-suggest-do"><button type="button" onClick={() => decide(s, true)}>Add</button><button type="button" className="text-button" onClick={() => decide(s, false)}>Not now</button></span>
       </li>)}</ul>
     </section>}
+    <BrainPortrait onAsk={q => onAsk(q)} onOpen={open} people={new Set(notes.map(n => n.title.toLowerCase()))} />
     <div className="brain-layout">
-      <section className="brain-map glass" aria-label="Graph">
-        <h2 className="brain-map-title">Map</h2>
-        {graph ? <Graph graph={graph} selected={selected} query={query} onPick={pick} /> : <p className="board-note">Loading.</p>}
-        <p className="brain-foot muted">{graph && `${notes.length} notes, ${fileCount} file${fileCount === 1 ? '' : 's'}`}{folder && <> in {folder}. Open that folder in Obsidian to see the same graph.</>}</p>
+      <section className="brain-map glass" aria-label="Everything Taurus knows">
+        <h2 className="brain-map-title">Everything Taurus knows<span className="muted"> · each star is one fact</span></h2>
+        {sky ? <Graph graph={sky} selected={selected} query={query} onPick={pick} /> : <p className="board-note">Loading.</p>}
+        <p className="brain-foot muted">{graph && `${notes.length} notes, ${facts.length} facts, ${fileCount} file${fileCount === 1 ? '' : 's'}`}{folder && <> in {folder}. Open that folder in Obsidian to see the same graph.</>}</p>
       </section>
       <aside className={`brain-side glass ${dragging ? 'dragging' : ''}`} aria-label="Note"
         onDragOver={e => { if (note && !editing) { e.preventDefault(); setDragging(true); } }} onDragLeave={() => setDragging(false)}
@@ -386,6 +447,7 @@ export function BrainPage({ onAsk }: { onAsk: (question: string, frame?: string,
         </nav>}
       </aside>
     </div>
+    <BrainLearned facts={facts} on={learning} onChange={() => void loadFacts()} onOpen={open} />
     <BrainMemory open={open} />
   </main>;
 }

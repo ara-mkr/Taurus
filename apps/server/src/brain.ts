@@ -373,10 +373,13 @@ const homes: [RegExp, string][] = [
   [/\b(school|class|classes|gpa|major|minor|university|college|semester|professor|course|degree|exam|transcript|grades?)\b/i, 'School'],
   [/\b(friend|friends|buddy|bestie|roommate)\b/i, 'Friends'],
   [/\b(mom|mum|dad|mother|father|sister|brother|sibling|grandma|grandpa|aunt|uncle|cousin|wife|husband|son|daughter|family|parents)\b/i, 'Family'],
-  [/\b(hobby|hobbies|gym|running|lift|basketball|soccer|football|guitar|piano|gaming|reading|cooking|hiking|chess|drawing|painting|surf|climbing)\b/i, 'Hobbies'],
-  [/\b(project|side project|startup|repo|building)\b/i, 'Projects'],
+  [/\b(hobby|hobbies|gym|run|runs|running|ran|miles|marathon|lift|lifting|basketball|soccer|football|tennis|swim|swimming|guitar|piano|music|gaming|reading|cooking|hiking|chess|drawing|painting|surf|climbing|yoga)\b/i, 'Hobbies'],
+  [/\b(project|side project|startup|repo|building|pre-seed|seed round|fundraise|fundraising|raise|investors?|founder|cofounder|co-founder)\b/i, 'Projects'],
 ];
 export const hubFor = (fact: string) => homes.find(([re]) => re.test(fact))?.[1] ?? 'Personality';
+// A fact Taurus picked up also says what kind it is (December 19, 2026); that decides first, the words second.
+const kindHome: Record<string, string> = { work: 'Career', school: 'School', goal: 'Projects', health: 'Hobbies' };
+export const hubForFact = (fact: string, kind?: string) => homes.find(([re]) => re.test(fact))?.[1] ?? (kind && kindHome[kind]) ?? 'Personality';
 
 export function syncMemories(): number {
   ensure();
@@ -384,7 +387,7 @@ export function syncMemories(): number {
   let added = 0;
   for (const m of memories()) {
     if (vault.includes(`^${m.id}`)) continue;
-    addLine(hubFor(m.text), 'Remembered', `- ${m.text.replace(/\n/g, ' ')} ^${m.id}`);
+    addLine(hubForFact(m.text, m.kind), 'Remembered', `- ${m.text.replace(/\n/g, ' ')} ^${m.id}`);
     added++;
   }
   // The name from your profile, once, on the Me note.
