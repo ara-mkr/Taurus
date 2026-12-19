@@ -14,6 +14,54 @@
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
   color-scheme: light;
 }
+
+/* Type (owner, December 18, 2026: "make sure the font choice is nice and everything is intentional"). The app reads
+   like the Mac: SF Pro (--font) for everything you read and press, 15 px body, nothing under 13 px. One brand family,
+   Mona Sans (GitHub, SIL OFL 1.1, licenses/MonaSans-OFL-1.1.txt), only for the big moments: the greeting, page titles
+   and large readouts. It is a variable font, width 75-125% and weight 200-900, self-hosted (CSP font-src 'self'; the
+   desktop app works offline). Headlines use it wide and heavy with tight tracking: the .display utility below. */
+@font-face {
+  font-family: "Mona Sans";
+  src: url("/fonts/MonaSansVF.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --display: "Mona Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --display-stretch: 118%;
+  --display-weight: 720;
+  --display-tracking: -.03em;
+  /* Text sizes, SF Pro. 13 is the floor (labels, meta), 15 is body. */
+  --text-meta: 13px;
+  --text-small: 14px;
+  --text-body: 15px;
+  --text-lead: 17px;
+  --text-title: 20px;
+  /* Display sizes, Mona Sans: page titles, the Home greeting, a big number. */
+  --display-page: clamp(30px, 2.6vw, 40px);
+  --display-hero: clamp(40px, 4.4vw, 64px);
+  --display-readout: clamp(34px, 3.2vw, 48px);
+  /* Space, on a 4 px step. */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+  /* Motion: press feedback in the same frame, state changes quick, nothing on a frequent path above 220 ms. */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --dur-press: 90ms;
+  --dur-fast: 140ms;
+  --dur-panel: 200ms;
+}
+/* A display moment: Mona Sans, expanded and heavy, tight tracking, figures that line up. */
+.display {
+  font-family: var(--display);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  font-optical-sizing: auto;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #121211;
