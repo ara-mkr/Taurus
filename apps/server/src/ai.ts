@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { askClaude, claudeReady } from './claude.ts';
+import { askClaude, askClaudeTools, claudeReady, type ClaudeCall, type ClaudeToolSpec } from './claude.ts';
 import { askChatGPT, chatgptReady } from './chatgpt.ts';
 import type { Field } from './connectors/kit.ts';
 import { begin } from './activity.ts';
@@ -12,7 +12,20 @@ import { freeOrder, freeTiers, markBusy, recordFirstWord, speeds, SUPER, type Ti
 import type { AiInfo, AskTurn, Profile } from './types.ts';
 
 // A turn may carry one camera frame (a JPEG data URL), only in memory for that one request (owner, November 1, 2026).
-export type Turn = AskTurn & { image?: string };
+export type Turn = AskTurn & {
+  image?: string;
+  // Tools called by the AI itself (December 19, 2026). An assistant turn may carry the calls it made (and `say`, its words
+  // around them), a user turn the results; `text` always holds the same turn in the older <tool>-line form, so an AI
+  // without tool calling still reads the whole conversation. `raw` is a reply's full content, sent back unchanged to
+  // the provider that wrote it. `imageFor` names the result a picture belongs to; `note` is a line after the results.
+  calls?: ToolCallOut[]; say?: string; results?: { id: string; content: string; error?: boolean }[];
+  raw?: { from: 'anthropic' | 'chat'; content: unknown }; imageFor?: string; note?: string;
+};
+export type ToolSpec = ClaudeToolSpec;
+export type ToolCallOut = ClaudeCall;
+// A provider that turned out not to take tools: Taurus falls back to <tool> lines for it.
+export class NativeUnsupported extends Error {}
+const noNativeTools = new Set<string>();
 export const imageParts = (dataUrl: string) => { const m = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/); return m ? { type: m[1], data: m[2] } : undefined; };
 // Providers whose default models read pictures. Others may, depending on the model you picked.
 export const seesImages = (id: string) => ['claude', 'chatgpt', 'gemini', 'grok', 'mistral', 'qwen', 'claude-plan', 'chatgpt-plan', 'kimi-plan'].includes(id);
@@ -121,12 +134,33 @@ async function modelFor(p: Provider, key?: string): Promise<string> {
   return model;
 }
 
-interface ChatReply { choices?: { message?: { content?: string | { type: string; text?: string }[] } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } }
+interface ChatReply { choices?: { message?: { content?: string | { type: string; text?: string }[]; reasoning_content?: string; tool_calls?: { id?: string; function?: { name?: string; arguments?: string } }[] } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } }
+// A call's arguments as the model wrote them; anything that isn't a JSON object is marked so the call is refused.
+function parseArgs(raw: string): Record<string, unknown> {
+  if (!raw.trim()) return {};
+  try { const v = JSON.parse(raw); return v && typeof v === 'object' && !Array.isArray(v) ? v : { __invalid: true }; } catch { return { __invalid: true }; }
+}
+// The conversation in OpenAI's tool-calling shape: calls on the assistant message, one "tool" message per result, and a
+// picture from a result as a user message after them (tool messages can't hold pictures everywhere).
+function chatToolMessages(turns: Turn[], keepReasoning: boolean): unknown[] {
+  return turns.flatMap((t): unknown[] => {
+    if (t.role === 'assistant' && t.calls?.length) {
+      const reasoning = keepReasoning && t.raw?.from === 'chat' ? (t.raw.content as { reasoning_content?: string }).reasoning_content : undefined;
+      return [{ role: 'assistant', content: t.say || null, ...(reasoning ? { reasoning_content: reasoning } : {}), tool_calls: t.calls.map(c => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args) } })) }];
+    }
+    if (t.role === 'user' && t.results?.length) return [
+      ...t.results.map(r => ({ role: 'tool', tool_call_id: r.id, content: r.content })),
+      ...(t.image ? [{ role: 'user', content: [{ type: 'text', text: 'The picture from the last tool result.' }, { type: 'image_url', image_url: { url: t.image } }] }] : []),
+      ...(t.note ? [{ role: 'user', content: t.note }] : []),
+    ];
+    return [{ role: t.role, content: t.image ? [{ type: 'text', text: t.text }, { type: 'image_url', image_url: { url: t.image } }] : t.text }];
+  });
+}
 const chatBase = (p: Provider) => ((p.urlField && store.secret(p.urlField)) || p.base || '').replace(/\/$/, '').replace(/\/chat\/completions$/, '');
 // DeepSeek thinks before every answer unless told not to, which is most of the wait. Quick and everyday asks skip it;
 // big jobs keep it (DeepSeek's thinking-mode guide: {"thinking": {"type": "enabled" | "disabled"}}).
 export const deepseekThinking = (p: Provider, tier: Tier) => p.id === 'deepseek' ? { thinking: { type: tier === 'hard' ? 'enabled' : 'disabled' } } : {};
-async function chat(p: Provider, system: string, turns: Turn[], onText?: (delta: string) => void, tier: Tier = 'medium'): Promise<{ text: string; model: string }> {
+async function chat(p: Provider, system: string, turns: Turn[], onText?: (delta: string) => void, tier: Tier = 'medium', tools?: ToolSpec[]): Promise<{ text: string; model: string; calls?: ToolCallOut[]; raw?: Turn['raw'] }> {
   const key = p.key ? store.secret(p.key) : undefined;
   const base = chatBase(p);
   if (!base) throw new Error(`Add the address of ${p.name} on the Connections page.`);
@@ -151,13 +185,24 @@ async function chat(p: Provider, system: string, turns: Turn[], onText?: (delta:
     if (free && lastError && Date.now() > giveUpAt) break;
     // Streamed (November 16, 2026): each piece of the answer is passed on as it arrives. A provider that answers with
     // plain JSON instead still works.
-    let streamed = '', usage: ChatReply['usage'], first = 0;
+    let streamed = '', reasoning_ = '', usage: ChatReply['usage'], first = 0;
+    const parts: { id: string; name: string; args: string }[] = [];
     const started = performance.now();
     const attempt = (think: unknown) => postStream(`${base}/chat/completions`, {
       token: key, headers, timeoutMs: 120_000, stallMs: free ? 20_000 : 90_000,
-      body: { model, stream: true, ...(think ? { reasoning: think } : {}), ...deepseekThinking(p, tier), ...(p.plan ? { stream_options: { include_usage: true } } : {}), messages: [{ role: 'system', content: system }, ...turns.map(t => ({ role: t.role, content: t.image ? [{ type: 'text', text: t.text }, { type: 'image_url', image_url: { url: t.image } }] : t.text }))] },
+      body: { model, stream: true, ...(think ? { reasoning: think } : {}), ...deepseekThinking(p, tier), ...(p.plan ? { stream_options: { include_usage: true } } : {}),
+        messages: [{ role: 'system', content: system }, ...(tools ? chatToolMessages(turns, p.id === 'deepseek') : turns.map(t => ({ role: t.role, content: t.image ? [{ type: 'text', text: t.text }, { type: 'image_url', image_url: { url: t.image } }] : t.text })))],
+        ...(tools ? { tools: tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description.slice(0, 4000), parameters: t.parameters } })), tool_choice: 'auto' } : {}) },
     }, event => {
       if (event.error) throw new Error(`${p.name}: ${String(event.error.message ?? event.error).slice(0, 200)}`);
+      for (const c of event.choices?.[0]?.delta?.tool_calls ?? []) {
+        const at = Number.isInteger(c.index) ? c.index : parts.length;
+        parts[at] ??= { id: '', name: '', args: '' };
+        if (c.id) parts[at].id = c.id;
+        if (c.function?.name) parts[at].name += c.function.name;
+        if (c.function?.arguments) parts[at].args += c.function.arguments;
+      }
+      if (typeof event.choices?.[0]?.delta?.reasoning_content === 'string') reasoning_ += event.choices[0].delta.reasoning_content;
       const delta = event.choices?.[0]?.delta?.content;
       if (typeof delta === 'string' && delta) { if (!first) first = performance.now() - started; streamed += delta; onText?.(delta); }
       if (event.usage) usage = event.usage;
@@ -171,8 +216,11 @@ async function chat(p: Provider, system: string, turns: Turn[], onText?: (delta:
       if (p.plan) countUsage(p.id, (data?.usage ?? usage)?.prompt_tokens ?? 0, (data?.usage ?? usage)?.completion_tokens ?? 0);
       const content = data ? data.choices?.[0]?.message?.content : streamed;
       const text = typeof content === 'string' ? content : (content ?? []).map(part => part.text ?? '').join('');
+      const whole = data?.choices?.[0]?.message?.tool_calls?.map((c, i) => ({ id: c.id ?? `call_${i}`, name: c.function?.name ?? '', args: c.function?.arguments ?? '' }));
+      const calls = tools ? (whole ?? parts).filter(c => c?.name).map((c, i) => ({ id: c.id || `call_${i}`, name: c.name, args: parseArgs(c.args) })) : undefined;
+      const said = data?.choices?.[0]?.message?.reasoning_content ?? reasoning_;
       // Reasoning models sometimes leave their thinking inline.
-      return { text: text.replace(/<think>[\s\S]*?<\/think>/g, '').trim(), model };
+      return { text: text.replace(/<think>[\s\S]*?<\/think>/g, '').trim(), model, ...(calls ? { calls } : {}), ...(tools && said ? { raw: { from: 'chat' as const, content: { reasoning_content: said } } } : {}) };
     } catch (e) {
       lastError = e;
       // The account's daily allowance of free asks is used up: every free model says the same, so say it plainly.
@@ -199,7 +247,20 @@ export interface AskOptions {
   simple?: boolean;
   // Ask this AI instead of the one picked in Settings (the AI page's Test button).
   provider?: string;
+  // Tools the AI may call directly, for providers that take them (nativeTools).
+  tools?: ToolSpec[];
 }
+
+// Which AIs Taurus hands its tools to directly (December 19, 2026): Claude through the Messages API and the paid
+// OpenAI-style APIs. The free models, models on this Mac and the plans run through apps keep the <tool>-line protocol,
+// which every model can follow; so does any provider that refused a tool list once.
+export function nativeTools(p: Provider | undefined): boolean {
+  if (!p || noNativeTools.has(p.id)) return false;
+  if (p.kind === 'anthropic') return true;
+  return p.kind === 'chat' && !p.free && !p.local && p.id !== 'perplexity';
+}
+export const nativeFor = (tier: Tier) => nativeTools(routed(tier));
+export const forgetNativeRefusals = () => noNativeTools.clear();
 
 // Who answers this kind of ask: the owner's route if that AI is connected, else the AI picked in Settings.
 export function routed(tier: Tier): Provider | undefined {
@@ -208,26 +269,43 @@ export function routed(tier: Tier): Provider | undefined {
   return (id && ready(id) ? byId(id) : undefined) ?? current();
 }
 
-export async function ask(system: string, turns: Turn[], quick = false, options: AskOptions = {}): Promise<{ provider: string; text: string; model?: string }> {
+export async function ask(system: string, turns: Turn[], quick = false, options: AskOptions = {}): Promise<{ provider: string; text: string; model?: string; calls?: ToolCallOut[]; raw?: Turn['raw'] }> {
   const tier: Tier = options.tier ?? (options.simple ? 'simple' : quick ? 'medium' : 'medium');
   const p = options.provider ? byId(options.provider) : routed(tier);
   if (!p) throw new Error('Connect an AI first: Settings, then AI. Taurus needs only a free OpenRouter account.');
   const step = begin('ai', `Thinking with ${p.name}`);
   const simple = tier === 'simple';
+  const tools = options.tools?.length && nativeTools(p) ? options.tools : undefined;
   // How fast the first word came, for the AI page (the free models time each model themselves).
   const started = performance.now();
   let first = 0;
   const onText = (delta: string) => { if (!first) first = performance.now() - started; options.onText?.(delta); };
   try {
-    let model: string | undefined;
-    const text = p.kind === 'cli' ? await askPlan(p.id as CliId, system, turns, { onText, simple })
-      : p.kind === 'anthropic' ? await askClaude(system, turns, quick || tier !== 'hard' ? 'low' : 'medium', store.secret(p.model) ?? '', onText, simple && !store.secret(p.model))
-      : p.kind === 'responses' ? await askChatGPT(system, turns, onText, simple)
-      : await chat(p, system, turns, onText, tier).then(r => { model = r.model; return r.text; });
+    let model: string | undefined, calls: ToolCallOut[] | undefined, raw: Turn['raw'];
+    let text: string;
+    if (tools && p.kind === 'anthropic') {
+      const r = await askClaudeTools(system, turns, tools, tier === 'hard' ? 'high' : tier === 'simple' ? 'low' : 'medium', store.secret(p.model) ?? '', onText);
+      text = r.text; calls = r.calls; raw = r.raw ? { from: 'anthropic', content: r.raw } : undefined;
+    } else if (tools) {
+      const r = await chat(p, system, turns, onText, tier, tools);
+      text = r.text; model = r.model; calls = r.calls; raw = r.raw;
+    } else {
+      text = p.kind === 'cli' ? await askPlan(p.id as CliId, system, turns, { onText, simple })
+        : p.kind === 'anthropic' ? await askClaude(system, turns, quick || tier !== 'hard' ? 'low' : 'medium', store.secret(p.model) ?? '', onText, simple && !store.secret(p.model))
+        : p.kind === 'responses' ? await askChatGPT(system, turns, onText, simple)
+        : await chat(p, system, turns, onText, tier).then(r => { model = r.model; return r.text; });
+    }
     if (!p.free) recordFirstWord(p.id, first || performance.now() - started);
     step.done(`${p.name} answered`);
-    return { provider: p.name, text, model };
-  } catch (error) { step.fail(error); throw error; }
+    return { provider: p.name, text, model, ...(calls ? { calls } : {}), ...(raw ? { raw } : {}) };
+  } catch (error) {
+    if (tools && p.kind === 'chat' && error instanceof HttpError && [400, 404, 422].includes(error.status) && /tool|function/i.test(error.message)) {
+      noNativeTools.add(p.id);
+      step.fail(`${p.name} doesn’t take tool calls; using tool lines instead`);
+      throw new NativeUnsupported(p.id);
+    }
+    step.fail(error); throw error;
+  }
 }
 
 // "Use Claude for big jobs": the connected AI for a name the owner said. A plan installed on this Mac wins over a key,

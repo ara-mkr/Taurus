@@ -28,6 +28,11 @@ import { activeRing, answer, channelStatus, listen, ring, send as broadcast, set
 import { HttpError, root, store } from './store.ts';
 import { localTls, type LocalTls } from './tls.ts';
 import { forgetById, memories } from './memory.ts';
+import { briefOnOpen, morningSettings, saveMorningSettings, startMorning, writeBrief } from './morning.ts';
+import { addTodo, removeTodo, setDone, todos } from './todos.ts';
+import { buildPortrait, portrait } from './portrait.ts';
+import { autoLearnOn, setAutoLearn } from './autolearn.ts';
+import { hasNote as brainHas, hubForFact } from './brain.ts';
 import { control, controls, state as musicState, type Control } from './music.ts';
 import { cancelReminderById, cancelTimerById, doneReminder, runningTimers, snoozeReminder, upcoming } from './timers.ts';
 import { close as closeWindow, openWindows } from './windows.ts';
@@ -427,6 +432,29 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     }
   }
 
+  // The morning brief, the to-do list, the portrait and what Taurus picked up (owner, December 19, 2026).
+  if (method === 'GET' && path === '/api/morning') {
+    try { return send(res, 200, { ...(await briefOnOpen()), settings: morningSettings() }); } catch (e) { return send(res, 200, { brief: null, first: false, error: (e as Error).message, settings: morningSettings() }); }
+  }
+  if (method === 'POST' && path === '/api/morning/write') {
+    try { return send(res, 200, { brief: await writeBrief(true) }); } catch (e) { return send(res, 502, { error: (e as Error).message }); }
+  }
+  if (method === 'POST' && path === '/api/morning/settings') return send(res, 200, { settings: saveMorningSettings(await json(req)) });
+  if (method === 'GET' && path === '/api/todos') return send(res, 200, { todos: todos() });
+  if (method === 'POST' && path === '/api/todos') {
+    try { const b = await json<{ text?: string; due?: string }>(req); addTodo({ text: String(b.text ?? ''), due: b.due, by: 'you' }); return send(res, 200, { todos: todos() }); } catch (e) { return send(res, 400, { error: (e as Error).message }); }
+  }
+  m = path.match(/^\/api\/todos\/(t-[a-f0-9]{8})$/);
+  if (method === 'PATCH' && m) { const { done } = await json<{ done?: boolean }>(req); setDone(m[1], done !== false); return send(res, 200, { todos: todos() }); }
+  if (method === 'DELETE' && m) { removeTodo(m[1]); return send(res, 200, { todos: todos() }); }
+  if (method === 'GET' && path === '/api/portrait') return send(res, 200, { portrait: portrait(), facts: memories().length });
+  if (method === 'POST' && path === '/api/portrait') {
+    try { return send(res, 200, { portrait: (await buildPortrait()) ?? portrait(), facts: memories().length }); } catch (e) { return send(res, 502, { error: (e as Error).message }); }
+  }
+  // Each fact says where it lives in the Brain (a person's note, or the dot it fits), so the map can draw it as a star.
+  if (method === 'GET' && path === '/api/learned') return send(res, 200, { on: autoLearnOn(), memories: memories().slice().reverse().slice(0, 400).map(m => ({ ...m, home: m.person && brainHas(m.person) ? m.person : hubForFact(m.text, m.kind) })) });
+  if (method === 'POST' && path === '/api/learned/settings') { const { on } = await json<{ on?: boolean }>(req); setAutoLearn(on !== false); return send(res, 200, { on: autoLearnOn() }); }
+
   // Skills, MCP servers and scheduled tasks (owner, November 6, 2026).
   if (method === 'GET' && path === '/api/skills') return send(res, 200, { skills: skills(), mcp: mcpServers() });
   if (method === 'POST' && path === '/api/skills') {
@@ -652,6 +680,7 @@ createServer(handle).listen(port, host, () => {
   }
   startScheduler();
   startScans();
+  startMorning();
   startSpeech();
   void checkBroker();
   setInterval(() => void checkBroker(), 600_000);

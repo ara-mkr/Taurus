@@ -35,7 +35,7 @@ globalThis.fetch = (async (input: string | URL | Request, init: RequestInit = {}
   throw new Error(`Unexpected request: ${init.method ?? 'GET'} ${url}`);
 }) as typeof fetch;
 store.setSecrets({ OPENROUTER_API_KEY: 'or-test', OPENROUTER_MODEL: 'example/model:free' });
-const results = (messages: any[]) => JSON.parse(messages.at(-1).content.split('\n').slice(1).join('\n').replace(/\nAnswer the owner now.*$/s, ''));
+const results = (messages: any[]) => JSON.parse(messages.at(-1).content.split('\n')[1]);
 beforeEach(() => { script = []; seen = []; });
 
 test('plan, act, check: the plan is noted, each result says ok, and the answer comes after the results', async () => {

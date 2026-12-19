@@ -75,6 +75,8 @@ export function useRing() {
       const next = JSON.parse((event as MessageEvent).data) as Proposal;
       setProposals(all => ({ ...all, [next.id]: next }));
     });
+    // The morning brief, the to-do list and meeting heads-ups ride the same stream (December 19, 2026).
+    for (const name of ['brief', 'todos', 'heads-up']) source.addEventListener(name, event => window.dispatchEvent(new CustomEvent(`taurus:${name}`, { detail: JSON.parse((event as MessageEvent).data) })));
     api.approvals().then(r => setProposals(all => ({ ...Object.fromEntries(r.pending.map(p => [p.id, p])), ...all }))).catch(() => undefined);
     return () => source.close();
   }, []);

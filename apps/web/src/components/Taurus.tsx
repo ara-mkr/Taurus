@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { currentTodos } from '../todos';
 import type { Dashboard, NewsTopic, Prefs, Quote, Widget } from '../api';
 import { catalog, label, pct, seen } from './widgets';
 import type { VoiceView } from './Voice';
@@ -68,7 +69,7 @@ export function taurusLines(data: Dashboard | null, prefs: Prefs, now: number): 
     else if (data.needs.length) lines.push({ text: `${data.needs.length} ${data.needs.length === 1 ? 'thing needs' : 'things need'} you. Top one: ${data.needs[0].title}`, href: data.needs[0].url, cta: data.needs[0].url ? 'Open' : undefined });
     else lines.push({ text: 'Nothing is waiting on you. Rare. Enjoy it.' });
   }
-  const todo = prefs.todos.find(t => !t.done);
+  const todo = currentTodos().find(t => !t.done);
   if (todo) lines.push({ text: `First on your list: ${todo.text}.` });
   if (live.body.live) {
     const r = data.body.recovery;
@@ -121,7 +122,7 @@ export function cardLine(widget: Widget, data: Dashboard | null, prefs: Prefs, n
       const m = data.numbers[0];
       return m ? { text: `${m.label}: ${m.value}${m.change ? `, ${m.change}` : ''}.` } : null;
     }
-    case 'todo': { const t = prefs.todos.find(x => !x.done); return { text: t ? `First on your list: ${t.text}.` : 'Your list is clear.' }; }
+    case 'todo': { const t = currentTodos().find(x => !x.done); return { text: t ? `First on your list: ${t.text}.` : 'Your list is clear.' }; }
     case 'people': {
       const overdue = prefs.people.find(p => p.everyDays && (!p.last || now - Date.parse(p.last) > p.everyDays * 86_400_000));
       return { text: overdue ? `It has been a while since you talked to ${overdue.name}.` : 'You are caught up with everyone you track.' };

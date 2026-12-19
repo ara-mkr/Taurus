@@ -1,0 +1,35 @@
+/* The morning brief (December 19, 2026). One sheet over everything, hard square edges like the Deck, the greeting in
+   Mona Sans, the rest in SF Pro. Rules between parts instead of boxes. */
+.morning-scrim { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--bg) 62%, transparent); backdrop-filter: blur(18px) saturate(1.1); -webkit-backdrop-filter: blur(18px) saturate(1.1); animation: morning-in var(--dur-panel) var(--ease-out); }
+.morning { box-sizing: border-box; width: min(980px, 100%); max-height: calc(100vh - 48px); overflow: auto; padding: 28px 36px 24px; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 40px 120px -40px rgba(0, 0, 0, .55); scrollbar-width: thin; }
+.morning-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.morning-day { margin: 0; font-size: var(--text-meta); color: var(--ink-2); letter-spacing: .01em; }
+.morning-greeting { margin: 28px 0 10px; font-size: var(--display-hero); line-height: .98; }
+.morning-summary { margin: 0 0 28px; max-width: 62ch; font-size: 19px; line-height: 1.5; color: var(--ink); }
+.morning-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 0 36px; border-top: 1px solid var(--rule-strong); }
+.morning .morning-section, .morning .morning-todos, .atlas section, .learned section { margin: 0; }
+.morning-section { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.morning-section:last-child { border-bottom: 0; }
+.morning h3 { margin: 0 0 8px; font-size: var(--text-meta); font-weight: 600; color: var(--ink-2); }
+.morning-section ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.morning-section li { font-size: var(--text-body); line-height: 1.45; padding-left: 14px; position: relative; }
+.morning-section li::before { content: ""; position: absolute; left: 0; top: .7em; width: 6px; height: 1px; background: var(--ink-2); }
+.morning-todos { padding: 14px 0; }
+.morning-checks { margin: 0; padding: 0; list-style: none; display: grid; }
+.morning-checks li { border-bottom: 1px solid var(--rule); }
+.morning-checks label { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; cursor: pointer; font-size: var(--text-body); line-height: 1.4; }
+.morning-checks input { margin-top: 3px; accent-color: var(--ink); }
+.morning-checks small { display: block; margin-top: 2px; font-size: var(--text-meta); color: var(--ink-2); }
+.morning-checks li.done span { text-decoration: line-through; color: var(--ink-2); }
+.morning-more, .morning-cant { margin: 12px 0 0; font-size: var(--text-meta); }
+.morning-foot { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; align-items: center; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.morning-do { display: flex; gap: 16px; align-items: center; }
+.morning-settings { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: var(--text-meta); color: var(--ink-2); }
+.morning-settings label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.morning-settings input[type="time"] { margin: 0; padding: 4px 8px; font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--rule); }
+.heads-up { position: fixed; right: 20px; top: 20px; z-index: 70; display: flex; gap: 14px; align-items: baseline; max-width: min(460px, calc(100vw - 40px)); padding: 12px 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--rule-strong); box-shadow: 0 18px 50px -24px rgba(0, 0, 0, .5); font-size: var(--text-body); animation: morning-in var(--dur-panel) var(--ease-out); }
+.heads-up-label { font-size: var(--text-meta); font-weight: 600; color: var(--signal); white-space: nowrap; }
+.todo-why { display: block; font-size: var(--text-meta); color: var(--ink-2); }
+@keyframes morning-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 720px) { .morning { padding: 20px 20px 18px; } .morning-grid { grid-template-columns: 1fr; } .morning-summary { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .morning-scrim, .heads-up { animation: none; } }

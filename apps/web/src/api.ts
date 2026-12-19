@@ -39,7 +39,7 @@ export interface ComposioInfo { catalog: [string, string][]; readers: Record<str
 export interface PhoneInfo { settings: PhoneSettings; channels: { screens: number; ntfy: boolean; call: boolean; lastCall: { at: string; ok: boolean; message: string } | null; number?: string | null }; ai: string | null; bound: string; pairing: string[]; lanReady: boolean; tls?: { fingerprint: string; certificate: string[] } | null }
 
 // Skills, MCP servers and scheduled tasks (November 6, 2026).
-export interface Skill { id: string; name: string; description: string; instructions: string; on: boolean; added: string }
+export interface Skill { id: string; name: string; description: string; instructions: string; on: boolean; added: string; by?: 'owner' | 'taurus'; review?: boolean; uses?: number; updated?: string }
 export interface McpServer { id: string; name: string; url: string; on: boolean; token: boolean; tools: { name: string; description: string; readOnly: boolean }[]; checked?: string; error?: string }
 export interface Scheduled { id: string; task: string; when: string; repeat?: string; nextAt: string; next: string; on: boolean; lastAt?: string; last?: string; error?: string }
 
@@ -83,7 +83,31 @@ export interface ActionsInfo { grants: Grant[]; log: Proposal[]; vision: { name:
 export interface Answer { provider: string; text: string; proposals: Proposal[] }
 type Via = 'board' | 'phone' | 'ring';
 
+// The morning brief, the to-do list, the portrait and what Taurus picked up (December 19, 2026).
+export interface TodoItem { id: string; text: string; why?: string; due?: string; done: boolean; doneAt?: string; by: 'brief' | 'taurus' | 'you'; source?: string; at: string }
+export interface MorningBrief { date: string; at: string; greeting: string; summary: string; sections: { title: string; items: string[] }[]; todos: { text: string; why?: string; due?: string }[]; cantRead: string[]; seen?: string; pushed?: boolean }
+export type LearnedFact = Memory & { home?: string };
+export interface MorningSettings { on: boolean; time: string; push: boolean; headsUp: boolean }
+export interface Portrait {
+  at: string; facts: number; headline: string;
+  chapters: { id: string; title: string; text: string }[];
+  traits: { trait: string; evidence: string }[];
+  people: { name: string; relation: string; note: string }[];
+  gaps: string[]; readMe: string;
+}
+
 export const api = {
+  morning: () => request<{ brief: MorningBrief | null; first: boolean; settings: MorningSettings; error?: string }>('/api/morning'),
+  writeMorning: () => request<{ brief: MorningBrief | null }>('/api/morning/write', { method: 'POST' }),
+  saveMorning: (settings: Partial<MorningSettings>) => request<{ settings: MorningSettings }>('/api/morning/settings', { method: 'POST', body: settings }),
+  todos: () => request<{ todos: TodoItem[] }>('/api/todos'),
+  addTodo: (text: string) => request<{ todos: TodoItem[] }>('/api/todos', { method: 'POST', body: { text } }),
+  setTodo: (id: string, done: boolean) => request<{ todos: TodoItem[] }>(`/api/todos/${id}`, { method: 'PATCH', body: { done } }),
+  removeTodo: (id: string) => request<{ todos: TodoItem[] }>(`/api/todos/${id}`, { method: 'DELETE' }),
+  portrait: () => request<{ portrait: Portrait | null; facts: number }>('/api/portrait'),
+  rewritePortrait: () => request<{ portrait: Portrait | null; facts: number }>('/api/portrait', { method: 'POST' }),
+  learned: () => request<{ on: boolean; memories: LearnedFact[] }>('/api/learned'),
+  setLearning: (on: boolean) => request<{ on: boolean }>('/api/learned/settings', { method: 'POST', body: { on } }),
   dashboard: (refresh = false) => request<Dashboard>(`/api/dashboard${refresh ? '?refresh' : ''}`),
   composio: (refresh = false) => request<ComposioInfo>('/api/composio', refresh ? { method: 'POST' } : undefined),
   connectors: () => request<{ connectors: ConnectorInfo[]; bundles?: Bundle[]; redirectUri: string; home: string }>('/api/connectors'),
