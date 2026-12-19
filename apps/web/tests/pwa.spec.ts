@@ -40,7 +40,7 @@ test.describe('service worker', () => {
   test('registers on localhost and never stores an /api/ response', async ({ page, context }) => {
     await mock(context);
     await page.goto('/');
-    expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).scope)).toBe('http://127.0.0.1:5173/');
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).scope)).toBe(new URL('/', page.url()).href);
     // Once it controls the page, every request passes it: load the board and the Phone page through it.
     await page.reload();
     expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
