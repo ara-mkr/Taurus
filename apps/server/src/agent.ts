@@ -29,6 +29,8 @@ import { prices, research, runSwarm, showPhrase, showSwarm, stopPhrase, stopSwar
 import { duration, remind, startTimer, when } from './timers.ts';
 import type { Proposal, Section } from './types.ts';
 import { codeToolLines, runCode, saveNew } from './sandbox.ts';
+import { addTodo, doneByWords, open as openTodos, todoToolLines } from './todos.ts';
+import { writeBrief } from './morning.ts';
 import { learnSkill, type Job as DoneJob, type JobStep } from './skill-learn.ts';
 import { noticeFacts } from './autolearn.ts';
 import { buildPortrait, portraitDue, portraitText } from './portrait.ts';
@@ -95,6 +97,8 @@ function toolLines(): string[] {
 - contacts {"name": a person's name or nickname, like "mom" or "Sam Lee"}: finds their phone numbers in Contacts on this Mac, read-only. Use it when the owner asks to call or text someone by name, then propose call.connect (or text.send) with that number. Never ask the owner for a number you can look up.
 ${brainToolsText}
 ${codeToolLines}
+${todoToolLines}
+- brief {}: today's morning brief (mail, calendar, who is waiting, texts, body, to-dos), written now if it isn't yet. For "brief me", "what's my day look like", "what did I miss".
 - propose {"action": one of the actions below, "args": {...}}: puts one action in front of the owner to approve. It does not run until they approve it.`.split('\n').filter(line => /^- [a-z][a-z_]*\b/.test(line));
 }
 
@@ -187,6 +191,8 @@ function describe(call: Call): string {
     case 'browse_type': return `Typing into “${String(a.field ?? '').slice(0, 50)}”`;
     case 'swarm': return `Splitting the job across helpers: ${String(a.job ?? a.research ?? a.prices ?? '').slice(0, 60)}`;
     case 'screen_look': return 'Looking at your screen';
+    case 'todo': return a.do === 'add' ? `Adding a to-do: ${String(a.text ?? '').slice(0, 50)}` : a.do === 'done' ? 'Ticking off a to-do' : 'Reading your to-dos';
+    case 'brief': return 'Writing your brief';
     case 'run_code': return `Running ${a.language ?? 'code'} in the code box`;
     case 'save_file': return `Saving ${String(a.from ?? '').split('/').pop()?.slice(0, 60) ?? 'a file'}`;
     case 'browse_now': return 'Reading the page in the browser';
@@ -257,6 +263,13 @@ async function runTool(call: Call, via: Via, made: Proposal[], asked = '', curso
       const r = saveNew(call.args.from, call.args.to);
       return 'saved' in r ? { done: `Saved as ${r.saved}. Tell the owner where it is.` } : { error: `${r.exists} already exists. Save under another name, or propose files.change with op overwrite if the owner wants it replaced.` };
     }
+    if (call.name === 'todo') {
+      const doing = String(call.args.do ?? 'list');
+      if (doing === 'add') return { added: addTodo({ text: String(call.args.text ?? ''), why: call.args.why ? String(call.args.why) : undefined, due: call.args.due ? String(call.args.due) : undefined, by: 'taurus' }).text };
+      if (doing === 'done') { const t = doneByWords(String(call.args.text ?? '')); return t ? { done: t.text } : { error: 'No open to-do matches that.' }; }
+      return { todos: openTodos().map(t => ({ text: t.text, due: t.due, why: t.why })) };
+    }
+    if (call.name === 'brief') { const b = await writeBrief(); return b ?? { error: 'Couldn’t write the brief right now.' }; }
     if (call.name.startsWith('brain_')) return (await brainTool(call.name, call.args)) ?? { error: `No tool called ${call.name}.` };
     if (call.name === 'browse_now') { if (!browserState().open) return { error: 'Taurus’s browser has nothing open.' }; return await readPage(); }
     if (call.name === 'find_file') return { files: findFiles(String(call.args.query ?? asked)) };

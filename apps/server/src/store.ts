@@ -24,6 +24,8 @@ function read<T>(name: string, fallback: T): T {
 }
 function write(name: string, value: unknown) {
   const file = join(dir, name);
+  // A document in a folder of its own (briefs/2026-12-19.json) gets its folder made.
+  if (name.includes('/')) mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
   writeFileSync(file, JSON.stringify(value, null, 2), { mode: 0o600 });
   chmodSync(file, 0o600);
 }
