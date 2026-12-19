@@ -6,6 +6,7 @@ import { Ask, type ChatTurn } from './components/Ask';
 import { Scans } from './components/Scans';
 import { AI } from './components/AI';
 import { ChatBar, type Extras } from './components/ChatBar';
+import { CommandBar } from './components/CommandBar';
 import { Connections } from './components/Connections';
 import { Dock, useActivity, useBrowser, type DockTab } from './components/Live';
 import { ONBOARDED_KEY, Onboarding, wasOnboarded } from './components/Onboarding';
@@ -332,6 +333,7 @@ function Workspace() {
     {!ring && <ApprovalTray waiting={waiting} hide={inline} onChange={update} />}
     {!ring && <TaurusWindows {...windows} liveOnly hide={center && 'win' in center ? center.win : undefined} />}
     {!ring && <Swarm />}
+    {!ring && <CommandBar onAsk={q => void ask(q)} />}
     {ring && <RingScreen ring={ring} onDone={clear} waiting={waiting} onUpdate={update} />}
     {!ring && showVoice && <VoiceStrip voice={voice.view} />}
   </>;

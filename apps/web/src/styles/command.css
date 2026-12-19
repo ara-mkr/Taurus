@@ -1,0 +1,138 @@
+/* The command bar (Cmd+K / Ctrl+K), components/CommandBar.tsx. One field, quiet group names, one chosen row in baby
+   blue. The panel is pinned at a fixed distance from the top: the field never moves while results change, and the list
+   grows downward and scrolls. It fades in over 70 ms while a small drop settles in 110 ms, so it reads as there at once;
+   nothing moves under Reduce Motion. The
+   selectors start at dialog.command so they win over the v2 field styles that load after this file. */
+dialog.command {
+  --command-top: clamp(16px, 13vh, 132px);
+  --command-pick: color-mix(in srgb, var(--taurus-blue, #ADD8F5) 30%, var(--surface));
+  --command-press: color-mix(in srgb, var(--taurus-blue, #ADD8F5) 48%, var(--surface));
+  position: fixed;
+  inset: var(--command-top) 0 auto;
+  width: min(640px, calc(100vw - 24px));
+  max-width: none;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 26px;
+  corner-shape: squircle;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgb(0 0 0 / .06), 0 24px 64px rgb(0 0 0 / .2);
+  font: 15px/1.4 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+dialog.command[open] {
+  display: flex;
+  flex-direction: column;
+  transform-origin: 50% 0;
+  animation: command-fade 70ms ease-out, command-drop 110ms cubic-bezier(.2, .8, .2, 1);
+}
+/* A plain tint, no blur: the page behind stays as it was. */
+dialog.command::backdrop { background: rgb(8 9 8 / .42); animation: command-fade 110ms ease-out; }
+:root[data-theme="light"] dialog.command::backdrop { background: rgb(28 30 26 / .2); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) dialog.command::backdrop { background: rgb(28 30 26 / .2); } }
+@keyframes command-drop { from { transform: translateY(-6px) scale(.985); } }
+@keyframes command-fade { from { opacity: 0; } }
+
+dialog.command .command-field { flex: none; display: flex; align-items: center; padding: 0 20px; border-bottom: 1px solid var(--rule); }
+dialog.command .command-input {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 400 18px/1.3 var(--font);
+  letter-spacing: -.005em;
+  outline: none;
+  text-overflow: ellipsis;
+}
+/* The field always has the keys; the chosen row below is where focus shows. */
+dialog.command .command-input:focus-visible { outline: none; border: 0; }
+dialog.command .command-input::placeholder { color: var(--ink-2); opacity: 1; }
+
+dialog.command .command-list {
+  flex: 0 1 auto;
+  max-height: min(420px, calc(100dvh - var(--command-top) - 60px - 44px - 24px));
+  padding: 6px 8px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+dialog.command .command-group + .command-group { margin-top: 4px; }
+dialog.command .command-group-label {
+  padding: 10px 12px 4px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.3;
+}
+dialog.command .command-option {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+dialog.command .command-option[aria-selected="true"] { background: var(--command-pick); }
+dialog.command .command-option:active { background: var(--command-press); }
+dialog.command .command-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog.command .command-ask { color: var(--ink-2); }
+dialog.command .command-option[aria-selected="true"] .command-ask { color: inherit; }
+dialog.command .command-hint {
+  flex: 0 1 auto;
+  max-width: 46%;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+dialog.command .command-option[aria-selected="true"] .command-hint { color: color-mix(in srgb, var(--ink) 80%, var(--command-pick)); }
+
+dialog.command .command-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 18px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+dialog.command .command-foot kbd { margin-right: 4px; color: var(--ink); font: 550 13px/1 var(--font); }
+dialog.command .command-foot kbd + kbd { margin-left: -1px; }
+
+/* On a phone: full width inside small margins, taller rows for a thumb, and no key hints. */
+@media (max-width: 700px) {
+  dialog.command {
+    --command-top: max(10px, env(safe-area-inset-top));
+    width: calc(100vw - 20px);
+    border-radius: 22px;
+  }
+  dialog.command .command-field { padding: 0 16px; }
+  dialog.command .command-input { height: 56px; font-size: 17px; }
+  dialog.command .command-list { max-height: min(62dvh, calc(100dvh - var(--command-top) - 56px - 20px)); padding-inline: 6px; }
+  dialog.command .command-option { min-height: 44px; }
+  dialog.command .command-foot { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.command[open], dialog.command::backdrop { animation: none; }
+}
+@media (forced-colors: active) {
+  dialog.command .command-option[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
