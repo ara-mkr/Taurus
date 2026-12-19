@@ -1,0 +1,106 @@
+# Taurus for iPhone. Generate the Xcode project with `xcodegen generate` in this folder (the generated
+# Taurus.xcodeproj is committed too, so Xcode alone is enough). See README.md.
+name: Taurus
+options:
+  bundleIdPrefix: com.akhil
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    # Your Apple ID's team (Xcode → Settings → Accounts). Empty is fine for the Simulator.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TAURUS_BUNDLE_ID: com.akhil.taurus
+
+targets:
+  Taurus:
+    type: application
+    platform: iOS
+    sources:
+      - path: Taurus
+      - path: Shared
+    info:
+      path: Taurus/Info.plist
+      properties:
+        CFBundleDisplayName: Taurus
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        # Background App Refresh checks for rings and approvals (Services/Alerts.swift).
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
+        # Plain http and the Mac's own certificate on your Wi-Fi only. ATS doesn't apply to IP addresses; this covers
+        # <name>.local. No exception for any internet host.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: Taurus talks to Taurus on your Mac over your Wi-Fi.
+        NSCameraUsageDescription: Take a photo to ask Taurus about, or scan the pairing code on your Mac.
+        NSMicrophoneUsageDescription: Hold to talk to Taurus. Your voice is turned into words on this iPhone.
+        NSSpeechRecognitionUsageDescription: Hold to talk turns what you say into words on this iPhone, then sends the words to Taurus on your Mac.
+        NSHealthShareUsageDescription: Taurus shows your heart rate, HRV, sleep, steps, energy and workouts. It only reads, and the numbers stay on this iPhone unless you ask Taurus about them.
+    entitlements:
+      path: Taurus/Taurus.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.developer.usernotifications.time-sensitive: true
+        com.apple.developer.family-controls: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(TAURUS_BUNDLE_ID)
+        PRODUCT_NAME: Taurus
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_PREVIEWS: YES
+        # SCREEN_TIME turns on Apple's Screen Time report inside the Health tab. It needs the Family Controls
+        # entitlement on a real iPhone (README.md). Remove it here, and the extension below, if signing refuses it.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) SCREEN_TIME
+    dependencies:
+      - target: TaurusScreenTime
+        embed: true
+      - sdk: HealthKit.framework
+      - sdk: FamilyControls.framework
+      - sdk: DeviceActivity.framework
+      - sdk: CallKit.framework
+      - sdk: Speech.framework
+
+  TaurusScreenTime:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ScreenTimeReport
+      - path: Shared
+    info:
+      path: ScreenTimeReport/Info.plist
+      properties:
+        CFBundleDisplayName: Taurus Screen Time
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivityui.report-extension
+    entitlements:
+      path: ScreenTimeReport/TaurusScreenTime.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(TAURUS_BUNDLE_ID).screentime
+        PRODUCT_NAME: TaurusScreenTime
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - sdk: DeviceActivity.framework
+      - sdk: FamilyControls.framework
