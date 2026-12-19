@@ -1,5 +1,6 @@
 /* UI V2 (always on: App.tsx sets html[data-ui="v2"]). Three layers, loaded in this order after deck.css (main.tsx):
-   foundation.css (tokens, type, controls, rail, top bar, chat bar), home.css (the Deck), pages.css (every other page). */
+   foundation.css (tokens, type, controls, rail, top bar, chat bar), home.css (the Deck), pages.css (Bots, Brain, Legal and the rest), settings.css (Settings). */
 @import './foundation.css';
 @import './home.css';
 @import './pages.css';
+@import './settings.css';

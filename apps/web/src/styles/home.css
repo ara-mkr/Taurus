@@ -11,9 +11,6 @@
 :root[data-ui="v2"] .deck-count { color: var(--ink-2); opacity: 1; font-size: 13px; }
 :root[data-ui="v2"] .deck-top { padding-inline: 0; }
 :root[data-ui="v2"] .deck-date { border: 0; background: transparent; color: var(--ink-2); }
-:root[data-ui="v2"] .deck-theme { gap: 4px; padding: 3px; border: 0; border-radius: 100px; background: var(--wash); }
-:root[data-ui="v2"] .deck-theme button { min-height: 34px; border: 1px solid var(--v2-outline); border-radius: 100px; color: var(--ink-2); }
-:root[data-ui="v2"] .deck-theme button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: none; }
 
 :root[data-ui="v2"] .deck-hero { gap: 18px; }
 :root[data-ui="v2"] .deck-logo {

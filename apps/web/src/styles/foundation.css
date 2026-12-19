@@ -197,6 +197,11 @@
   box-shadow: none;
 }
 
+/* Segmented controls (Home's Light and Dark). */
+:root[data-ui="v2"] .deck-theme { gap: 4px; padding: 3px; border: 0; border-radius: 100px; background: var(--wash); }
+:root[data-ui="v2"] .deck-theme button { min-height: 34px; border: 1px solid var(--v2-outline); border-radius: 100px; color: var(--ink-2); }
+:root[data-ui="v2"] .deck-theme button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: none; }
+
 :root[data-ui="v2"] :is(.profile-menu, .chat-panel, .voice-strip, .attach-menu) {
   border-color: var(--rule);
   border-radius: 20px;
