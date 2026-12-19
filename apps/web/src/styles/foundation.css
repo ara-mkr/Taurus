@@ -1,0 +1,273 @@
+/* UI V2 foundation (split out of interface.css, December 18, 2026): tokens, controls, the rail, surfaces, menus and
+   the chat bar. Loaded first of the three V2 layers; home.css and pages.css come after it. */
+/* The switch is shared by both interfaces. Each preview uses its own surface and corner style. */
+.ui-version-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ui-version-choice {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.ui-version-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ui-version-choice:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ui-version-choice:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+.ui-version-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 0 3px 3px; }
+.ui-version-label strong { font-size: 16px; }
+.ui-version-label > span { color: var(--ink-2); font-size: 13px; }
+.ui-version-preview {
+  display: grid;
+  grid-template-columns: 25% 1fr;
+  grid-template-rows: 1fr 24%;
+  gap: 13%;
+  height: clamp(44px, 8vw, 88px);
+  padding: 12px;
+  border-radius: 12px;
+  background: #e6e5df;
+}
+.ui-version-preview > span { border-radius: 8px; background: #fffdfa; }
+.ui-version-preview > :first-child { grid-row: span 2; background: #d0cdc7; }
+.ui-version-preview[data-preview="v1"] { background: #d7e9f5; }
+.ui-version-preview[data-preview="v1"] > span { border-radius: 0; border: 1px solid #354457; box-shadow: 2px 2px #354457; }
+.ui-version-preview[data-preview="v1"] > :first-child { background: #354457; }
+
+/* UI V2 uses opaque warm neutrals with the existing palette available for control accents. */
+:root[data-ui="v2"]:not([data-look="old"]),
+:root[data-ui="v2"][data-palette]:not([data-look="old"]) {
+  --v2-paper-light: #f5f4f0;
+  --v2-paper-dark: #191a19;
+  --v2-panel-light: #fffefa;
+  --v2-panel-dark: #242623;
+  --v2-subtle-light: #ebeae4;
+  --v2-subtle-dark: #30332e;
+  --v2-ink-light: #252822;
+  --v2-ink-dark: #f1f0e9;
+  --v2-muted-light: #62655c;
+  --v2-muted-dark: #adafa5;
+  --v2-rule-light: #dedfd6;
+  --v2-rule-dark: #3a3d36;
+  --v2-radius: 32px;
+  --signal: light-dark(#865453, #d7a6a2);
+  --v2-outline: light-dark(#b9bbb0, #52564c);
+  --composer-clearance: max(76px, calc(var(--composer-height, 64px) + 12px));
+  --bg: light-dark(var(--v2-paper-light), var(--v2-paper-dark));
+  --surface: light-dark(var(--v2-panel-light), var(--v2-panel-dark));
+  --ink: light-dark(var(--v2-ink-light), var(--v2-ink-dark));
+  --ink-2: light-dark(var(--v2-muted-light), var(--v2-muted-dark));
+  --rule: light-dark(var(--v2-rule-light), var(--v2-rule-dark));
+  --rule-strong: var(--ink-2);
+  --wash: light-dark(var(--v2-subtle-light), var(--v2-subtle-dark));
+  --glass: var(--surface);
+  --glass-strong: var(--surface);
+  --glass-border: var(--rule);
+  --glass-edge: transparent;
+  --glass-shine: transparent;
+  --shadow: 0 2px 4px #12160e08, 0 10px 28px #12160e0c;
+  --rail: var(--bg);
+  --rail-2: var(--wash);
+  --on-rail: var(--ink);
+  --on-rail-2: var(--ink-2);
+  --bar: var(--surface);
+  --on-bar: var(--ink);
+  --orb-rgb: var(--v2-orb-rgb, 37, 40, 34);
+  --orb-glow: 0;
+  --orb-blend: source-over;
+  --deck-right: clamp(278px, 25vw, 350px);
+  --deck-gap: clamp(12px, 1.4vw, 20px);
+}
+:root[data-ui="v2"] { --taurus-blue: #ADD8F5; --on-taurus-blue: #16354A; }
+:root[data-ui="v2"]:not([data-palette]) { --accent: var(--taurus-blue); --on-accent: var(--on-taurus-blue); --spark: var(--ink-2); }
+:root[data-ui="v2"][data-theme="dark"] { --v2-orb-rgb: 241, 240, 233; }
+@media (prefers-color-scheme: dark) {
+  :root[data-ui="v2"]:not([data-theme="light"]) { --v2-orb-rgb: 241, 240, 233; }
+}
+:root[data-ui="v2"] :where(button:not(.deck-logo, .taurus-button, .bot-box, .profile-button), .button, a.text-button, .event-link) {
+  border: 1px solid var(--v2-outline);
+  border-radius: 14px;
+  corner-shape: squircle;
+}
+:root[data-ui="v2"] :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), textarea, select) {
+  border-color: var(--rule);
+  border-radius: 14px;
+  corner-shape: squircle;
+}
+:root[data-ui="v2"] :where(input, textarea, select):focus-visible {
+  border-color: var(--ink-2);
+  outline: 2px solid var(--ink-2);
+  outline-offset: 2px;
+}
+:root[data-ui="v2"] :is(.skip-link, .ring-primary, .ring-secondary, .copy, .setup-signin) { border-radius: 14px; }
+:root[data-ui="v2"] :where(.text-button, .event-link) {
+  min-height: 32px;
+  padding: 5px 10px;
+  background: var(--surface);
+  font-weight: 550;
+  text-decoration: none;
+}
+:root[data-ui="v2"] .profile-button .avatar { background: var(--wash); box-shadow: none; }
+:root[data-ui="v2"] .event-link { display: inline-flex; align-items: center; white-space: nowrap; }
+:root[data-ui="v2"] :is(.rail-panel, .topbar)::before { display: none; }
+:root[data-ui="v2"] .rail-panel { border-right: 1px solid var(--rule); }
+:root[data-ui="v2"] .rail-list { gap: 5px; }
+:root[data-ui="v2"] :is(.rail-list a, .rail-list button, .rail-expand) {
+  min-height: 44px;
+  gap: 10px;
+  border: 0;
+  border-radius: 15px;
+  corner-shape: squircle;
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-ui="v2"] .rail-expand {
+  justify-content: flex-start;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+:root[data-ui="v2"] .rail-list :is([aria-current="page"], [aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--taurus-blue) 18%, transparent);
+  color: var(--ink);
+}
+:root[data-ui="v2"] :is(.rail-list a, .rail-list button, .rail-expand):hover:not(:disabled) {
+  background: var(--surface);
+  box-shadow: 0 2px 8px light-dark(#25282214, #0004);
+}
+:root[data-ui="v2"] .rail .soft-icon { width: 24px; height: 24px; }
+:root[data-ui="v2"] .rail-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-tooltip { display: none; }
+@media (min-width: 701px) {
+  :root[data-ui="v2"][data-rail="compact"] .rail-tooltip {
+    display: block;
+    position: absolute;
+    inset-inline-start: calc(100% + 7px);
+    transform: translateY(-50%);
+    width: max-content;
+    max-width: 240px;
+    padding: 6px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 4px 14px light-dark(#2528221F, #0005);
+    font-size: 13px;
+    line-height: 1.35;
+    pointer-events: none;
+  }
+  :root[data-ui="v2"][data-rail="compact"] { --rail-w: 82px; }
+  :root[data-ui="v2"][data-rail="compact"] .rail :is(.rail-list a, .rail-list button, .rail-expand) {
+    justify-content: center;
+    min-height: 52px;
+    padding-inline: 0;
+  }
+  :root[data-ui="v2"][data-rail="compact"] .rail .soft-icon { width: 28px; height: 28px; }
+  :root[data-ui="v2"][data-rail="compact"] .rail-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip: rect(0, 0, 0, 0);
+  }
+  :root[data-ui="v2"][data-rail="compact"] .rail-doing { display: grid; gap: 4px; }
+  :root[data-ui="v2"][data-rail="compact"] .rail-list .rail-doing-extra { min-height: 34px; }
+}
+:root[data-ui="v2"] .rail-list [aria-current="page"]::after { content: none; }
+:root[data-ui="v2"] :is(.rail-taurus, .rail-now) { border-top-color: var(--rule); }
+.soft-icon { display: block; flex: none; }
+
+:root[data-ui="v2"] :is(.deck-win, .card, .glass, .dock, .sheet, .builder, .approval-tray, main.ask, main.connections, main.phone, main.settings-page) {
+  border: 1px solid var(--rule);
+  border-radius: var(--v2-radius);
+  corner-shape: squircle;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+:root[data-ui="v2"] :is(.profile-menu, .chat-panel, .voice-strip, .attach-menu) {
+  border-color: var(--rule);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+:root[data-ui="v2"] :is(.approval-tray, .voice-strip) { bottom: calc(var(--bar-bottom) + var(--composer-clearance)); }
+:root[data-ui="v2"] .chatbar-inner { width: min(680px, 100%); }
+:root[data-ui="v2"] .composer-bar {
+  align-items: flex-end;
+  min-height: 64px;
+  padding: 8px;
+  gap: 6px;
+  border-color: var(--rule);
+  border-radius: 32px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+:root[data-ui="v2"] .composer-bar:focus-within { border-color: var(--ink-2); box-shadow: var(--shadow); }
+:root[data-ui="v2"] .composer-bar.drop-over { outline: 2px dashed var(--ink); outline-offset: 3px; }
+:root[data-ui="v2"] .composer-bar textarea { min-height: 46px; padding: 12px 4px; }
+:root[data-ui="v2"] .composer-bar textarea:focus-visible { outline-offset: -2px; border-radius: 10px; }
+:root[data-ui="v2"] .composer-bar :is(.fn-talk, .send, .attach-button) {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  border: 1px solid var(--v2-outline);
+  border-radius: 50%;
+  corner-shape: round;
+}
+:root[data-ui="v2"] .composer-bar :is(.attach-button, .send) { background: var(--wash); color: var(--ink); }
+:root[data-ui="v2"] .composer-bar .send:disabled { opacity: .6; }
+:root[data-ui="v2"] .composer-bar .fn-talk { border-color: transparent; background: var(--taurus-blue); color: var(--on-taurus-blue); }
+:root[data-ui="v2"] .composer-bar .fn-talk:not(:disabled):hover { background: color-mix(in srgb, var(--taurus-blue) 87%, var(--on-taurus-blue)); }
+:root[data-ui="v2"] .composer-bar .fn-talk.on { box-shadow: inset 0 0 0 2px var(--on-taurus-blue); }
+:root[data-ui="v2"][data-insecure] .composer-bar .fn-talk { display: none; }
+:root[data-ui="v2"] .attach-plus { position: relative; inset: auto; transform: none; }
+:root[data-ui="v2"] .attach-menu { left: 0; right: auto; bottom: calc(100% + 12px); min-width: 248px; padding: 6px; gap: 2px; border: 1px solid var(--rule); }
+/* Menu rows, not boxed buttons (December 5, 2026): the square-edge and v2 button outlines meant for the bar's round
+   buttons were boxing each row and drawing a heavy black focus square. Rows follow the card's curve (20 - 6 = 14 px). */
+:root[data-ui="v2"] .composer-bar .attach-menu button {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  corner-shape: round;
+  background: none;
+  color: var(--ink);
+  font-weight: 500;
+}
+:root[data-ui="v2"] .composer-bar .attach-menu button:hover:not(:disabled) { background: var(--wash); }
+:root[data-ui="v2"] .composer-bar .attach-menu button:focus-visible { outline: none; background: var(--wash); box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+:root[data-ui="v2"] .composer-bar .chat-show { font-size: 13px; }
+.send-progress { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: send-turn .8s linear infinite; }
+@keyframes send-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .send-progress { animation: none; } }
+
+@media (max-width: 700px) {
+  :root[data-ui="v2"] .rail-expand { display: none; }
+  :root[data-ui="v2"] .dock { border-radius: 0; padding-bottom: calc(var(--bar-bottom) + var(--composer-clearance)); }
+  :root[data-ui="v2"] .approval-tray { max-height: calc(100dvh - var(--bar-bottom) - var(--composer-clearance) - max(84px, env(safe-area-inset-top) + 72px)); }
+  :root[data-ui="v2"] .topbar { background: var(--bg); }
+  :root[data-ui="v2"] .composer-bar { gap: 4px; padding: 7px; }
+  :root[data-ui="v2"] .composer-bar textarea { font-size: 16px; }
+}
+@media (min-width: 701px) and (max-width: 1180px) {
+  :root[data-ui="v2"] .shell.with-dock .dock { padding-bottom: var(--composer-clearance); }
+  :root[data-ui="v2"] .shell.with-dock + .chatbar { z-index: 46; }
+}
+@media (max-width: 360px) {
+  :root[data-ui="v2"] .composer-bar textarea::placeholder { white-space: nowrap; text-overflow: ellipsis; }
+}

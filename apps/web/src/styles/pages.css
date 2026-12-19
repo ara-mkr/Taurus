@@ -1,0 +1,116 @@
+/* UI V2, the other pages: Legal, Bots, Settings. Loaded after home.css. */
+:root[data-ui="v2"] .legal-head { border-bottom-color: var(--rule); }
+:root[data-ui="v2"] :is(.legal-ext, .legal-hint) { font-family: var(--font); }
+:root[data-ui="v2"] .legal-ext {
+  border: 0;
+  border-radius: 7px;
+  background: var(--wash);
+  color: var(--ink-2);
+}
+
+/* Bot conversations use the same surfaces and accent as the main composer. */
+:root[data-ui="v2"] .bots-list ul { padding: 8px; }
+:root[data-ui="v2"] .bots-item {
+  margin-bottom: 4px;
+  border: 0;
+  border-radius: 16px;
+  corner-shape: squircle;
+}
+:root[data-ui="v2"] .bots-item[aria-current="page"] {
+  background: color-mix(in srgb, var(--taurus-blue) 22%, var(--wash));
+  color: var(--ink);
+}
+:root[data-ui="v2"] .bots-item-text span { opacity: 1; color: var(--ink-2); }
+:root[data-ui="v2"] :is(.bots-item-meta, .bots-say time, .bots-screen figcaption, .bots-steps) { font-family: var(--font); }
+:root[data-ui="v2"] .bots-head { flex-wrap: wrap; padding: 16px 20px; }
+:root[data-ui="v2"] .bots-head > div { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+:root[data-ui="v2"] .bots-role { margin-right: 4px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; }
+:root[data-ui="v2"] .bots-chat { min-width: 0; }
+:root[data-ui="v2"] .bots-timeline { gap: 16px; padding: 18px clamp(14px, 3vw, 26px); }
+:root[data-ui="v2"] .bots-timeline:focus-visible { outline-offset: -3px; border-radius: 18px; }
+:root[data-ui="v2"] .bots-worked summary {
+  padding: 5px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--wash);
+  color: var(--ink-2);
+  font-family: var(--font);
+}
+:root[data-ui="v2"] .bots-say {
+  justify-self: start;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 20px;
+  corner-shape: squircle;
+  background: var(--wash);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+:root[data-ui="v2"] .bots-say.is-you { justify-self: end; background: var(--accent); color: var(--on-accent); }
+:root[data-ui="v2"] .bots-step-text { overflow-wrap: anywhere; }
+:root[data-ui="v2"] .bots-screen img { border-color: var(--rule); border-radius: 18px; }
+:root[data-ui="v2"] .bots-composer {
+  width: min(680px, calc(100% - 24px));
+  align-self: center;
+  margin: 8px 0 16px;
+  padding: 7px;
+  border: 1px solid var(--rule);
+  border-radius: 27px;
+  corner-shape: squircle;
+  background: var(--wash);
+}
+:root[data-ui="v2"] .bots-composer:focus-within { border-color: var(--v2-outline); }
+:root[data-ui="v2"] .bots-composer textarea {
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 11px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  font-size: 16px;
+}
+:root[data-ui="v2"] .bots-composer button.primary {
+  min-height: 44px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--taurus-blue);
+  color: var(--on-taurus-blue);
+}
+:root[data-ui="v2"] .bots-composer button.primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--taurus-blue) 87%, var(--on-taurus-blue));
+}
+:root[data-ui="v2"] :is(.bots-new-form input:not([type="color"]), .bots-new-form textarea, .bot-profile select) {
+  border-color: var(--rule);
+  border-radius: 14px;
+}
+:root[data-ui="v2"] .bot-face-pick { border-radius: 10px; }
+:root[data-ui="v2"] .bot-swatch { border-radius: 50%; overflow: hidden; }
+.bots-chat .bots-back { display: none; }
+@media (max-width: 700px) {
+  :root[data-ui="v2"] .stage:has(> .bots) { padding-bottom: 0; }
+  :root[data-ui="v2"] .bots { padding-bottom: 12px; }
+  :root[data-ui="v2"] .bots[data-thread] > .bots-list,
+  :root[data-ui="v2"] .bots:not([data-thread]) > .bots-chat { display: none; }
+  :root[data-ui="v2"] .bots .bots-list ul { max-height: none; }
+  :root[data-ui="v2"] .bots-chat { height: max(420px, calc(100dvh - 82px)); min-height: 0; }
+  :root[data-ui="v2"] .bots-chat .bots-back {
+    display: inline-flex;
+    align-self: flex-start;
+    min-height: 36px;
+    margin: 10px 14px 0;
+    padding-inline: 12px;
+  }
+  :root[data-ui="v2"] .bots-head { padding: 12px 14px; }
+  :root[data-ui="v2"] .bots-head .bots-edit { margin-left: 0; }
+}
+
+:root[data-ui="v2"] .settings-nav :is(a, .deck-bar) { border-radius: 12px; }
+:root[data-ui="v2"] .settings-nav { padding: 6px; }
+:root[data-ui="v2"] .settings-nav a { min-height: 38px; padding: 9px 10px; border: 1px solid var(--rule); }
+:root[data-ui="v2"] .settings-nav ul { gap: 4px; }
+:root[data-ui="v2"] .settings-page .choice { min-inline-size: 0; }
+:root[data-ui="v2"] .palette { border-radius: 14px; border-color: var(--rule); }
+
+@media (max-width: 700px) {
+  :root[data-ui="v2"] .settings-layout { gap: 12px; }
+}

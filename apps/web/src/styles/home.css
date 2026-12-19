@@ -1,0 +1,121 @@
+/* UI V2, Home: the Deck, Taurus's window, the agents and the right-hand widgets. Loaded after foundation.css. */
+:root[data-ui="v2"] :is(.deck-bar, .deck-date, .deck-theme button, .deck-log, .deck-pick-button, .deck-pick-list li, .deck-where, .deck-chip, .settings-nav h3) { font-family: var(--font); }
+:root[data-ui="v2"] .deck-bar {
+  min-height: 46px;
+  padding: 9px 16px;
+  border-radius: var(--v2-radius) var(--v2-radius) 0 0;
+  corner-shape: squircle;
+  background: transparent;
+  font-size: 15px;
+}
+:root[data-ui="v2"] .deck-count { color: var(--ink-2); opacity: 1; font-size: 13px; }
+:root[data-ui="v2"] .deck-top { padding-inline: 0; }
+:root[data-ui="v2"] .deck-date { border: 0; background: transparent; color: var(--ink-2); }
+:root[data-ui="v2"] .deck-theme { gap: 4px; padding: 3px; border: 0; border-radius: 100px; background: var(--wash); }
+:root[data-ui="v2"] .deck-theme button { min-height: 34px; border: 1px solid var(--v2-outline); border-radius: 100px; color: var(--ink-2); }
+:root[data-ui="v2"] .deck-theme button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: none; }
+
+:root[data-ui="v2"] .deck-hero { gap: 18px; }
+:root[data-ui="v2"] .deck-logo {
+  border-radius: 0 0 var(--v2-radius) var(--v2-radius);
+  corner-shape: squircle;
+}
+:root[data-ui="v2"] .deck-logo-win { width: clamp(184px, 23vh, 220px);
+  --deck-identity-bottom: 50px; }
+:root[data-ui="v2"] .deck-logo-win .deck-identity {
+  min-height: 40px;
+  height: 40px;
+  margin: 10px 10px 0;
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 15px;
+  background: var(--wash);
+}
+:root[data-ui="v2"] .deck-identity h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-ui="v2"] .deck-identity .deck-count { flex: none; }
+:root[data-ui="v2"] .deck-logo-win[data-called] { border-color: var(--call); }
+:root[data-ui="v2"] .deck-logo-win[data-called] .deck-identity { background: var(--call); color: var(--call-ink); }
+:root[data-ui="v2"] .deck-logo-win[data-called] .deck-count { color: inherit; }
+:root[data-ui="v2"] .deck-cw { top: calc(var(--deck-identity-bottom) + (100% - var(--deck-identity-bottom)) * .12); }
+:root[data-ui="v2"] .deck-headline { font-size: clamp(32px, 3.6vw, 50px); }
+:root[data-ui="v2"] .deck-headline[data-kind="doing"],
+:root[data-ui="v2"] .deck:is([data-phase="answer"], [data-phase="error"]) .deck-headline { font-size: clamp(20px, 2.6vw, 31px); }
+:root[data-ui="v2"] .deck-log { padding: 0 0 12px; }
+:root[data-ui="v2"] .deck-log li { padding: 6px 16px; grid-template-columns: auto 54px minmax(0, 1fr); }
+:root[data-ui="v2"] .deck-log li + li { border-top-style: solid; }
+:root[data-ui="v2"] .deck-agent-row { padding: 0 12px 14px; }
+:root[data-ui="v2"] .deck-screen { border: 0; border-radius: 16px; background: var(--wash); }
+:root[data-ui="v2"] :is(.deck-screen-empty, .deck-state) { border: 0; border-radius: 9px; font-family: var(--font); }
+:root[data-ui="v2"] .deck-screen[data-empty] { aspect-ratio: auto; justify-items: start; background: transparent; }
+:root[data-ui="v2"] .deck-screen-empty { padding: 0; background: transparent; color: var(--ink-2); }
+:root[data-ui="v2"] :is(.deck-arrow, .deck-chip, .deck-pick-list, .bot-box, .bots-avatar, .legal-add input) {
+  border-color: var(--v2-outline);
+  border-radius: 14px;
+  box-shadow: none;
+}
+:root[data-ui="v2"] .deck-arrow { background: var(--wash); }
+:root[data-ui="v2"] .deck-side-body > .card-body { padding-inline: 16px; }
+:root[data-ui="v2"] .deck-side .deck-pick-button { min-height: 36px; padding: 4px 12px; border: 1px solid var(--v2-outline); background: var(--wash); }
+/* Match the widget's list rows and summaries to the rounded surfaces in the right column. */
+:root[data-ui="v2"] .deck-right {
+  --widget-card: light-dark(#efeee9, #2e302c);
+}
+:root[data-ui="v2"] .deck-side-body :is(.events, .needs, .todos, .rows, .bars, .news, .quotes, .stats, .focus-rows, .zones) {
+  display: grid;
+  gap: 8px;
+}
+:root[data-ui="v2"] .deck-right :is(
+  .deck-agent, .deck-thoughts > li,
+  .events > li, .needs > li, .todos > li, .rows > li, .bars > li, .news > li, .quotes > li,
+  .stats > div, .focus-rows > div, .zones > div,
+  .daystrip, .focus-next, .widget-connect, .card-body > .empty, .card-body > .problem,
+  .health-spark, .workout, .clock-card, .card-body.trend, .card-body.note
+) {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 18px;
+  corner-shape: squircle;
+  background: var(--widget-card);
+}
+:root[data-ui="v2"] .deck-side-body { overflow-wrap: anywhere; }
+:root[data-ui="v2"] .deck-side-body .subhead { border-bottom: 0; }
+:root[data-ui="v2"] .deck-side-body .stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); }
+:root[data-ui="v2"] .deck-side-body .rows > li { flex-wrap: wrap; }
+:root[data-ui="v2"] .deck-side-body .card-body:is(.trend, .note) { margin-inline: 16px; padding: 10px 12px; }
+:root[data-ui="v2"] .deck-side-body .clock-card { height: auto; margin: 0 16px 14px; }
+:root[data-ui="v2"] .deck-side-body .clock-card .zones > div { background: var(--surface); }
+:root[data-ui="v2"] .deck-side-body .quotes > li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+}
+:root[data-ui="v2"] .deck-side-body .q-name { grid-column: 1; grid-row: 1; }
+:root[data-ui="v2"] .deck-side-body .q-price { grid-column: 2; grid-row: 1; }
+:root[data-ui="v2"] .deck-side-body .q-spark { grid-column: 1; grid-row: 2; }
+:root[data-ui="v2"] .deck-side-body .q-change { grid-column: 2; grid-row: 2; }
+:root[data-ui="v2"] .deck-side-body .q-error { grid-column: 1 / -1; text-align: left; }
+:root[data-ui="v2"] .deck-side .events > li {
+  grid-template-columns: minmax(66px, auto) minmax(0, 1fr);
+  gap: 4px 10px;
+}
+:root[data-ui="v2"] .deck-side .events time { white-space: nowrap; }
+:root[data-ui="v2"] .deck-side .event-link { grid-column: 2; justify-self: start; }
+:root[data-ui="v2"] .deck-side .now-line span { height: auto; background: none; color: var(--ink-2); font-size: 13px; }
+:root[data-ui="v2"] .deck-side .now-line span::after { content: "Now"; }
+:root[data-ui="v2"] .deck-agents .deck-thoughts { gap: 8px; border-top: 0; }
+:root[data-ui="v2"] .deck-pick-list li[aria-selected="true"]::before { content: none; }
+
+:root[data-ui="v2"] .deck-pick-list li { border-radius: 9px; }
+:root[data-ui="v2"] :is(.deck-swatch, .bot-pool-bar) { border-radius: 999px; }
+:root[data-ui="v2"] .bot-pool-bar { border-color: var(--rule); }
+
+.widget-connect { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; color: var(--ink-2); }
+.widget-connect .button { min-height: 34px; padding-inline: 12px; color: var(--ink); }
+:root[data-ui="v2"] .deck-side:has(.widget-connect) { flex: none; min-height: 0; }
+
+@media (max-width: 700px) {
+  :root[data-ui="v2"] .deck-top { padding-top: 4px; }
+  :root[data-ui="v2"] .stage:has(> .deck) { padding-bottom: 0; }
+  :root[data-ui="v2"] .deck-hero { margin-top: 16px; }
+  :root[data-ui="v2"] .deck-status { width: 100%; }
+  :root[data-ui="v2"] .stage:has(> .deck) .hello-line { display: none; }
+}
