@@ -90,7 +90,13 @@ enum PairingStore {
 
 // Trusts the paired Mac's own certificate authority for the paired address and nothing else. Every other host gets
 // the system's normal checks.
-final class PinnedTrust: NSObject, URLSessionDelegate {
+final class PinnedTrust: NSObject, URLSessionTaskDelegate {
+    // Streaming tasks (bytes(for:)) get the trust challenge at task level; answer it the same way.
+    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        urlSession(session, didReceive: challenge, completionHandler: completionHandler)
+    }
+
     private let host: String
     private let anchor: SecCertificate?
 

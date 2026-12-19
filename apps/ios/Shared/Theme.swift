@@ -26,7 +26,7 @@ struct Palette: Equatable {
     var signal: Color { Color(hex: 0xFF6A4D) }
 
     // The five palettes from Settings → Personalize → Colours on the Mac, in their dark form.
-    static let slate = Palette(id: "slate", name: "Slate", bg: Color(hex: 0x141A22), surface: Color(hex: 0x1C2430), ink: Color(hex: 0xE8EEF5), ink2: Color(hex: 0xA3AFBF), border: Color(hex: 0x4A576C), accent: Color(hex: 0x7FC1EE), onAccent: Color(hex: 0x0F1C28), spark: Color(hex: 0xFF9A52), shadow: Color(hex: 0x05080C))
+    static let slate = Palette(id: "slate", name: "Slate", bg: Color(hex: 0x0B0D10), surface: Color(hex: 0x16191F), ink: Color(hex: 0xE8EEF5), ink2: Color(hex: 0xA3AFBF), border: Color(hex: 0x4A576C), accent: Color(hex: 0x7FC1EE), onAccent: Color(hex: 0x0F1C28), spark: Color(hex: 0xFF9A52), shadow: Color(hex: 0x05080C))
     static let black = Palette(id: "black", name: "Black", bg: Color(hex: 0x000000), surface: Color(hex: 0x111113), ink: Color(hex: 0xF2F2F3), ink2: Color(hex: 0xA3A3A8), border: Color(hex: 0x4A4A4F), accent: Color(hex: 0x3A3A3F), onAccent: Color(hex: 0xFFFFFF), spark: Color(hex: 0xF2F2F3), shadow: Color(hex: 0x2A2A2E))
     static let white = Palette(id: "white", name: "White", bg: Color(hex: 0x181A1E), surface: Color(hex: 0x202328), ink: Color(hex: 0xF5F7FA), ink2: Color(hex: 0xA9B1BC), border: Color(hex: 0x4A505A), accent: Color(hex: 0x3A404A), onAccent: Color(hex: 0xF5F7FA), spark: Color(hex: 0xA9B1BC), shadow: Color(hex: 0x0C0D10))
     static let pinkBlue = Palette(id: "pinkblue", name: "Pink and blue", bg: Color(hex: 0x141A22), surface: Color(hex: 0x1C2430), ink: Color(hex: 0xE8EEF5), ink2: Color(hex: 0xA3AFBF), border: Color(hex: 0x4A576C), accent: Color(hex: 0xF57EB6), onAccent: Color(hex: 0x1E1420), spark: Color(hex: 0x7FC1EE), shadow: Color(hex: 0x05080C))
@@ -112,9 +112,9 @@ struct Panel: ViewModifier {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(fill ?? p.surface)
-            .overlay(Rectangle().stroke(p.border, lineWidth: 1))
-            .background(Rectangle().fill(p.shadow).offset(x: 3, y: 3))
+            .background(fill ?? p.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(p.ink.opacity(0.08), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
@@ -160,7 +160,7 @@ private struct HardButtonBody: View {
     var body: some View {
         let colours: (fill: Color, text: Color) = {
             switch kind {
-            case .primary: return (p.ink, p.bg)
+            case .primary: return (p.accent, p.onAccent)
             case .secondary: return (p.surface, p.ink)
             case .accent: return (p.accent, p.onAccent)
             case .danger: return (p.signal, Color.black)
@@ -170,14 +170,13 @@ private struct HardButtonBody: View {
         return configuration.label
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(colours.text)
-            .frame(maxWidth: .infinity, minHeight: height)
-            .padding(.horizontal, 12)
-            .background(colours.fill)
-            .overlay(Rectangle().stroke(kind == .secondary ? p.border : colours.fill, lineWidth: 1))
-            .background(Rectangle().fill(p.shadow).offset(x: pressed ? 1 : 3, y: pressed ? 1 : 3))
-            .offset(x: pressed ? 2 : 0, y: pressed ? 2 : 0)
-            .opacity(enabled ? 1 : 0.45)
-            .animation(.easeOut(duration: 0.09), value: pressed)
+            .frame(maxWidth: .infinity, minHeight: max(height, 50))
+            .padding(.horizontal, 14)
+            .background(colours.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(kind == .secondary ? p.ink.opacity(0.1) : .clear, lineWidth: 1))
+            .scaleEffect(pressed ? 0.97 : 1)
+            .opacity(enabled ? (pressed ? 0.85 : 1) : 0.4)
+            .animation(.spring(response: 0.3, dampingFraction: 0.8), value: pressed)
     }
 }
 
@@ -193,10 +192,10 @@ struct HardField: ViewModifier {
             .font(Typeface.lead)
             .foregroundStyle(p.ink)
             .tint(p.accent)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 48)
-            .background(p.bg)
-            .overlay(Rectangle().stroke(p.border, lineWidth: 1))
+            .padding(.horizontal, 16)
+            .frame(minHeight: 50)
+            .background(p.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(p.ink.opacity(0.08), lineWidth: 1))
     }
 }
 
