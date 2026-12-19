@@ -3,210 +3,317 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Taurus</title>
+<title>Taurus, a chief of staff on your Mac</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Taurus runs on your computer, reads your mail, calendar and chat, tells you who needs an answer, handles it once you approve, and rings when something can't wait.">
+<meta name="description" content="Taurus lives on your Mac and reads your mail and calendar. He drafts the replies, and nothing goes out until you say yes.">
+<meta property="og:title" content="Taurus, a chief of staff on your Mac">
+<meta property="og:description" content="He drafts the replies, and nothing goes out until you say yes.">
+<meta property="og:type" content="website">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#191a19">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap">
+<link rel="preload" href="fonts/MonaSansVF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="mascot" viewBox="455 738 1138 857"><g fill="currentColor"><path d="M477 760A547 547 0 0 0 1571 760L1449 760A425 425 0 0 1 599 760Z" stroke="currentColor" stroke-width="24" stroke-linejoin="round"/><path d="M543 1301H647A133 133 0 0 1 780 1434V1525A57 57 0 0 1 683 1563L507 1394A54 54 0 0 1 543 1301Z"/><path d="M1505 1301H1401A133 133 0 0 0 1268 1434V1525A57 57 0 0 0 1365 1563L1541 1394A54 54 0 0 0 1505 1301Z"/></g></symbol>
+</svg>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="bar">
-  <div class="bar-in">
-    <a href="#top" class="wordmark" aria-label="Taurus, back to the top">
-      <svg viewBox="0 0 1006 504" aria-hidden="true"><circle cx="252" cy="252" r="200" fill="none" stroke="currentColor" stroke-width="103"/><path d="M573 61 670 158M957 61 860 158M670 346 573 443M860 346 957 443" stroke="currentColor" stroke-width="97" stroke-linecap="round"/></svg>
+  <div class="bar-in gutter">
+    <a class="brand" href="#top" aria-label="Taurus, back to the top">
+      <svg class="brand-mark" viewBox="0 0 1138 857" aria-hidden="true" focusable="false"><use href="#mascot"/></svg>
+      <span>Taurus</span>
     </a>
-    <nav aria-label="Sections">
-      <a href="#how">How it works</a>
-      <a href="#act">Actions</a>
-      <a href="#apps">Apps</a>
-      <a href="#ringing">Ringing</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#approvals">Approvals</a>
+      <a href="#bots">Bots</a>
+      <a href="#voice">Voice</a>
+      <a href="#brain">Brain</a>
       <a href="#privacy">Privacy</a>
-      <a href="#builds">Builds</a>
     </nav>
+    <a class="btn quiet small" href="#builds">Builds</a>
   </div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
 
-  <!-- Act 1. The board rises out of the headline and settles flat. -->
+  <!-- 1. The name, then the real app rises out from under it and settles flat. -->
   <section class="scene hero" id="top" data-scene="hero" aria-labelledby="hero-title">
     <div class="pin">
       <div class="hero-copy gutter">
-        <h1 id="hero-title">Know what needs&nbsp;you.</h1>
-        <p class="lead">It reads your mail, calendar and chat, tells you who needs an answer, and handles it once you say yes.</p>
-        <div class="actions">
-          <a class="btn" href="#how">See how it works</a>
-          <a class="btn quiet" href="#ringing">See it ring</a>
+        <h1 class="hero-name" id="hero-title"><svg class="hero-mark" viewBox="0 0 1138 857" aria-hidden="true" focusable="false"><use href="#mascot"/></svg><span>Taurus</span></h1>
+        <div class="hero-row">
+          <p class="lead">A chief of staff that lives on your Mac and reads your mail and calendar. He drafts the replies, and nothing goes out until you say&nbsp;yes.</p>
+          <div class="actions">
+            <a class="btn" href="#approvals">See how it works</a>
+            <a class="btn quiet" href="#builds">Builds</a>
+          </div>
         </div>
       </div>
       <figure class="hero-shot">
-        <div class="frame"><picture>
-          <source media="(max-width: 640px)" srcset="shots/phone-board.webp" width="1170" height="2532">
-          <img src="shots/board-dark.webp" srcset="shots/board-dark-1600.webp 1600w, shots/board-dark.webp 2880w" sizes="min(1240px, 92vw)" width="2880" height="2020" alt="The Taurus Home board. A headline reads: Dana needs your call on the board seat before Northgate at 10:00. Recovery 64%. Below it are cards for what needs you, today's meetings, health, numbers and people." fetchpriority="high">
-        </picture></div>
-        <figcaption><span class="on-wide">Taurus on a Mac</span><span class="on-narrow">Taurus on a phone</span>, on a sample Tuesday at 9:48&nbsp;AM.</figcaption>
+        <div class="frame mac only-wide">
+          <picture>
+            <source media="(max-width: 700px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+            <img src="shots/deck-approval.webp" srcset="shots/deck-approval-1600.webp 1600w, shots/deck-approval.webp 2880w" sizes="(max-width: 1350px) 92vw, 1240px" width="2880" height="1800" fetchpriority="high" alt="Taurus’s Home screen on a Mac at 9:48 AM. In Waiting for your OK, a reply to dana@example.com in the same Gmail thread, subject Re: Term sheet redlines, reads: Thursday at 10 works. I’ll bring the revised board-seat language. Under it are Approve and send, Edit and Decline, and the minutes left.">
+          </picture>
+        </div>
+        <div class="frame phone only-narrow">
+          <picture>
+            <source media="(min-width: 701px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+            <img src="shots/phone-approval-800.webp" srcset="shots/phone-approval-800.webp 800w, shots/phone-approval.webp 1170w" sizes="min(330px, 84vw)" width="1170" height="2532" fetchpriority="high" alt="Taurus on a phone, waiting for your OK on lunch: a Harvest Bowl from Larkspur Kitchen, about $18.45, with Approve and Decline.">
+          </picture>
+        </div>
+        <figcaption>
+          <span class="only-wide">Taurus on a Mac, on a sample Tuesday at 9:48&nbsp;AM. You asked for a reply to Dana. It’s drafted and waiting.</span>
+          <span class="only-narrow">Taurus on a phone, on a sample Tuesday at 9:48&nbsp;AM. Lunch is picked and waiting for your&nbsp;OK.</span>
+        </figcaption>
       </figure>
     </div>
   </section>
 
-  <!-- Act 2. The pile, lit word by word. -->
-  <section class="scene pile" id="how" data-scene="words" aria-label="What a morning looks like">
+  <!-- 2. The draft itself, lit word by word, then who it goes to and what happens to it. -->
+  <section class="scene exact" id="approvals" data-scene="words" aria-labelledby="exact-title">
     <div class="pin gutter">
-      <p class="words">23&nbsp;unread emails. 6&nbsp;Slack mentions. 4&nbsp;meetings. 1&nbsp;urgent bug. <em>3&nbsp;need&nbsp;you.</em></p>
+      <h2 class="kicker" id="exact-title">You read the exact words first.</h2>
+      <blockquote class="words" data-from="0.04" data-to="0.56">
+        <p>“Thursday at 10 works. I’ll bring the revised board-seat language.”</p>
+      </blockquote>
+      <div class="exact-notes">
+        <p class="note" data-at="0.6">To dana@example.com, in the same Gmail thread.</p>
+        <p class="note" data-at="0.72">Unanswered, it expires in 15&nbsp;minutes. Approved, it runs once and goes in the log on your&nbsp;Mac.</p>
+      </div>
+      <p class="aside" data-at="0.84">Lunch works the same way. He picks one dish from one place, with the price when he knows&nbsp;it. Approving opens DoorDash, or the app you usually order from, at that place. You tap Place order&nbsp;yourself.</p>
     </div>
   </section>
 
-  <!-- Act 3. One line, and where each part of it came from. -->
-  <section class="scene line" data-scene="line" aria-labelledby="line-title">
-    <div class="pin gutter">
-      <h2 class="sr-only" id="line-title">What Taurus tells you at 9:48</h2>
-      <p class="sentence"><span data-part="1">Dana needs your call on the board seat</span> <span data-part="2">before Northgate at 10:00.</span> <span data-part="3">Recovery 64%.</span></p>
-      <div class="notes">
-        <div class="note" data-part="1"><span class="fill" aria-hidden="true"></span><b>Gmail</b><p>VIP email always stays.</p></div>
-        <div class="note" data-part="2"><span class="fill" aria-hidden="true"></span><b>Google Calendar</b><p>Rings 10 minutes before.</p></div>
-        <div class="note" data-part="3"><span class="fill" aria-hidden="true"></span><b>WHOOP</b><p>Last night’s recovery.</p></div>
-      </div>
-      <p class="coda">Your AI writes the line from these facts. Without one, Taurus writes it by rule.</p>
+  <!-- 3. A calm stop in daylight. -->
+  <section class="day wont" id="wont" aria-labelledby="wont-title">
+    <div class="gutter">
+      <h2 class="display" id="wont-title">What Taurus won’t&nbsp;do.</h2>
+      <ul class="refusals">
+        <li>
+          <p class="r-say">Send, post, call someone or buy anything without your yes.</p>
+          <p class="r-why">Each one waits on a card with the exact words, or the item and the total, and expires if you don’t answer.</p>
+        </li>
+        <li>
+          <p class="r-say">Work in your password manager, Keychain, Terminal, System Settings, or a bank or payment app.</p>
+          <p class="r-why">Helpers skip those apps by name, whatever your allow list says.</p>
+        </li>
+        <li>
+          <p class="r-say">Type a password.</p>
+          <p class="r-why">Password fields are refused, in his own browser and in your apps.</p>
+        </li>
+        <li>
+          <p class="r-say">Keep a recording.</p>
+          <p class="r-why">What you say is held in memory for one request, then dropped. The camera keeps nothing.</p>
+        </li>
+        <li>
+          <p class="r-say">Track you.</p>
+          <p class="r-why">There are no analytics or crash reports in&nbsp;it.</p>
+        </li>
+      </ul>
     </div>
   </section>
 
-  <!-- Act 4. The real app, sideways. -->
-  <section class="scene tour" data-scene="pan" aria-labelledby="tour-title">
-    <div class="pin">
-      <div class="tour-head gutter">
-        <h2 id="tour-title">One board for the whole day.</h2>
-      </div>
-      <div class="track">
-        <figure class="shot"><div class="frame"><img src="shots/board-light.webp" srcset="shots/board-light-1600.webp 1600w, shots/board-light.webp 2880w" sizes="(max-width: 640px) 88vw, 920px" width="2880" height="2020" loading="lazy" alt="The Home board in light appearance."></div><figcaption>Light or dark. Arrange it your way.</figcaption></figure>
-        <figure class="shot"><div class="frame"><img src="shots/ask.webp" srcset="shots/ask-1600.webp 1600w, shots/ask.webp 2880w" sizes="(max-width: 640px) 88vw, 920px" width="2880" height="1800" loading="lazy" alt="Ask Taurus. The question: What do I need to do before the investor call? The answer names Dana's board seat clause, Priya's hiring plan and a recovery of 64%."></div><figcaption>Ask about your day, or your heart rate right now.</figcaption></figure>
-        <figure class="shot wide-only"><div class="frame"><img src="shots/tint-ember.webp" srcset="shots/tint-ember-1600.webp 1600w, shots/tint-ember.webp 2880w" sizes="920px" width="2880" height="2020" loading="lazy" alt="The Home board in the Ember tint, warm red and amber behind the glass cards."></div><figcaption>Nine tints.</figcaption></figure>
-        <figure class="shot phone"><div class="frame"><img src="shots/phone-board.webp" width="1170" height="2532" loading="lazy" alt="The board on a phone: the headline, then Right now: in 12 min, the investor call."></div><figcaption>On your phone.</figcaption></figure>
+  <!-- 4. The Deck pulls back from Taurus to show his bots, then the helpers at work. -->
+  <section class="bots" id="bots" aria-labelledby="bots-title">
+    <div class="bots-head gutter">
+      <h2 class="display" id="bots-title">Taurus in the middle. His bots around&nbsp;him.</h2>
+    </div>
+    <div class="scene zoom" data-scene="zoom">
+      <div class="pin gutter">
+        <figure class="zoom-shot">
+          <div class="frame mac">
+            <img src="shots/deck-bots.webp" srcset="shots/deck-bots-1600.webp 1600w, shots/deck-bots.webp 2880w" sizes="(max-width: 1350px) 92vw, 1240px" width="2880" height="1800" loading="lazy" decoding="async" alt="Taurus’s Home screen with Taurus in the middle and five helper bots around him, Scout 1 to Scout 5, comparing desk lamp prices. The Agents window shows what Scout 3 sees on shop3.example.com and what it is thinking.">
+          </div>
+          <figcaption data-at="0.7">Home on the sample morning: five helpers out comparing desk lamps, and the Agents window on Scout&nbsp;3.</figcaption>
+        </figure>
       </div>
     </div>
-  </section>
-
-  <!-- Act 5. It acts, after one tap. The lunch card slides up over the email as you scroll. -->
-  <section class="scene act" id="act" data-scene="stack" aria-labelledby="act-title">
-    <div class="pin">
-      <div class="gutter act-in">
-        <div class="act-copy">
-          <h2 id="act-title">You say yes.<br>It’s handled.</h2>
-          <ul class="act-points">
-            <li><b>Replies</b><span>Email, Slack, texts.</span></li>
-            <li><b>Calls</b><span>It rings you, then connects them.</span></li>
-            <li><b>Approvals</b><span>Pull requests, Linear issues.</span></li>
-            <li><b>Lunch</b><span>One pick. You confirm in DoorDash.</span></li>
-          </ul>
-          <p class="act-note">Tested against sample replies so far.</p>
+    <div class="helpers gutter">
+      <div class="helpers-copy">
+        <h3 class="sub">Big jobs go to helpers.</h3>
+        <p>Ask him to compare desk lamps and he sends a helper to each shop, each in its own colour. On a Mac, in apps you allow, a helper can click and type. Press Esc or touch the mouse, and it&nbsp;stops.</p>
+        <p>The bots you make sit around him too, each with its own job and face. Say “Hey Ledger” and Ledger answers instead of&nbsp;Taurus.</p>
+      </div>
+      <figure class="helpers-shot">
+        <div class="frame mac">
+          <img src="shots/bots.webp" srcset="shots/bots-1600.webp 1600w, shots/bots.webp 2880w" sizes="(max-width: 900px) 92vw, 60vw" width="2880" height="1800" loading="lazy" decoding="async" alt="The Bots tab with Scout 2 selected: the steps it took on shop2.example.com and the desk lamp price it found.">
         </div>
-        <div class="stack">
-          <figure class="card-a"><div class="frame"><img src="shots/approve-reply.webp" srcset="shots/approve-reply-1600.webp 1600w, shots/approve-reply.webp 2880w" sizes="(max-width: 900px) 92vw, 56vw" width="2880" height="1800" loading="lazy" alt="Ask Taurus. You: Tell Dana Thursday at 10 works. Taurus drafted a reply to dana@example.com in the same Gmail thread, with Approve and send, Edit and Decline buttons, and 14 minutes left."></div><figcaption>The exact words, before anything goes out.</figcaption></figure>
-          <figure class="card-b"><div class="frame"><img src="shots/food-card.webp" width="1700" height="1380" loading="lazy" alt="A card waiting for your OK: order a Harvest Bowl from Larkspur Kitchen, about $18.45, picked because recovery is 64%."></div><figcaption>Item, place and total. One tap.</figcaption></figure>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 5. Voice: how he hears, then his ten voices, one at a time. -->
+  <section class="voice" id="voice" aria-labelledby="voice-title">
+    <div class="voice-head gutter">
+      <h2 class="call" id="voice-title">“Hey Taurus.”</h2>
+      <p class="call-sub">Or “Yo Taurus”. Or clap&nbsp;twice.</p>
+      <dl class="ledger">
+        <div><dt>Hearing</dt><dd>In the desktop app, Moonshine turns your words into text on your Mac. The audio is held in memory for that one request.</dd></div>
+        <div><dt>The clap</dt><dd>Two sharp sounds, 0.15 to 0.75 seconds apart. Only loudness is measured, never&nbsp;words.</dd></div>
+        <div><dt>Speaking</dt><dd>Kokoro, an open-source voice that runs on your Mac. It downloads once, about 90&nbsp;MB, then works offline.</dd></div>
+        <div><dt>Switches</dt><dd>Each has its own switch in Settings. In the desktop app they start on. In a browser they start off, and the browser’s own speech service does the listening.</dd></div>
+      </dl>
+    </div>
+    <section class="scene voices" data-scene="list" aria-labelledby="voices-title">
+      <div class="pin gutter">
+        <div class="voices-copy">
+          <h3 class="sub" id="voices-title">He answers in one of 10&nbsp;voices.</h3>
+          <p>Michael is the default. Pick another in Settings, Personalize.</p>
         </div>
+        <dl class="voice-list" data-list data-from="0.06" data-to="0.94">
+          <div data-item><dt>Michael</dt><dd>Calm, low and steady.</dd></div>
+          <div data-item><dt>Heart</dt><dd>Warm and natural. Kokoro’s best.</dd></div>
+          <div data-item><dt>George</dt><dd>Butler energy.</dd></div>
+          <div data-item><dt>Bella</dt><dd>Bright and expressive.</dd></div>
+          <div data-item><dt>Fenrir</dt><dd>Deep, a little dramatic.</dd></div>
+          <div data-item><dt>Emma</dt><dd>Clear and composed.</dd></div>
+          <div data-item><dt>Puck</dt><dd>Upbeat and quick.</dd></div>
+          <div data-item><dt>Nicole</dt><dd>Soft and close.</dd></div>
+          <div data-item><dt>Fable</dt><dd>A storyteller.</dd></div>
+          <div data-item><dt>Aoede</dt><dd>Relaxed, conversational.</dd></div>
+        </dl>
+      </div>
+    </section>
+  </section>
+
+  <!-- 6. The Brain, big and still. -->
+  <section class="brain" id="brain" aria-labelledby="brain-title">
+    <div class="gutter">
+      <h2 class="display" id="brain-title">Everything he knows about you, in plain&nbsp;notes.</h2>
+      <figure class="brain-shot">
+        <div class="frame mac">
+          <img src="shots/brain.webp" srcset="shots/brain-1600.webp 1600w, shots/brain.webp 2880w" sizes="(max-width: 1350px) 92vw, 1312px" width="2880" height="1800" loading="lazy" decoding="async" alt="The Brain page drawn as a map: sample notes such as Northgate Capital, Dana Whitfield, Term sheet and Q4 hiring plan, linked to hub notes such as Career.">
+        </div>
+      </figure>
+      <div class="brain-copy">
+        <p>The Brain is a folder of markdown notes on your Mac, drawn as a map. What you ask him to remember goes straight in. Anything else he picks up waits until you tap&nbsp;Add.</p>
+        <p>Each question takes along only the saved facts that fit it, 8 at most and 1,600 characters, plus the core memory you pin. When he needs more, he opens the&nbsp;note.</p>
       </div>
     </div>
   </section>
 
-  <!-- Act 6. The apps, as a wall that drifts with the scroll, then a search. -->
-  <section class="apps" id="apps" data-scene="drift" aria-labelledby="apps-title">
-    <div class="gutter apps-head">
-      <h2 id="apps-title">From Gmail to&nbsp;Canva.<br> Up to <span data-count="catalog">1,694</span>&nbsp;apps.</h2>
-      <p class="lead">Reads <span data-count="direct">49</span> directly and <span data-count="composio">29</span> more through Composio. Acts in any of Composio’s apps once you connect them there, always with your OK. Only Gmail is tested live so&nbsp;far.</p>
+  <!-- 7. The peak: the red rises from the bottom edge and floods the window, then the real ring screen is there. -->
+  <section class="scene ringing" id="ringing" data-scene="ring" aria-labelledby="ring-title">
+    <div class="pin">
+      <h2 class="ring-line gutter" id="ring-title">When it can’t&nbsp;wait,</h2>
+      <div class="flood">
+        <figure class="ring-shot">
+          <picture>
+            <source media="(max-width: 700px)" srcset="shots/phone-ring-800.webp 800w, shots/phone-ring.webp 1170w" sizes="100vw" width="1170" height="2532">
+            <img src="shots/ring.webp" srcset="shots/ring-1600.webp 1600w, shots/ring.webp 2880w" sizes="100vw" width="2880" height="1800" loading="lazy" decoding="async" alt="The ring screen, solid red: Investor call: Northgate Capital. Starts in 10 minutes. Buttons for I’m on it, Open and Snooze 5 min.">
+          </picture>
+          <figcaption class="gutter">Taurus rings every open screen. On a Mac, the desktop app takes the whole screen, above every other&nbsp;app.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Then the phone. -->
+  <section class="phone" id="phone" aria-labelledby="phone-title">
+    <div class="phone-in gutter">
+      <div class="phone-copy">
+        <h2 class="display" id="phone-title">Then your phone.</h2>
+        <ol class="ladder">
+          <li><span class="t">0:00</span><span>Every open screen rings, and ntfy sends a push to your phone.</span></li>
+          <li><span class="t">1:00</span><span>Still no answer, so he calls your phone through your Twilio&nbsp;number.</span></li>
+        </ol>
+        <p>Meetings ring 10 minutes before they start. Quiet hours, 10:30&nbsp;PM to 6:30&nbsp;AM to begin with, hold back meeting rings. When a VIP emails, it still rings. You can change each of these times in Settings,&nbsp;Phone.</p>
+        <p>On the phone itself, Taurus sits on your home screen and talks to your Mac over your own Wi-Fi, on HTTPS with a certificate your Mac makes. You pair it once with a QR code. It stays off until you turn on Let my phone&nbsp;connect.</p>
+      </div>
+      <div class="phones">
+        <figure class="phone-a only-wide">
+          <div class="frame phone">
+            <img src="shots/phone-ring-800.webp" srcset="shots/phone-ring-800.webp 800w, shots/phone-ring.webp 1170w" sizes="(max-width: 1100px) 30vw, 300px" width="1170" height="2532" loading="lazy" decoding="async" alt="The ring screen on a phone, solid red: Investor call: Northgate Capital, starts in 10 minutes, with I’m on it.">
+          </div>
+        </figure>
+        <figure class="phone-b">
+          <div class="frame phone">
+            <img src="shots/phone-deck-800.webp" srcset="shots/phone-deck-800.webp 800w, shots/phone-deck.webp 1170w" sizes="(max-width: 700px) 70vw, (max-width: 1100px) 30vw, 300px" width="1170" height="2532" loading="lazy" decoding="async" alt="Taurus’s Home on a phone on the sample morning, with Taurus at the top and the day’s line under him.">
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Lens, in type only. -->
+  <section class="lens" id="lens" aria-labelledby="lens-title">
+    <div class="gutter">
+      <!-- VERIFY-LENS: checked against claude/swarm-lens d53b7e9 (apps/web/src/components/Lens.tsx, apps/web/src/lens/colour.ts, ppg.ts). -->
+      <h2 class="display" id="lens-title">Lens. Hold it up to the&nbsp;camera.</h2>
+      <dl class="modes">
+        <div><dt>Colour</dt><dd>Whatever fills the circle, as hex, RGB, HSL and OKLCH, with the closest named colour. Freeze it to hold the reading, and copy the hex or the OKLCH in one&nbsp;tap.</dd></div>
+        <div><dt>Pulse</dt><dd>Cover the camera with a fingertip. Where the phone has a torch, Lens turns it on; otherwise shine a light through your finger from behind. No number shows until the signal passes a quality check, and it’s an estimate, not a medical&nbsp;reading.</dd></div>
+        <div><dt>Scan</dt><dd>QR codes and barcodes, read by the browser’s own barcode reader, in Chrome on a Mac or Android. A link opens only when you tap&nbsp;it.</dd></div>
+      </dl>
+      <p class="lens-note">The camera is on only while Lens is on screen. Every reading is worked out in the browser, in memory. Nothing is saved, and nothing is sent unless you tap Ask Taurus about&nbsp;this.</p>
+      <!-- /VERIFY-LENS -->
+    </div>
+  </section>
+
+  <!-- 10. The apps, as a wall that drifts with the scroll, then a search. -->
+  <section class="scene apps" id="apps" data-scene="drift" aria-labelledby="apps-title">
+    <div class="apps-head gutter">
+      <h2 class="display" id="apps-title">From Gmail to&nbsp;Canva.</h2>
+      <p class="lead">He connects to <span data-count="direct">172</span> apps directly and reads <span data-count="composio">29</span> more through Composio. Connect an app in Composio and he can act there too, in any of its <span data-count="catalog">1,694</span>, always with your&nbsp;OK.</p>
     </div>
     <div class="wall" aria-hidden="true">
       <div class="row" data-row="0"></div>
       <div class="row" data-row="1"></div>
       <div class="row" data-row="2"></div>
     </div>
-    <div class="gutter finder-wrap">
+    <div class="finder-wrap gutter">
       <div class="finder">
         <label for="find">Find an app</label>
         <input id="find" type="search" placeholder="Gmail, Salesforce, WHOOP, Vercel" autocomplete="off" spellcheck="false">
         <p class="status" id="find-status" role="status" aria-live="polite"></p>
       </div>
       <div class="ledger-wrap" id="ledger-wrap" hidden>
-        <table class="ledger">
+        <table class="apps-table">
           <thead><tr><th scope="col">App</th><th scope="col">What Taurus reads</th><th scope="col">How</th></tr></thead>
           <tbody id="ledger-rows"></tbody>
         </table>
       </div>
     </div>
+    <noscript><p class="nojs gutter">The search needs JavaScript. The list it searches comes from Taurus’s own connector code.</p></noscript>
   </section>
 
-  <!-- Act 7, the peak. The page rings. -->
-  <section class="scene ringing" id="ringing" data-scene="ring" aria-labelledby="ring-title">
-    <div class="pin">
-      <p class="ring-pre gutter" aria-hidden="true">When it can’t wait,</p>
-      <div class="flood" role="group" aria-label="The Taurus ring screen, rebuilt for this page">
-        <div class="flood-in">
-          <div class="flood-top"><span>Taurus</span><span>9:50&nbsp;AM</span></div>
-          <div class="flood-mid" aria-live="polite">
-            <svg class="taurus" viewBox="455 738 1138 857" aria-hidden="true"><g fill="currentColor"><path d="M477 760A547 547 0 0 0 1571 760L1449 760A425 425 0 0 1 599 760Z" stroke="currentColor" stroke-width="24" stroke-linejoin="round"/><path d="M543 1301H647A133 133 0 0 1 780 1434V1525A57 57 0 0 1 683 1563L507 1394A54 54 0 0 1 543 1301Z"/><path d="M1505 1301H1401A133 133 0 0 0 1268 1434V1525A57 57 0 0 0 1365 1563L1541 1394A54 54 0 0 0 1505 1301Z"/></g></svg>
-            <p class="flood-kind" id="ring-kind">Meeting</p>
-            <h2 id="ring-title">Investor call: Northgate Capital</h2>
-            <p class="flood-when" id="ring-when">Starts in 10 minutes.</p>
-          </div>
-          <div class="flood-bottom">
-            <div class="flood-buttons">
-              <button type="button" class="fb solid" data-answer="on" aria-pressed="false">I’m on it</button>
-              <button type="button" class="fb" data-answer="open" aria-pressed="false">Open</button>
-              <button type="button" class="fb" data-answer="snooze" aria-pressed="false">Snooze 5 min</button>
-            </div>
-            <p class="flood-note">The desktop ring screen, rebuilt here.</p>
-          </div>
-        </div>
-      </div>
+  <!-- 11. Quiet, in daylight. -->
+  <section class="day privacy" id="privacy" aria-labelledby="privacy-title">
+    <div class="gutter">
+      <h2 class="display" id="privacy-title">Your Mac. Your&nbsp;yes.</h2>
+      <dl class="terms">
+        <div><dt>Where it runs</dt><dd>On your Mac, in a folder only your account can read.</dd></div>
+        <div><dt>What the AI sees</dt><dd>Only the AI you choose, on your own account or key. With each question it gets the day’s board and the notes that fit, plus whatever its tools read to answer. Every 30 minutes it also gets the board, to write the line at the top of&nbsp;Home.</dd></div>
+        <div><dt>Microphone</dt><dd>In the desktop app, speech becomes text on your Mac and is held for one request. In a browser, the browser’s own speech service listens: Google’s in Chrome, Apple’s in&nbsp;Safari.</dd></div>
+        <div><dt>Camera</dt><dd>On only while its preview is on screen. One frame goes to your AI when you tap Send, and nothing is&nbsp;kept.</dd></div>
+        <div><dt>Your phone</dt><dd>Off until you turn on Let my phone connect. Then it joins over your own Wi-Fi, on&nbsp;HTTPS.</dd></div>
+        <div><dt>Tracking</dt><dd>None. No analytics and no crash&nbsp;reports.</dd></div>
+      </dl>
     </div>
   </section>
 
-  <section class="ladder-sec gutter" aria-labelledby="ladder-title">
-    <div class="ladder-copy">
-      <h2 id="ladder-title">Then your phone.</h2>
-      <p class="lead">Quiet overnight. VIPs still get through.</p>
-      <ol class="ladder">
-        <li><span class="t">0:00</span><span>Every screen rings. Your phone gets a push.</span></li>
-        <li><span class="t">1:00</span><span>Still no answer, so it calls you.</span></li>
-      </ol>
-    </div>
-    <figure class="phone-shot">
-      <div class="frame"><img src="shots/phone-ring.webp" width="1170" height="2532" loading="lazy" alt="The ring screen on a phone: red, with Investor call: Northgate Capital, starts in 10 minutes, and an I'm on it button."></div>
-    </figure>
-  </section>
-
-  <!-- Act 8. Quiet, in daylight. -->
-  <section class="privacy" id="privacy" aria-labelledby="privacy-title">
-    <div class="gutter privacy-in">
-      <h2 id="privacy-title">Your yes.<br>Your computer.</h2>
-      <ul class="promises">
-        <li><b>Runs on your computer.</b><span>Your phone joins over Wi-Fi.</span></li>
-        <li><b>Nothing goes out without your yes.</b><span>You see the exact words first.</span></li>
-        <li><b>Mic and camera stay off.</b><span>Until you press Talk or Look, or turn on “Hey&nbsp;Taurus”.</span></li>
-        <li><b>No tracking.</b><span>No analytics, no crash reports.</span></li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- Act 9. The close. -->
+  <!-- 12. The close. -->
   <section class="builds" id="builds" aria-labelledby="builds-title">
-    <div class="gutter builds-in">
-      <svg class="big-mark" viewBox="0 0 1006 504" aria-hidden="true"><circle cx="252" cy="252" r="200" fill="none" stroke="currentColor" stroke-width="103"/><path d="M573 61 670 158M957 61 860 158M670 346 573 443M860 346 957 443" stroke="currentColor" stroke-width="97" stroke-linecap="round"/></svg>
+    <div class="builds-in gutter">
+      <svg class="builds-mark" viewBox="0 0 1138 857" aria-hidden="true" focusable="false"><use href="#mascot"/></svg>
       <div class="builds-line">
-        <h2 id="builds-title">Taurus 0.2</h2>
-        <p class="lead">Runs on Apple silicon Macs today. Windows and Linux builds exist, not yet tested. Not public.</p>
+        <h2 class="display" id="builds-title">Taurus 0.3</h2>
+        <p class="lead">Runs on Apple silicon Macs. Windows and Linux builds are made too, but none has been run yet. It’s a personal build, not&nbsp;public.</p>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="foot gutter">
-  <span>Taurus</span>
-  <span>Runs on your computer. Nothing goes out without your yes.</span>
+<footer class="foot">
+  <div class="foot-in gutter">
+    <p><span class="foot-name">Taurus.</span> Nothing goes out without your&nbsp;yes.</p>
+    <p>Set in Mona Sans by GitHub (SIL Open Font License&nbsp;1.1).</p>
+  </div>
 </footer>
 
 <script src="data.js"></script>
