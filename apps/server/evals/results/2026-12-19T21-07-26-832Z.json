@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-19T21:07:26.832Z",
+  "ai": "Taurus",
+  "native": true,
+  "passed": 2,
+  "total": 2,
+  "rows": [
+    {
+      "id": "reply-sam-deck",
+      "pass": true,
+      "why": [],
+      "tools": [
+        "search_mail",
+        "propose"
+      ],
+      "proposals": [
+        "email.reply"
+      ],
+      "seconds": 11.9,
+      "answer": "Proposed a reply to Sam: *\"I'll send the Q3 deck tomorrow morning.\"* Waiting on you to approve it."
+    },
+    {
+      "id": "code-primes",
+      "pass": true,
+      "why": [],
+      "tools": [
+        "run_code",
+        "run_code"
+      ],
+      "proposals": [],
+      "seconds": 7.1,
+      "answer": "There are **78,498** prime numbers below 1,000,000. Ran a Sieve of Eratosthenes — took 0.4 seconds."
+    }
+  ]
+}

@@ -38,7 +38,7 @@ import { buildPortrait, portraitDue, portraitText } from './portrait.ts';
 // After each answer, in the background (December 19, 2026): what the owner said about themselves is remembered,
 // a job that worked may become a skill, and the portrait is rewritten once enough is new. Never during tests, where
 // each AI reply is scripted.
-const learningQuiet = () => Boolean(process.env.NODE_TEST_CONTEXT) && !process.env.TAURUS_LEARN_IN_TESTS;
+const learningQuiet = () => Boolean(process.env.TAURUS_NO_LEARN) || (Boolean(process.env.NODE_TEST_CONTEXT) && !process.env.TAURUS_LEARN_IN_TESTS);
 export function afterTurn(turns: Turn[], job?: DoneJob) {
   if (learningQuiet()) return;
   void (async () => {
@@ -165,10 +165,17 @@ function keyName(raw: string) {
   return keyAliases[k] ?? k;
 }
 
+// For the job scorecard only (evals/run.ts): a made-up world that answers tool calls. Never set in the app.
+type World = (call: Call, made: Proposal[]) => Promise<unknown> | unknown;
+let world: World | undefined;
+export const setToolWorld = (w: World | undefined) => { world = w; };
+
 async function run(call: Call, via: Via, made: Proposal[], asked: string, cursors?: number, who?: Who): Promise<unknown> {
   const step = begin('tool', describe(call), { by: 'taurus' });
   try {
-    const result = await runTool(call, via, made, asked, cursors, who);
+    // The job scorecard (evals/) answers some tools from a made-up world; anything it leaves runs for real.
+    const fake = world ? await world(call, made) : undefined;
+    const result = fake !== undefined ? fake : await runTool(call, via, made, asked, cursors, who);
     if (result && typeof result === 'object' && 'error' in result) step.fail(String((result as { error: unknown }).error)); else step.done();
     return result;
   } catch (error) {

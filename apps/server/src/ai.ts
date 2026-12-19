@@ -257,7 +257,9 @@ export interface AskOptions {
 export function nativeTools(p: Provider | undefined): boolean {
   if (!p || noNativeTools.has(p.id)) return false;
   if (p.kind === 'anthropic') return true;
-  return p.kind === 'chat' && !p.free && !p.local && p.id !== 'perplexity';
+  // OpenRouter with a paid model pinned (the owner's DeepSeek V4 Flash) takes tool lists; its free models stay on lines.
+  if (p.free) { const pinned = store.secret(p.model); return Boolean(pinned) && !/:free$|^openrouter\/free$/.test(pinned!); }
+  return p.kind === 'chat' && !p.local && p.id !== 'perplexity';
 }
 export const nativeFor = (tier: Tier) => nativeTools(routed(tier));
 export const forgetNativeRefusals = () => noNativeTools.clear();
