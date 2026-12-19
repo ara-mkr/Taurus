@@ -1,0 +1,40 @@
+/* Lens (December 18, 2026): a full-bleed preview with the readout beside it, big numbers in the brand display face. */
+.lens { --lens-display: var(--display, "Mona Sans", var(--font)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 20px; min-height: calc(100dvh - 160px); padding: 0 0 calc(var(--composer-height, 72px) + 24px); outline: none; }
+.lens-stage { position: relative; overflow: hidden; border-radius: 18px; background: #000; min-height: 420px; }
+.lens-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lens-off { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; color: #ECEBE6; }
+.lens-problem { max-width: 36ch; margin: 0 auto; font-size: 15px; color: inherit; }
+.lens-reticle { position: absolute; left: 50%; top: 50%; width: 20vmin; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid rgba(255, 255, 255, 0.9); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); pointer-events: none; }
+.lens-reticle.pulse { width: 40vmin; }
+.lens-panel { display: flex; flex-direction: column; gap: 16px; padding: 18px; border-radius: 18px; background: var(--surface); border: 1px solid var(--rule); color: var(--ink); }
+.lens-modes { display: flex; gap: 4px; flex-wrap: wrap; }
+.lens-modes a { padding: 8px 12px; border-radius: 10px; color: var(--ink-2); text-decoration: none; font-size: 15px; transition: background-color 140ms cubic-bezier(.2,.8,.2,1), color 140ms cubic-bezier(.2,.8,.2,1); }
+.lens-modes a:hover { color: var(--ink); }
+.lens-modes a[aria-current="page"] { color: var(--ink); background: var(--rule); font-weight: 600; }
+.lens-modes a:active, .lens-actions button:active, .lens-actions .button:active { transform: scale(0.97); }
+.lens-modes a:focus-visible, .lens-actions button:focus-visible, .lens-actions .button:focus-visible, .lens-history button:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
+.lens-readout { display: flex; flex-direction: column; gap: 12px; }
+.lens-big { margin: 0; font-family: var(--lens-display); font-stretch: 118%; font-weight: 720; letter-spacing: -0.03em; font-size: clamp(40px, 5vw, 64px); line-height: 1; font-variant-numeric: tabular-nums; }
+.lens-dim { color: var(--ink-2); }
+.lens-unit { font-family: var(--font); font-stretch: 100%; font-weight: 500; letter-spacing: 0; font-size: 17px; color: var(--ink-2); }
+.lens-name { margin: 4px 0 0; font-size: 17px; }
+.lens-swatch-row { display: flex; gap: 14px; align-items: center; }
+.lens-swatch { flex: none; width: 64px; height: 64px; border-radius: 14px; border: 1px solid var(--rule); }
+.lens-values { display: grid; gap: 6px; margin: 0; }
+.lens-values div { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; border-top: 1px solid var(--rule); }
+.lens-values dt { color: var(--ink-2); font-size: 15px; }
+.lens-values dd { margin: 0; font-family: var(--mono); font-size: 15px; font-variant-numeric: tabular-nums; }
+.lens-coach { margin: 0; font-size: 15px; }
+.lens-note, .lens-privacy { margin: 0; font-size: 13px; color: var(--ink-2); }
+.lens-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lens-actions button, .lens-actions .button { font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; text-decoration: none; transition: transform 120ms cubic-bezier(.2,.8,.2,1); }
+.lens-history { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.lens-history button { display: flex; align-items: center; gap: 6px; font: 13px var(--mono); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.lens-history span { width: 14px; height: 14px; border-radius: 4px; }
+.lens-wave { width: 100%; height: 90px; color: var(--ink); }
+.lens-scan-text { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .lens { grid-template-columns: 1fr; min-height: 0; }
+  .lens-stage { min-height: 52vh; }
+}
+@media (prefers-reduced-motion: reduce) { .lens-modes a, .lens-actions button { transition: none; } }

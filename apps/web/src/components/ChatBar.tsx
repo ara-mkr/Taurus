@@ -196,6 +196,7 @@ export function ChatBar({ uiVersion, turns, pending, error, proposals, onUpdate,
         <button type="button" role="menuitem" onClick={() => { closeAttach(); picker.current?.click(); }}>Photos and files</button>
         <button type="button" role="menuitem" onClick={() => void share()}>{screen.sharing ? 'Share something else' : 'Share a window or screen'}</button>
         <button type="button" role="menuitem" onClick={() => { setMenu(false); setLooking(true); }}>Camera</button>
+        <button type="button" role="menuitem" onClick={() => { setMenu(false); location.hash = 'lens'; }}>Lens</button>
       </span>}
       <input ref={picker} type="file" multiple hidden accept="image/*,text/*,.md,.csv,.json,.yaml,.yml,.xml,.html,.js,.ts,.tsx,.py,.sql,.log,.svg" onChange={e => { if (e.target.files) void add(e.target.files); e.target.value = ''; }} />
     </span>;
