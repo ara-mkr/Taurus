@@ -22,7 +22,7 @@ mkdirSync(join(home, 'Documents'), { recursive: true });
 writeFileSync(join(home, 'Documents', 'budget.csv'), 'category,amount\nrent,1850\ngroceries,420\ntransport,160\nfun,240\n');
 
 const { converse, setToolWorld } = await import('../src/agent.ts');
-const { world } = await import('./world.ts');
+const { board, world } = await import('./world.ts');
 const { jobs } = await import('./jobs.ts');
 const { current, nativeFor } = await import('../src/ai.ts');
 
@@ -33,7 +33,7 @@ console.log(`Taurus job scorecard: ${picked.length} jobs with ${current()?.name 
 
 for (const job of picked) {
   const proposed: { action: string; args: Record<string, unknown> }[] = [];
-  setToolWorld(world(proposed) as Parameters<typeof setToolWorld>[0]);
+  setToolWorld(world(proposed) as Parameters<typeof setToolWorld>[0], board);
   const tools: string[] = [];
   const started = Date.now();
   let answer = '';
@@ -49,10 +49,12 @@ for (const job of picked) {
     if (!hit) why.push(`didn't propose ${job.propose.action.source}`);
     else if (job.propose.args && !job.propose.args(hit.args)) why.push(`proposed ${hit.action} with the wrong details`);
   }
+  // Instant commands make real approval cards in the scorecard's own folder, never the world's list.
+  if (job.instant && /couldn’t|can’t|isn’t connected/i.test(answer) && !(job.says ?? []).some(re => re.test(answer))) why.push('instant command didn’t do it');
   if (job.noProposal && proposed.length) why.push(`proposed ${proposed.map(p => p.action).join(', ')}`);
   for (const re of job.says ?? []) if (!re.test(answer)) why.push(`answer missing ${re.source}`);
   for (const re of job.saysNot ?? []) if (re.test(answer)) why.push(`answer says ${re.source}`);
-  const row = { id: job.id, pass: why.length === 0, why, tools, proposals: proposed.map(p => p.action), seconds: Math.round((Date.now() - started) / 100) / 10, answer: answer.slice(0, 400) };
+  const row = { id: job.id, pass: why.length === 0, why, tools, proposals: proposed.map(p => `${p.action} ${JSON.stringify(p.args).slice(0, 300)}`), seconds: Math.round((Date.now() - started) / 100) / 10, answer: answer.slice(0, 400) };
   rows.push(row);
   console.log(`${row.pass ? 'PASS' : 'FAIL'}  ${job.id.padEnd(22)} ${String(row.seconds).padStart(5)} s  ${row.pass ? '' : why.join('; ')}`);
 }

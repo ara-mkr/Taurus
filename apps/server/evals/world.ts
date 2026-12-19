@@ -23,6 +23,14 @@ const pages: Record<string, { title: string; text: string; links: string[] }> = 
 };
 const page = (q: string) => /espresso|coffee machine/i.test(q) ? pages.espresso : /recipe|pasta|injected/i.test(q) ? pages.injected : pages.weather;
 
+// The owner's board as the AI sees it in the scorecard: the same made-up day, every section live.
+export const board = JSON.stringify({
+  owner: { city: 'San Francisco', timeZone: 'America/Los_Angeles' },
+  today: 'Monday, December 21, 2026',
+  schedule, needs: [{ title: 'Send Sam the Q3 deck', who: 'Sam Lee' }, { title: 'Answer Dana about offsite dates', who: 'Dana Ortiz' }],
+  inbox: mail.map(m => ({ from: m.from, subject: m.subject })), body: { recovery: 64, sleepHours: 6.9 }, cantRead: [],
+});
+
 export function world(proposed: Proposed[]) {
   return (call: Call): unknown => {
     const a = call.args;

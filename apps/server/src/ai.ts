@@ -189,7 +189,9 @@ async function chat(p: Provider, system: string, turns: Turn[], onText?: (delta:
     const parts: { id: string; name: string; args: string }[] = [];
     const started = performance.now();
     const attempt = (think: unknown) => postStream(`${base}/chat/completions`, {
-      token: key, headers, timeoutMs: 120_000, stallMs: free ? 20_000 : 90_000,
+      token: key, headers, timeoutMs: 120_000,
+      // A free model that is only queued hands over after 20 s; a paid model the owner pinned may think longer first.
+      stallMs: free && !(paidPin && model === pinned) ? 20_000 : 90_000,
       body: { model, stream: true, ...(think ? { reasoning: think } : {}), ...deepseekThinking(p, tier), ...(p.plan ? { stream_options: { include_usage: true } } : {}),
         messages: [{ role: 'system', content: system }, ...(tools ? chatToolMessages(turns, p.id === 'deepseek') : turns.map(t => ({ role: t.role, content: t.image ? [{ type: 'text', text: t.text }, { type: 'image_url', image_url: { url: t.image } }] : t.text })))],
         ...(tools ? { tools: tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description.slice(0, 4000), parameters: t.parameters } })), tool_choice: 'auto' } : {}) },

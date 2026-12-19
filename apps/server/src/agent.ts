@@ -93,7 +93,7 @@ function toolLines(): string[] {
 - timer {"duration": like "10 minutes", "label": optional}: starts a timer that shows on screen and chimes when done.
 - remind {"text": what to remind them, in their words, "when": like "in 20 minutes", "at 6pm", "tomorrow at 9am", "every weekday at 8:30"}: sets a reminder that pops up on screen.
 - remember {"fact": in the owner's words}: saves something the owner asked you to remember. Only when they asked.
-- mac_messages {"from": a phone number, email or chat name (optional), "query": words in the message (optional), "limit": 1-50}: reads iMessages and texts on this Mac, newest first, read-only. ${messagesOn() ? 'Switched on.' : 'Switched off by the owner (Settings, Scans): say so if they ask.'} To reply, propose mac.message.
+- mac_messages {"from": a phone number, email or chat name (optional), "query": words in the message (optional), "limit": 1-50}: reads iMessages and texts on this Mac, newest first, read-only. Senders come as phone numbers or emails, not names: to find what a person sent, look up their number with contacts first and match it. ${messagesOn() ? 'Switched on.' : 'Switched off by the owner (Settings, Scans): say so if they ask.'} To reply, propose mac.message.
 - contacts {"name": a person's name or nickname, like "mom" or "Sam Lee"}: finds their phone numbers in Contacts on this Mac, read-only. Use it when the owner asks to call or text someone by name, then propose call.connect (or text.send) with that number. Never ask the owner for a number you can look up.
 ${brainToolsText}
 ${codeToolLines}
@@ -168,7 +168,8 @@ function keyName(raw: string) {
 // For the job scorecard only (evals/run.ts): a made-up world that answers tool calls. Never set in the app.
 type World = (call: Call, made: Proposal[]) => Promise<unknown> | unknown;
 let world: World | undefined;
-export const setToolWorld = (w: World | undefined) => { world = w; };
+export const setToolWorld = (w: World | undefined, board?: string) => { world = w; worldBoard = w ? board : undefined; };
+let worldBoard: string | undefined;
 
 async function run(call: Call, via: Via, made: Proposal[], asked: string, cursors?: number, who?: Who): Promise<unknown> {
   const step = begin('tool', describe(call), { by: 'taurus' });
@@ -472,7 +473,9 @@ export class Holdback {
 const bigWords = /\b(plan|research|compare|analy[sz]e|strategy|report|proposal|essay|step by step|think (it )?through|figure out|break (it )?down|pros and cons|draft|review|debug|rewrite|summari[sz]e (the|my|this) (week|month|quarter))\b/i;
 export function bigJob(turns: Turn[]): boolean {
   const t = turns.filter(x => x.role === 'user').at(-1)?.text ?? '';
-  return t.split(/\s+/).length > 45 || bigWords.test(t) || /attached file/i.test(t);
+  // A request with several parts ("find X, add it to my list and remind me") is a big job too (December 19, 2026).
+  const parts = (t.match(/\b(and|then)\b|,\s*(?=[a-z]+\b)/gi) ?? []).length;
+  return t.split(/\s+/).length > 45 || bigWords.test(t) || /attached file/i.test(t) || parts >= 2;
 }
 
 // Settings the owner changes by saying so: who answers what, and the main scan.
@@ -545,7 +548,7 @@ export async function converse(turns: Turn[], via: Via, options: ConverseOptions
   // What the owner is looking at in Taurus's browser, so "this page" means something (owner, November 6, 2026).
   const b = browserState();
   const looking = b.open && b.url ? `\n\nTaurus's browser is open at ${b.title ? `“${b.title}” ` : ''}${b.url}${b.by === 'you' ? ', where the owner is browsing' : ''}. Use browse_now to read it.` : '';
-  const board = `\n\nThe dashboard below is the owner's board as last pulled (it may be a few minutes old). Sections listed in cantRead could not be read right now: say so plainly with the reason (for an expired sign-in, that reconnecting in Settings, then Connections fixes it), and never fill them in from memory, the Brain or a guess. Never call something new mail, a new message or today's meeting unless it is in the dashboard or a tool result.\n\nDashboard:\n${context(d)}`;
+  const board = `\n\nThe dashboard below is the owner's board as last pulled (it may be a few minutes old). Sections listed in cantRead could not be read right now: say so plainly with the reason (for an expired sign-in, that reconnecting in Settings, then Connections fixes it), and never fill them in from memory, the Brain or a guess. Never call something new mail, a new message or today's meeting unless it is in the dashboard or a tool result.\n\nDashboard:\n${worldBoard ?? context(d)}`;
   const systemFor = (native: boolean) => `${voice}\n\n${toolsText(native)}${extras ? `\n\n${extras}` : ''}${looking}${board}`;
   const specs = toolSpecs();
   const convo: Turn[] = [...turns];
@@ -555,7 +558,7 @@ export async function converse(turns: Turn[], via: Via, options: ConverseOptions
   let tier: Tier = bigJob(turns) ? 'hard' : 'medium';
   const local = Boolean(currentAi()?.local);
   let provider = '', text = '';
-  let limit = MAX_ROUNDS, calls = 0, nudges = 0, callsAtNudge = -1, corrective = 0, failedLast = false, failStreak = 0, warnedStuck = false;
+  let limit = MAX_ROUNDS, calls = 0, nudges = 0, callsAtNudge = -1, corrective = 0, failedLast = false, failStreak = 0, warnedStuck = false, emptyRetried = false;
   const startedAt = Date.now();
   const trace: JobStep[] = [];
   for (let step = 0; step < limit; step++) {
@@ -572,6 +575,8 @@ export async function converse(turns: Turn[], via: Via, options: ConverseOptions
       throw error;
     }
     provider = reply.provider;
+    // An empty reply (a provider hiccup) gets one more try before Taurus gives up.
+    if (!reply.text.trim() && !reply.calls?.length && !emptyRetried) { emptyRetried = true; step--; continue; }
     const textCalls = toolCalls(reply.text);
     const found: ToolCallOut[] = (reply.calls?.length ? reply.calls.slice(0, 8) : textCalls).map((c, i) => ({ ...c, id: 'id' in c && c.id ? String(c.id) : `t${step}_${i}` }));
     const plan = reply.text.match(planPattern)?.[1]?.replace(/\s+/g, ' ').trim();
