@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ago, api, clock, type AiCard, type CalendarEvent, type Dashboard, type History, type MarketRange, type Person, type Prefs, type Quote, type Section, type TrendMetric, type Widget, type WidgetConfig, type WidgetSize, type WidgetType } from '../api';
+import { ago, api, clock, dateFormat, localZone, numberFormat, type AiCard, type CalendarEvent, type Dashboard, type History, type MarketRange, type Person, type Prefs, type Quote, type Section, type TrendMetric, type Widget, type WidgetConfig, type WidgetSize, type WidgetType } from '../api';
 import { Bars, LineChart, Ring, Sparkline } from './charts';
 
 export interface Ctx {
@@ -36,13 +36,21 @@ export const catalog: Record<WidgetType, { name: string; about: string; size: Wi
 // ---------- shared pieces ----------
 
 const newId = () => crypto.randomUUID().slice(0, 8);
+// Formatters made once (api.ts dateFormat): these run on every render.
+const isoDay = dateFormat('en-CA');
+const longDay = dateFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+const hourMinute = dateFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 const sameDay = (iso: string, offset: number) => {
   const day = new Date(); day.setDate(day.getDate() + offset);
-  return iso.length === 10 ? iso === day.toLocaleDateString('en-CA') : new Date(iso).toDateString() === day.toDateString();
+  return iso.length === 10 ? iso === isoDay(day) : new Date(iso).toDateString() === day.toDateString();
 };
 const hm = (n?: number) => n === undefined ? undefined : `${Math.floor(n / 60)}h ${String(Math.round(n % 60)).padStart(2, '0')}m`;
 const span = (ms: number) => { const m = Math.max(1, Math.round(ms / 60_000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
-const money = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2, minimumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 });
+const wholeMoney = numberFormat('en-US', { maximumFractionDigits: 0, minimumFractionDigits: 0 });
+const centsMoney = numberFormat('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const money = (v: number) => Math.abs(v) >= 1000 ? wholeMoney(v) : centsMoney(v);
+const upTo2 = numberFormat('en-US', { maximumFractionDigits: 2 });
+const upTo1 = numberFormat('en-US', { maximumFractionDigits: 1 });
 export const pct = (v?: number) => v === undefined ? '' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
 const delta = (v?: number) => v === undefined ? undefined : v >= 0 ? 'gain' : 'loss';
 
@@ -88,7 +96,7 @@ function useRemote<T>(key: string, load: () => Promise<T>, everyMs: number) {
 
 function BriefW({ ctx }: Props) {
   const { data, now, liveOnly } = ctx;
-  const date = new Date(now).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const date = longDay(now);
   const sampleCount = data ? Object.values(data.sections).filter(s => !s.live).length : 0;
   const sectionCount = data ? Object.keys(data.sections).length : 0;
   const noSources = data && sampleCount === sectionCount;
@@ -128,24 +136,31 @@ function FocusW({ widget, ctx }: Props) {
 }
 
 const zoneLabel = (z: string) => z.split('/').at(-1)!.replace(/_/g, ' ');
+// The world clock's formatters, one pair per time zone, made the first time that zone shows.
+const zoneFormats = new Map<string, { time: (d: Date) => string; day: (d: Date) => string }>();
+const inZone = (zone: string) => {
+  let z = zoneFormats.get(zone);
+  if (!z) { z = { time: dateFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }), day: dateFormat('en-CA', { timeZone: zone }) }; zoneFormats.set(zone, z); }
+  return z;
+};
 function ClockW({ widget }: Props) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 5_000); return () => window.clearInterval(t); }, []);
   const d = new Date(now);
-  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const localDay = d.toLocaleDateString('en-CA');
+  const here = localZone();
+  const localDay = isoDay(d);
   const zones = (widget.config?.zones ?? catalog.clock.config!.zones!).flatMap(entry => {
     const [label, zone] = entry.includes('=') ? entry.split('=').map(s => s.trim()) : [zoneLabel(entry.trim()), entry.trim()];
     if (zone === here) return [];
     try {
-      const time = d.toLocaleTimeString('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' });
-      const day = d.toLocaleDateString('en-CA', { timeZone: zone });
+      const time = inZone(zone).time(d);
+      const day = inZone(zone).day(d);
       return [{ label, time, day: day === localDay ? '' : day > localDay ? 'Tomorrow' : 'Yesterday' }];
     } catch { return [{ label, time: 'Unknown zone', day: '' }]; }
   });
   return <div className="clock-card">
-    <p className="clock-time">{d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, '')}<span>{d.getHours() < 12 ? 'AM' : 'PM'}</span></p>
-    <p className="clock-date">{d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+    <p className="clock-time">{hourMinute(d).replace(/\s?[AP]M/, '')}<span>{d.getHours() < 12 ? 'AM' : 'PM'}</span></p>
+    <p className="clock-date">{longDay(d)}</p>
     {zones.length > 0 && <dl className="zones">{zones.map(z => <div key={z.label}><dt>{z.label}</dt><dd>{z.time}{z.day && <span className="unit"> {z.day}</span>}</dd></div>)}</dl>}
   </div>;
 }
@@ -476,10 +491,10 @@ function AiBody({ card, size }: { card: AiCard; size: WidgetSize }) {
   switch (card.kind) {
     case 'stat': return <div className="ai-stat"><p className="big">{card.value}</p>{card.caption && <p className="muted">{card.caption}</p>}</div>;
     case 'list': return <ul className="rows">{(card.items ?? []).map((i, n) => <li key={n}><span>{i.label}{i.detail && <span className="muted"> · {i.detail}</span>}</span>{i.value && <strong>{i.value}</strong>}</li>)}</ul>;
-    case 'bars': return <Bars items={(card.series ?? []).map(s => ({ label: s.label, value: s.value }))} format={v => v.toLocaleString('en-US', { maximumFractionDigits: 2 })} />;
+    case 'bars': return <Bars items={(card.series ?? []).map(s => ({ label: s.label, value: s.value }))} format={upTo2} />;
     case 'line': {
       const s = card.series ?? [];
-      return <LineChart points={s.map((p, i) => ({ t: i, v: p.value }))} label={card.title} format={v => v.toLocaleString('en-US', { maximumFractionDigits: 1 })} formatT={t => s[Math.round(t)]?.label ?? ''} height={chartHeight[size]} />;
+      return <LineChart points={s.map((p, i) => ({ t: i, v: p.value }))} label={card.title} format={upTo1} formatT={t => s[Math.round(t)]?.label ?? ''} height={chartHeight[size]} />;
     }
     case 'table': return <table className="ai-table">{card.columns && <thead><tr>{card.columns.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>}<tbody>{(card.rows ?? []).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table>;
     default: return <p className="ai-text">{card.text ?? card.caption}</p>;

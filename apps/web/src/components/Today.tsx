@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ago, clock, type CalendarEvent, type Dashboard, type Section } from '../api';
+import { ago, clock, dateFormat, type CalendarEvent, type Dashboard, type Section } from '../api';
 
 interface Props { data: Dashboard | null; error: string; onAsk: (question: string) => void; now: number }
 
@@ -14,9 +14,12 @@ function Heading({ title, data, section, extra }: { title: string; data: Dashboa
   </>;
 }
 
+// Formatters made once (api.ts dateFormat): these run on every render.
+const isoDay = dateFormat('en-CA');
+const longDay = dateFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const sameDay = (iso: string, offset: number) => {
   const day = new Date(); day.setDate(day.getDate() + offset);
-  return iso.length === 10 ? iso === day.toLocaleDateString('en-CA') : new Date(iso).toDateString() === day.toDateString();
+  return iso.length === 10 ? iso === isoDay(day) : new Date(iso).toDateString() === day.toDateString();
 };
 const minutes = (n?: number) => n === undefined ? undefined : `${Math.floor(n / 60)}h ${String(n % 60).padStart(2, '0')}m`;
 
@@ -43,7 +46,7 @@ function Schedule({ events, now }: { events: CalendarEvent[]; now: number }) {
 
 export function Today({ data, error, onAsk, now }: Props) {
   const [question, setQuestion] = useState('');
-  const date = new Date(now).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const date = longDay(now);
   if (!data) return <main id="main" tabIndex={-1} className="today"><p className="date">{date}</p><h1 className="brief">{error || 'Loading.'}</h1></main>;
 
   const sampleCount = Object.values(data.sections).filter(s => !s.live).length;

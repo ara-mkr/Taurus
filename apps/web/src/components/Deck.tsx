@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { clock, type Activity, type Profile, type Widget, type WidgetType } from '../api';
-import { stateNames, timeOf, useBots, type Bot } from '../bots';
-import { useSpeaking } from '../speech';
+import { stateNames, timeOf, useBotLines, useBotRoster, type Member } from '../bots';
+import { useResting } from '../rest';
+import { useSpeakingActive } from '../speech';
 import { hashOf, inkOn, Mascot } from './Mascot';
 import type { Appearance, UiVersion } from './Settings';
 import { ParticleOrb, type OrbState } from './ParticleOrb';
@@ -96,16 +97,17 @@ function PixelSky() {
 // ---------- Agents ----------
 
 // Before the first bots arrive, Taurus is the one agent.
-const alone: Bot = { id: 'taurus', name: 'Taurus', role: 'Chief of staff', colour: 'var(--ink)', state: 'idle', doing: 'Standing by.', live: true, lines: [] };
+const alone: Member = { id: 'taurus', name: 'Taurus', role: 'Chief of staff', colour: 'var(--ink)', state: 'idle', doing: 'Standing by.', live: true };
 
 // The Agents window (owner, November 22: arrows to step through every agent; November 23: "when u click on it ... pulls
 // up a chat box at the bottom with a screen or just text of its thoughts ... and u can expand it"). Which bot shows is
 // chosen here or by clicking its box around Taurus; Thoughts opens the bot's latest lines; Expand opens it on the Bots page.
-function Agents({ bots, picked, onPick, open, setOpen }: { bots: Bot[]; picked: string; onPick: (id: string) => void; open: boolean; setOpen: (o: boolean) => void }) {
+function Agents({ bots, picked, onPick, open, setOpen }: { bots: Member[]; picked: string; onPick: (id: string) => void; open: boolean; setOpen: (o: boolean) => void }) {
   const n = bots.length, at = Math.max(0, bots.findIndex(b => b.id === picked)), a = bots[at];
   const go = (by: -1 | 1) => onPick(bots[(at + by + n) % n].id);
   const keys = (e: KeyboardEvent) => { if (n < 2 || (e.target as HTMLElement).closest('.deck-thoughts')) return; if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } };
-  const feed = a.lines.slice(-8);
+  // Only while its thoughts are open does this window follow the bot's lines (Taurus's streams in word by word).
+  const feed = useBotLines(open ? a.id : null).slice(-8);
   return <section className="deck-win deck-agents" aria-roledescription="carousel" aria-label="Agents" onKeyDown={keys}>
     <header className="deck-bar"><h2>Agents</h2><span className="deck-count">{at + 1} / {n}</span></header>
     <div className="deck-agent-row">
@@ -135,14 +137,14 @@ function Agents({ bots, picked, onPick, open, setOpen }: { bots: Bot[]; picked: 
   </section>;
 }
 
-function TeamMap({ bots, onPick }: { bots: Bot[]; onPick: (id: string) => void }) {
+function TeamMap({ bots, onPick }: { bots: Member[]; onPick: (id: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const chief = bots.find(bot => bot.id === 'taurus') ?? alone;
   const matches = query.trim().toLowerCase();
-  const groups = new Map<string, Bot[]>();
+  const groups = new Map<string, Member[]>();
   if (open) for (const bot of bots) {
     if (bot.id === chief.id || !`${bot.name} ${bot.role}`.toLowerCase().includes(matches)) continue;
     const group = groups.get(bot.role) ?? [];
@@ -190,7 +192,7 @@ const boxSize = (n: number) => n <= 5 ? 60 : n <= 10 ? 46 : 34;
 // forming a bubble around it, it can also be above and below"), nudged a little in angle and in distance, then walks out
 // from the window's middle along that angle until it clears the window, plus a small gap. All from the bot's id and its
 // place in the list, so nothing jumps between renders.
-function placed(bots: Bot[], win: { w: number; h: number }, size: number) {
+function placed(bots: Member[], win: { w: number; h: number }, size: number) {
   const spots = new Map<string, CSSProperties & { at: [number, number] }>();
   const step = 360 / Math.max(1, bots.length), start = -100;
   bots.forEach((b, i) => {
@@ -206,7 +208,7 @@ function placed(bots: Bot[], win: { w: number; h: number }, size: number) {
 
 // A bot you call by name ("hey Jade", November 24, 2026) pops into the ring, and a thin line draws from its box to Taurus's
 // window while it listens, works and answers (deck.css, .bot-link).
-function BotRing({ bots, picked, onPick, called, children }: { bots: Bot[]; picked: string; onPick: (id: string) => void; called?: string | null; children: ReactNode }) {
+function BotRing({ bots, picked, onPick, called, children }: { bots: Member[]; picked: string; onPick: (id: string) => void; called?: string | null; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [win, setWin] = useState({ w: 234, h: 260 });
   useEffect(() => {
@@ -302,7 +304,10 @@ function Side({ ctx }: { ctx: Ctx }) {
 
 const hello = (h: number) => h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Up late';
 const kinds: Record<Activity['kind'], string> = { read: 'read', ai: 'think', tool: 'tool', browser: 'web', action: 'act', ring: 'ring', feed: 'watch', voice: 'voice', home: 'home', mac: 'mac' };
-const at = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+// Formatters made once: building one on every call cost about 40 µs, on every render. Same output as toLocale*String.
+const SECONDS = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const at = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Invalid Date' : SECONDS.format(d); };
 
 interface Props {
   uiVersion: UiVersion; ctx: Ctx; voice: Voice; profile: Profile; log: Activity[];

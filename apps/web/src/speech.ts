@@ -156,12 +156,21 @@ export async function say(text: string, prefs: SpeechPrefs = readSpeech()): Prom
   const c = audio();
   if (!c) return sayInBrowser(text, id, prefs.speed);
   if (c.state === 'suspended') await c.resume().catch(() => undefined);
-  // Every sentence is asked for now; Taurus makes them in order, so the next is ready while one plays.
-  const jobs = parts.map(part => { const a = new AbortController(); aborts.push(a); return fetchChunk(part, prefs, a.signal); });
-  jobs.forEach(j => j.catch(() => undefined));
+  // Two pieces are asked for at a time, the one to play next and the one after it, and each that arrives asks for the
+  // next. Taurus makes them in order, so the next is still ready while one plays; asking for all fourteen at once made
+  // every other request to the Mac wait behind them for as long as he talked (December 18, 2026).
+  const jobs: Promise<ArrayBuffer>[] = [];
+  const ask = (i: number) => {
+    if (i >= parts.length || jobs[i] || id !== run) return;
+    const a = new AbortController(); aborts.push(a);
+    jobs[i] = fetchChunk(parts[i], prefs, a.signal);
+    void jobs[i].then(() => ask(i + 2), () => undefined);
+  };
+  ask(0); ask(1);
   let at = c.currentTime, last: Promise<void> = Promise.resolve();
   try {
     for (let i = 0; i < parts.length; i++) {
+      ask(i);
       const data = await jobs[i];
       if (id !== run) return;
       const buffer = await c.decodeAudioData(data);

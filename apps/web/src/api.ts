@@ -203,11 +203,45 @@ export interface BrainMemory {
 }
 export interface BrainHit { title: string; up?: string; snippet: string; files: string[]; score: number }
 
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+// Dates and numbers as text, each formatter made once instead of on every call (December 18, 2026: toLocaleTimeString
+// with options makes a new one each time, about 40 µs against 2, and clock() was the top cost while an answer streamed
+// in). The same text as toLocale*String, "Invalid Date" included. The Mac's time zone is read again at most once a
+// minute and the formatters are remade when it changes, so after a flight the times are local again.
+let zoneName = '', zoneGen = 0, zoneAt = 0;
+function zone() {
+  const t = Date.now();
+  if (t - zoneAt > 60_000 || t < zoneAt) {
+    zoneAt = t;
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (z !== zoneName) { zoneName = z; zoneGen++; }
+  }
+  return zoneGen;
+}
+// This Mac's time zone, as Intl.DateTimeFormat().resolvedOptions().timeZone gives it.
+export const localZone = () => { zone(); return zoneName; };
+export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions = {}) {
+  let made: Intl.DateTimeFormat | null = null, gen = -1;
+  return (date: Date | number) => {
+    const d = typeof date === 'number' ? new Date(date) : date;
+    if (Number.isNaN(d.getTime())) return 'Invalid Date';
+    // A formatter for a named zone never depends on the Mac's.
+    const g = options.timeZone ? 0 : zone();
+    if (!made || g !== gen) { made = new Intl.DateTimeFormat(locale, options); gen = g; }
+    return made.format(d);
+  };
+}
+export function numberFormat(locale: string, options: Intl.NumberFormatOptions) {
+  const made = new Intl.NumberFormat(locale, options);
+  return (v: number) => made.format(v);
+}
+
+const hourMinute = dateFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+const monthDay = dateFormat('en-US', { month: 'short', day: 'numeric' });
+export const clock = (iso: string) => hourMinute(new Date(iso));
 export function ago(iso: string) {
   const minutes = Math.round((Date.now() - Date.parse(iso)) / 60_000);
   if (minutes < 1) return 'now';
   if (minutes < 60) return `${minutes}m`;
   if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h`;
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return monthDay(new Date(iso));
 }

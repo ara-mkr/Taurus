@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { clock, type Activity, type PanelSize, type Prefs, type Profile, type Hud, type HudPanel, type Widget, type WidgetType } from '../api';
+import { clock, dateFormat, type Activity, type PanelSize, type Prefs, type Profile, type Hud, type HudPanel, type Widget, type WidgetType } from '../api';
 import { useSpeaking } from '../speech';
 import { useHome } from './House';
 import { ParticleOrb, type OrbState } from './ParticleOrb';
@@ -168,7 +168,9 @@ const TICKS = Array.from({ length: 120 }, (_, i) => {
   return { major, x1: 200 + Math.cos(a) * r1, y1: 200 + Math.sin(a) * r1, x2: 200 + Math.cos(a) * r2, y2: 200 + Math.sin(a) * r2 };
 });
 const logKinds: Record<Activity['kind'], string> = { read: 'read', ai: 'think', tool: 'tool', browser: 'web', action: 'act', ring: 'ring', feed: 'watch', voice: 'voice', home: 'home', mac: 'mac' };
-const logTime = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const logClock = dateFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const logTime = (iso: string) => logClock(new Date(iso));
+const hudDate = dateFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 const two = (n: number) => String(n).padStart(2, '0');
 
 export function CloudDashboard({ ctx, voice, profile, center, onBack, closeWin, onLanguage, log = [] }: Props) {
@@ -277,7 +279,7 @@ export function CloudDashboard({ ctx, voice, profile, center, onBack, closeWin, 
         <ProfileMenu profile={profile} onLanguage={onLanguage} />
       </div>
       <p className="hud-clock" aria-label={`It is ${clock(shown.toISOString())}`}>{two(shown.getHours())}:{two(shown.getMinutes())}<small>{two(shown.getSeconds())}</small></p>
-      <p className="hud-date">{today.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}</p>
+      <p className="hud-date">{hudDate(today)}</p>
       <h1 className="cloud-hello">{hello(hour)}{name ? `, ${name.split(' ')[0]}` : ''}.</h1>
       <div className="cloud-core">
         {/* Each turning ring is its own layer, so the graphics chip turns a finished picture instead of the whole ring

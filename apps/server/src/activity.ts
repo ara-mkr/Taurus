@@ -1,4 +1,5 @@
 import type { ServerResponse } from 'node:http';
+import type { Sink } from './events.ts';
 import type { Activity, ActivityKind } from './types.ts';
 
 // What Taurus is doing, as it happens (owner, November 1, 2026): every pull, AI call, tool, browser step and action,
@@ -6,15 +7,15 @@ import type { Activity, ActivityKind } from './types.ts';
 
 const MAX = 300;
 const entries: Activity[] = [];
-const listeners = new Set<ServerResponse>();
+const listeners = new Set<Sink>();
 const lastSeen = new Map<string, number>();
 let seq = 0;
 
 function emit(entry: Activity) {
   const at = entries.findIndex(e => e.id === entry.id);
   if (at >= 0) entries[at] = entry; else { entries.push(entry); if (entries.length > MAX) entries.shift(); }
-  const line = `data: ${JSON.stringify(entry)}\n\n`;
-  for (const res of listeners) res.write(line);
+  const json = JSON.stringify(entry);
+  for (const sink of listeners) sink('message', json);
 }
 
 // A one-off line: "Waiting for your OK: Reply to Sam".
@@ -46,12 +47,18 @@ export function begin(kind: ActivityKind, text: string, options: { every?: numbe
 
 export const recent = () => entries.slice(-200);
 
+// A watcher joins: 'hello' with the recent lines, then each line as it starts or finishes ('message', the unnamed kind).
+export function join(sink: Sink) {
+  sink('hello', JSON.stringify(recent()));
+  listeners.add(sink);
+  return () => { listeners.delete(sink); };
+}
+
 export function stream(res: ServerResponse) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-  res.write(`event: hello\ndata: ${JSON.stringify(recent())}\n\n`);
-  listeners.add(res);
+  const leave = join((event, json) => res.write(event === 'message' ? `data: ${json}\n\n` : `event: ${event}\ndata: ${json}\n\n`));
   const keep = setInterval(() => res.write(': keep-alive\n\n'), 25_000);
-  res.on('close', () => { clearInterval(keep); listeners.delete(res); });
+  res.on('close', () => { clearInterval(keep); leave(); });
 }
 
 // For tests.

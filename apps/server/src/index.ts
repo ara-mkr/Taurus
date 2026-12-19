@@ -10,6 +10,7 @@ import { approve, decline, log as actionLog, pending as pendingActions, propose 
 import { converse } from './agent.ts';
 import { stream as activityStream, recent as recentActivity } from './activity.ts';
 import { browserState, drive, watch as watchBrowser } from './browser.ts';
+import { events } from './events.ts';
 import { prices, research, runSwarm, stopSwarm, swarmBusy, swarmState, tasks, watch as watchSwarm, type Job } from './swarm.ts';
 import { connect as handsConnect, handsReady, handsSettings, result as handsResult, stopped as handsStopped, trusted as handsTrusted } from './hands.ts';
 import { imageParts, seesImages, current as currentAi } from './ai.ts';
@@ -147,9 +148,11 @@ async function serveStatic(res: ServerResponse, path: string) {
   if (!file.startsWith(webRoot + sep)) return send(res, 403, { error: 'Forbidden' });
   try {
     const data = await readFile(file);
-    // The service worker and the page must always be checked for a newer build.
+    // The service worker and the page must always be checked for a newer build. Vite names everything under /assets/
+    // after its content, so a phone keeps those for good instead of fetching the app again on every cold open.
     const fresh = file.endsWith('sw.js') || file.endsWith('.html') || file.endsWith('.webmanifest');
-    res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', ...(fresh ? { 'Cache-Control': 'no-cache' } : {}) });
+    const hashed = path.startsWith('/assets/');
+    res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', ...(fresh ? { 'Cache-Control': 'no-cache' } : hashed ? { 'Cache-Control': 'public, max-age=31536000, immutable' } : {}) });
     res.end(data);
   } catch {
     // Read before answering: with no build, a half-sent page would leave the request hanging.
@@ -608,6 +611,8 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return send(res, 200, { settings: store.saveSettings(Object.fromEntries(Object.entries(next).filter(([k]) => allowed.includes(k as keyof PhoneSettings)))) });
   }
 
+  // Everything the web app follows live, on one connection (events.ts); the separate streams stay for older clients.
+  if (method === 'GET' && path === '/api/events') return events(res);
   if (method === 'GET' && path === '/api/ring/stream') return listen(res);
   if (method === 'GET' && path === '/api/ring/active') return send(res, 200, { ring: activeRing() ?? null });
   if (method === 'POST' && path === '/api/ring') {

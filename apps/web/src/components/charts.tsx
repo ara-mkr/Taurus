@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
+import { dateFormat } from '../api';
 
 // Charts in one ink. Lines are 2px, fills are a faint wash of the same ink, the
 // grid is recessive and every plotted chart answers on hover with the exact value.
@@ -39,6 +40,11 @@ export function Sparkline({ values, height = 32, className = '' }: { values: num
 
 export interface Point { t: number; v: number }
 
+// The time axis's formatters, made once (api.ts dateFormat): the readout asks for one on every pointer move.
+const hourMinute = dateFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+const monthYear = dateFormat('en-US', { month: 'short', year: '2-digit' });
+const monthDay = dateFormat('en-US', { month: 'short', day: 'numeric' });
+
 // Area chart with a crosshair and readout. `label` names the series for screen readers.
 export function LineChart({ points, label, format, formatT, time = 'date', height = 160 }: { points: Point[]; label: string; format: (v: number) => string; formatT?: (t: number) => string; time?: 'date' | 'time' | 'month'; height?: number }) {
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -54,7 +60,7 @@ export function LineChart({ points, label, format, formatT, time = 'date', heigh
   const y = (v: number) => top + plotH - ((v - lo) / (hi - lo)) * plotH;
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
   const ticks = [lo + (hi - lo) * 0.15, (lo + hi) / 2, hi - (hi - lo) * 0.15];
-  const fmtT = (t: number) => formatT ? formatT(t) : time === 'time' ? new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : new Date(t).toLocaleDateString('en-US', time === 'month' ? { month: 'short', year: '2-digit' } : { month: 'short', day: 'numeric' });
+  const fmtT = (t: number) => formatT ? formatT(t) : (time === 'time' ? hourMinute : time === 'month' ? monthYear : monthDay)(t);
   const move = (e: PointerEvent) => {
     const box = (e.currentTarget as SVGElement).getBoundingClientRect();
     const px = e.clientX - box.left;

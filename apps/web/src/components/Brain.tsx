@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import ForceGraph from 'force-graph';
 import { api, type BrainGraph, type BrainNode, type BrainNote, type BrainSuggestion } from '../api';
+import { isResting, onRest } from '../rest';
 import { BrainMemory } from './BrainMemory';
 import type { Extras } from './ChatBar';
 import '../styles/brain.css';
@@ -79,7 +80,15 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
     return m;
   }, [graph]);
   const near = useRef(neighbours);
-  useEffect(() => { state.current = { selected, query: query.trim().toLowerCase(), ink, font, dark }; pick.current = onPick; near.current = neighbours; fg.current?.resumeAnimation(); });
+  // Draws the graph again with what changed (set up below, once the graph exists).
+  const redraw = useRef(() => {});
+  // Only a real change (search, selection, theme, links) asks for a frame: a settled or resting graph draws only when asked.
+  useEffect(() => {
+    const next = { selected, query: query.trim().toLowerCase(), ink, font, dark }, was = state.current;
+    const changed = near.current !== neighbours || (Object.keys(next) as (keyof typeof next)[]).some(k => next[k] !== was[k]);
+    state.current = next; pick.current = onPick; near.current = neighbours;
+    if (changed) redraw.current();
+  });
 
   useEffect(() => {
     const el = box.current;
@@ -155,7 +164,7 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
         ctx.fillText(n.title, n.x!, n.y! + r + (focused ? 6 : 4) / scale);
       })
       .nodePointerAreaPaint((n, color, ctx, scale) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(n.x!, n.y!, Math.max(radius(n, scale) + 4 / scale, 9 / scale), 0, 2 * Math.PI); ctx.fill(); })
-      .onNodeHover(n => { hover.current = n?.id ?? null; el.style.cursor = n ? 'pointer' : ''; })
+      .onNodeHover(n => { hover.current = n?.id ?? null; el.style.cursor = n ? 'pointer' : ''; ask(); })
       .onNodeClick(n => pick.current(n));
     (g.d3Force('link') as unknown as { distance?: (v: number) => void } | undefined)?.distance?.(34);
     (g.d3Force('charge') as unknown as { strength?: (v: number) => void } | undefined)?.strength?.(-70);
@@ -181,11 +190,22 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
       g.d3Force('cursor', cursor as unknown as Parameters<typeof g.d3Force>[1]);
     }
     fg.current = g;
-    const size = () => g.width(el.clientWidth).height(el.clientHeight);
+    // Resting (rest.ts: no touch for 20 seconds, the window in the background, or the tab hidden) stops the drawing loop
+    // outright, and the first touch starts it again where it was; awake, the web keeps breathing as before. force-graph
+    // has no redraw call: setting a drawing option again asks it for one more frame. While stopped, a change that comes in
+    // anyway (new notes, a resize, Light or Dark) is drawn once on the spot, so the picture is never stale or blank.
+    let paused = false;
+    const ask = () => { g.nodeRelSize(g.nodeRelSize()); };
+    const draw = () => { ask(); if (paused) { g.resumeAnimation(); g.pauseAnimation(); } };
+    redraw.current = draw;
+    const rest = (resting: boolean) => { paused = resting; if (resting) g.pauseAnimation(); else g.resumeAnimation(); };
+    const stopRest = onRest(rest);
+    if (isResting()) rest(true);
+    const size = () => { g.width(el.clientWidth).height(el.clientHeight); draw(); };
     size();
     const watch = new ResizeObserver(size);
     watch.observe(el);
-    return () => { watch.disconnect(); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); g._destructor(); fg.current = null; };
+    return () => { stopRest(); redraw.current = () => {}; watch.disconnect(); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); g._destructor(); fg.current = null; };
   }, []);
 
   // New data keeps the dots already placed where they were.
@@ -196,6 +216,7 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
     const nodes = graph.nodes.map(n => Object.assign(old.get(n.id) ?? {}, n, { hub: groups.get(n.id) }));
     const first = old.size === 0;
     g.graphData({ nodes, links: graph.links.map(l => ({ ...l })) });
+    redraw.current();
     // The web keeps simulating, so there is no "engine stop" to wait for: give it a beat to spread, then frame it.
     if (first) { const t = setTimeout(() => { g.zoomToFit(500, 60); setTimeout(() => { if (g.zoom() > 2.2) g.zoom(2.2, 300); }, 520); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 60 : 900); return () => clearTimeout(t); }
   }, [graph, groups]);

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { onSpeech, speechNow } from '../speech';
 import { faceMarks, type Face } from './Mascot';
 
 // Taurus's orb (owner, November 19, 2026: "instead of the orb in the middle make it an orb of particles but when its at
@@ -81,12 +82,21 @@ function seeded(seed: number) {
 }
 
 // face and rgb: a bot you called by name takes over the orb, in its face at rest and its colour ("12, 34, 56") throughout.
-export function ParticleOrb({ state, level = 0, className = '', face, rgb }: { state: OrbState; level?: number; className?: string; face?: Face; rgb?: string }) {
+// level: how loud he is, 0 to 1. Left out, the orb follows his voice itself (speech.ts), straight into the drawing, so
+// nothing re-renders 60 times a second while he talks.
+export function ParticleOrb({ state, level, className = '', face, rgb }: { state: OrbState; level?: number; className?: string; face?: Face; rgb?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ state, level });
+  const live = useRef({ state, level: level ?? speechNow().level });
   const restart = useRef<() => void>(() => {});
   const reshape = useRef<(face: Face | undefined, rgb: string | undefined) => void>(() => {});
-  useEffect(() => { live.current = { state, level }; restart.current(); }, [state, level]);
+  const follows = level === undefined;
+  useEffect(() => { live.current = { state, level: level ?? speechNow().level }; restart.current(); }, [state, level]);
+  useEffect(() => {
+    if (!follows) return;
+    const hear = () => { live.current.level = speechNow().level; };
+    hear();
+    return onSpeech(hear);
+  }, [follows]);
   const faceKey = face ? `${face.horn}.${face.eyes}` : '';
 
   useEffect(() => {

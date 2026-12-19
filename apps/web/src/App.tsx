@@ -1,32 +1,51 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { api, ApiError, type Dashboard, type History, type Prefs } from './api';
-import { Actions } from './components/Actions';
+import { Actions } from './pages';
 import { ApprovalTray } from './components/Approval';
-import { Ask, type ChatTurn } from './components/Ask';
-import { Scans } from './components/Scans';
-import { AI } from './components/AI';
-import { ChatBar, type Extras } from './components/ChatBar';
-import { Connections } from './components/Connections';
+import { Ask as AskView, type ChatTurn } from './components/Ask';
+import { Scans } from './pages';
+import { AI } from './pages';
+import { ChatBar as ChatBarView, type Extras } from './components/ChatBar';
+import { Connections } from './pages';
 import { Dock, useActivity, useBrowser, type DockTab } from './components/Live';
 import { ONBOARDED_KEY, Onboarding, wasOnboarded } from './components/Onboarding';
-import { TaurusWindows, useOxWindows } from './components/TaurusWindows';
-import { Swarm } from './components/Swarm';
-import { Phone } from './components/Phone';
-import { ProfilePage } from './components/Profile';
-import { Schedule, Skills } from './components/Skills';
-import { BrainPage } from './components/Brain';
-import { LegalPage } from './components/Legal';
-import { BotsPage } from './components/Bots';
+import { TaurusWindows as TaurusWindowsView, useOxWindows } from './components/TaurusWindows';
+import { Swarm as SwarmView } from './components/Swarm';
+import { Phone } from './pages';
+import { ProfilePage } from './pages';
+import { Schedule, Skills } from './pages';
+import { BrainPage } from './pages';
+import { LegalPage } from './pages';
+import { BotsPage } from './pages';
 import { useBotRecorder } from './bots';
 import { hudDefaults } from './components/CloudDashboard';
-import { Deck } from './components/Deck';
-import { pickCenter, useTick, type Asked } from './components/TaurusWidget';
+import { Deck as DeckView } from './components/Deck';
+import { pickCenter, useTick, type Asked, type Center } from './components/TaurusWidget';
 import { armAlarm, RingScreen, Standby, Unreachable, useRing } from './components/Ringing';
 import { Look, readPalette, settingsPages, SettingsNav, type Appearance, type Palette, type UiVersion } from './components/Settings';
-import { NotchPage } from './components/NotchSettings';
-import { Backdrop, daypart, dayLine, nowDoing, Rail, TopBar } from './components/Shell';
+import { NotchPage } from './pages';
+import { Backdrop, daypart, dayLine, nowDoing, Rail as RailView, TopBar as TopBarView } from './components/Shell';
 import { readVoice, saveVoice, useVoice, VoiceStrip, type VoiceSettings } from './components/Voice';
 import { unlockAudio } from './speech';
+import { chatTurns, oncePerFrame, setChatTurns, useChatProposalIds, useChatTurns } from './chat';
+
+// The big pieces of the screen re-render only when what they show changes, not every time the app does (an activity
+// line, the 5-second Home tick). App keeps their props stable for that (useCallback, useMemo).
+const Deck = memo(DeckView), Rail = memo(RailView), TopBar = memo(TopBarView), TaurusWindows = memo(TaurusWindowsView), Swarm = memo(SwarmView);
+// The conversation streams in word by word: these two read it from chat.ts themselves, so only the chat bar and Ask
+// re-render for each word, not the whole app.
+const ChatBar = memo(function ChatBar(props: Omit<ComponentProps<typeof ChatBarView>, 'turns'>) {
+  const turns = useChatTurns();
+  return <ChatBarView {...props} turns={turns} />;
+});
+const Ask = memo(function Ask(props: Omit<ComponentProps<typeof AskView>, 'turns'>) {
+  const turns = useChatTurns();
+  return <AskView {...props} turns={turns} />;
+});
+const none: string[] = [];
+// The same pick as last time keeps the same object, so the Deck doesn't re-render when nothing changed.
+const sameCenter = (a: Center | null, b: Center | null) => a === b || (a !== null && b !== null && a.key === b.key && Object.keys(a).length === Object.keys(b).length
+  && Object.entries(a).every(([k, v]) => (b as Record<string, unknown>)[k] === v));
 
 type Page = { kind: 'ask' | 'ring' | 'profile' | 'brain' | 'legal' | 'bots' } | { kind: 'hud' } | { kind: 'settings'; page: keyof typeof settingsPages };
 function readPage(): Page {
@@ -99,15 +118,15 @@ function Workspace() {
   // True when the server didn't answer at all, as opposed to answering with an error.
   const [unreachable, setUnreachable] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  // The conversation itself lives in chat.ts; the app reads only which action cards it holds.
+  const proposalIds = useChatProposalIds();
   const [pending, setPending] = useState(false);
   const [askError, setAskError] = useState('');
   const [provider, setProvider] = useState('');
   const { ring, listening, clear, proposals, waiting, update } = useRing();
   const dirty = useRef(false);
-  const prefsLoaded = useRef(false);
-  const turnsRef = useRef(turns);
-  useEffect(() => { turnsRef.current = turns; }, [turns]);
+  // Prefs are asked for once at a time: 'asking' while a request is out, 'loaded' once one arrived.
+  const prefsAsked = useRef<'no' | 'asking' | 'loaded'>('no');
   const [voiceSettings, setVoiceState] = useState<VoiceSettings>(readVoice);
   const setVoiceSettings = useCallback((v: VoiceSettings) => { setVoiceState(v); saveVoice(v); }, []);
   const [tabsOpen, setTabsOpen] = useState(false);
@@ -124,7 +143,9 @@ function Workspace() {
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
   const onHome = page.kind === 'hud';
   const tick = useTick(5000, onHome);
-  const center = onHome ? pickCenter(windows.wins, asked, visibleData, tick, dismissed) : null;
+  const picked = onHome ? pickCenter(windows.wins, asked, visibleData, tick, dismissed) : null;
+  const [center, setCenter] = useState(picked);
+  if (!sameCenter(center, picked)) setCenter(picked);
   const { drop } = windows;
   const closeWin = useCallback((id: string) => { drop(id); api.closeWindow(id).catch(() => undefined); }, [drop]);
   const music = useCallback((what: string) => { api.musicControl(what).catch(() => undefined); }, []);
@@ -200,13 +221,21 @@ function Workspace() {
   // Browsers only allow sound after a tap, so the first tap anywhere arms the alarm.
   useEffect(() => { const arm = () => { armAlarm(); unlockAudio(); }; window.addEventListener('pointerdown', arm, { once: true }); return () => window.removeEventListener('pointerdown', arm); }, []);
 
+  // At startup, and again after the dashboard answers if the first try failed. Never two requests at once: the
+  // dashboard used to answer first sometimes and fetch them a second time. offlineIfFailed: show the defaults meanwhile.
+  const loadPrefs = useCallback((offlineIfFailed: boolean) => {
+    if (prefsAsked.current !== 'no') return;
+    prefsAsked.current = 'asking';
+    api.prefs().then(p => { prefsAsked.current = 'loaded'; setPrefsState(filled(p)); })
+      .catch(() => { prefsAsked.current = 'no'; if (offlineIfFailed) setPrefsState(offline); });
+  }, []);
   const load = useCallback((refresh = false) => api.dashboard(refresh)
-    .then(d => { setData(d); setError(''); setUnreachable(false); if (!prefsLoaded.current) api.prefs().then(p => { prefsLoaded.current = true; setPrefsState(filled(p)); }).catch(() => undefined); })
-    .catch(e => { setError(e.message); setUnreachable(e instanceof ApiError && e.status === 0); }), []);
+    .then(d => { setData(d); setError(''); setUnreachable(false); loadPrefs(false); })
+    .catch(e => { setError(e.message); setUnreachable(e instanceof ApiError && e.status === 0); }), [loadPrefs]);
   useEffect(() => { if (!unreachable) return; const retry = window.setInterval(() => void load(), 10_000); return () => window.clearInterval(retry); }, [unreachable, load]);
   useEffect(() => {
     void load();
-    api.prefs().then(p => { prefsLoaded.current = true; setPrefsState(filled(p)); }).catch(() => setPrefsState(offline));
+    loadPrefs(true);
     const loadHistory = () => api.history().then(setHistory).catch(() => undefined);
     void loadHistory();
     const poll = window.setInterval(() => { setNow(Date.now()); void load(); }, 30_000);
@@ -214,7 +243,7 @@ function Workspace() {
     const focus = () => { setNow(Date.now()); void load(); };
     window.addEventListener('focus', focus);
     return () => { window.clearInterval(poll); window.clearInterval(slow); window.removeEventListener('focus', focus); };
-  }, [load]);
+  }, [load, loadPrefs]);
   useEffect(() => { if (page.kind === 'ask' || (page.kind === 'settings' && page.page === 'phone')) api.phone().then(p => setProvider(p.ai ?? '')).catch(() => undefined); }, [page]);
 
   // Every change to tabs, widgets, to-dos or people is saved half a second after the last edit.
@@ -232,49 +261,64 @@ function Workspace() {
 
   // A camera frame goes with this one question only; the conversation keeps just a note that it was there.
   // Asked from the chat bar, a person or a card, the answer opens above the chat bar and you stay where you are.
-  async function ask(question: string, frame?: string, extras?: Extras) {
+  // ask stays the same function for the whole visit, so nothing that is handed it re-renders for it; the page it was
+  // asked from comes from a ref.
+  const pageKind = useRef(page.kind);
+  useEffect(() => { pageKind.current = page.kind; }, [page.kind]);
+  const ask = useCallback(async (question: string, frame?: string, extras?: Extras) => {
     // On Hud, Taurus answers in his own place; the chat panel opens everywhere else.
-    if (page.kind !== 'ask') setChatOpen(true);
+    if (pageKind.current !== 'ask') setChatOpen(true);
     setAsked({ text: question, at: Date.now() });
-    const next: ChatTurn[] = [...turns, { role: 'user', text: question, looked: Boolean(frame), attached: extras?.names, screen: extras?.screen, preview: extras?.preview }];
-    setTurns(next); setPending(true); setAskError('');
+    const next: ChatTurn[] = [...chatTurns(), { role: 'user', text: question, looked: Boolean(frame), attached: extras?.names, screen: extras?.screen, preview: extras?.preview }];
+    setChatTurns(next); setPending(true); setAskError('');
+    // Streamed (November 16, 2026): Taurus's words show as they are written, at most once a frame.
+    let live = '';
+    const paint = oncePerFrame(() => setChatTurns([...next, { role: 'assistant', text: live }]));
     try {
-      // Streamed (November 16, 2026): Taurus's words show as they are written.
-      let live = '';
       const answer = await api.askStream(next, { image: frame ?? extras?.image, files: extras?.files, via: 'ask' }, {
-        text: d => { live += d; setTurns([...next, { role: 'assistant', text: live }]); },
-        reset: () => { live = ''; setTurns(next); },
+        text: d => { live += d; paint.soon(); },
+        reset: () => { live = ''; paint.cancel(); setChatTurns(next); },
       });
+      paint.cancel();
       (answer.proposals ?? []).forEach(update);
-      setTurns([...next, { role: 'assistant', text: answer.text, proposals: (answer.proposals ?? []).map(p => p.id) }]); if (answer.provider) setProvider(answer.provider);
+      setChatTurns([...next, { role: 'assistant', text: answer.text, proposals: (answer.proposals ?? []).map(p => p.id) }]); if (answer.provider) setProvider(answer.provider);
     }
-    catch (e) { setAskError((e as Error).message); }
+    catch (e) { paint.flush(); setAskError((e as Error).message); }
     finally { setPending(false); }
-  }
+  }, [update]);
+  const clearChat = useCallback(() => { setChatTurns([]); setAskError(''); }, []);
   // Questions asked out loud join the same conversation as Ask, so "Open in Ask" carries on from there.
   const askAloud = useCallback(async (question: string) => {
     setAsked({ text: question, at: Date.now() });
-    const next: ChatTurn[] = [...turnsRef.current, { role: 'user', text: question }];
-    turnsRef.current = next; setTurns(next); setAskError('');
+    const next: ChatTurn[] = [...chatTurns(), { role: 'user', text: question }];
+    setChatTurns(next); setAskError('');
+    let live = '';
+    const paint = oncePerFrame(() => setChatTurns([...next, { role: 'assistant', text: live }]));
     try {
-      let live = '';
       const answer = await api.askStream(next, { via: 'talk' }, {
-        text: d => { live += d; setTurns([...next, { role: 'assistant', text: live }]); },
-        reset: () => { live = ''; setTurns(next); },
+        text: d => { live += d; paint.soon(); },
+        reset: () => { live = ''; paint.cancel(); setChatTurns(next); },
       });
+      paint.cancel();
       (answer.proposals ?? []).forEach(update);
-      const done: ChatTurn[] = [...next, { role: 'assistant', text: answer.text, proposals: (answer.proposals ?? []).map(p => p.id) }];
-      turnsRef.current = done; setTurns(done); if (answer.provider) setProvider(answer.provider);
+      setChatTurns([...next, { role: 'assistant', text: answer.text, proposals: (answer.proposals ?? []).map(p => p.id) }]); if (answer.provider) setProvider(answer.provider);
       return answer.text;
-    } catch (e) { setAskError((e as Error).message); throw e; }
+    } catch (e) { paint.flush(); setAskError((e as Error).message); throw e; }
   }, [update]);
   const voice = useVoice(voiceSettings, askAloud);
   // Every bot's history (Taurus, his browser, each swarm helper), kept while Taurus is open, for the Deck and the Bots page.
-  useBotRecorder(activity, browser, turns, now);
+  // It reads the conversation and the swarm itself (bots.ts), so the app doesn't re-render for them.
+  useBotRecorder(activity, browser, now);
 
-  const setLanguage = (code: string) => setPrefs(p => ({ ...p, profile: { ...p.profile, language: code === 'en' ? undefined : code } }));
+  const setLanguage = useCallback((code: string) => setPrefs(p => ({ ...p, profile: { ...p.profile, language: code === 'en' ? undefined : code } })), [setPrefs]);
   useEffect(() => { document.documentElement.lang = prefs?.profile?.language ?? 'en'; }, [prefs?.profile?.language]);
-  const ctx = { data: visibleData, history: history?.sample ? null : history, liveOnly: true, prefs: prefs ?? offline, setPrefs, now, onAsk: ask };
+  const ctx = useMemo(() => ({ data: visibleData, history: history?.sample ? null : history, liveOnly: true, prefs: prefs ?? offline, setPrefs, now, onAsk: ask }), [visibleData, history, prefs, setPrefs, now, ask]);
+  // Stable handlers and lists for the memoized pieces above.
+  const toggleRail = useCallback(() => setRailExpanded(expanded => !expanded), []);
+  const closeTabs = useCallback(() => setTabsOpen(false), []);
+  const toggleTabs = useCallback(() => setTabsOpen(o => !o), []);
+  const onBack = useCallback((key: string) => setDismissed(d => new Set(d).add(key)), []);
+  const doing = useMemo(() => nowDoing({ entries: activity, browser, wins: windows.wins, now, setDock, music }), [activity, browser, windows.wins, now, setDock, music]);
   // No little Taurus walking around inside the app, on any page (owner, November 23, 2026: "the mini taurus should never
   // show up inside the app dashboard, NEVER"). Voice shows as a plain strip above the chat bar instead (VoiceStrip);
   // on Home the Deck shows it in Taurus's own window.
@@ -287,7 +331,7 @@ function Workspace() {
     {ring && <RingScreen ring={ring} onDone={clear} waiting={waiting} onUpdate={update} />}
   </>;
   // Cards already shown in the Ask conversation don't repeat in the tray.
-  const inline = page.kind === 'ask' || chatOpen ? turns.flatMap(t => t.proposals ?? []) : [];
+  const inline = page.kind === 'ask' || chatOpen ? proposalIds : none;
   const profile = (prefs ?? offline).profile ?? offline.profile;
   if (page.kind === 'ring') return <>
     <Standby data={visibleData} listening={listening} now={now} waiting={waiting} onUpdate={update} />
@@ -297,10 +341,10 @@ function Workspace() {
     {page.kind !== 'hud' && <Backdrop background={background} tint={tint} />}
     <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
     <div className={`shell ${dock ? 'with-dock' : ''} ${tabsOpen ? 'tabs-open' : ''}`}>
-      <Rail expanded={railExpanded} onToggleExpand={() => setRailExpanded(expanded => !expanded)} page={page.kind} dock={dock} setDock={setDock} open={tabsOpen} onClose={() => setTabsOpen(false)}
-        doing={nowDoing({ entries: activity, browser, wins: windows.wins, now, setDock, music })} />
+      <Rail expanded={railExpanded} onToggleExpand={toggleRail} page={page.kind} dock={dock} setDock={setDock} open={tabsOpen} onClose={closeTabs}
+        doing={doing} />
       <div className="stage">
-        <TopBar profile={profile} now={now} line={dayLine(visibleData, now, true)} onTabs={() => setTabsOpen(o => !o)} tabsOpen={tabsOpen} onLanguage={setLanguage} />
+        <TopBar profile={profile} now={now} line={dayLine(visibleData, now, true)} onTabs={toggleTabs} tabsOpen={tabsOpen} onLanguage={setLanguage} />
         {(error || saveError) && <p className="banner-problem" role="status">{[error, saveError].filter(Boolean).join(' ')}</p>}
         {page.kind === 'brain' && <BrainPage onAsk={ask} />}
         {page.kind === 'legal' && <LegalPage />}
@@ -308,8 +352,8 @@ function Workspace() {
         {page.kind === 'profile' && prefs && <ProfilePage prefs={prefs} setPrefs={setPrefs} />}
         {/* Home (November 22, 2026): the Deck's route stays #hud for saved links. */}
         {page.kind === 'hud' && <Deck uiVersion={uiVersion} ctx={ctx} voice={voice} profile={profile} log={activity} appearance={appearance} setAppearance={setAppearance} onLanguage={setLanguage}
-          center={center} closeWin={closeWin} onBack={key => setDismissed(d => new Set(d).add(key))} />}
-        {page.kind === 'ask' && <Ask turns={turns} pending={pending} error={askError} provider={provider} proposals={proposals} onUpdate={update} onAsk={ask} onClear={() => { setTurns([]); setAskError(''); }} />}
+          center={center} closeWin={closeWin} onBack={onBack} />}
+        {page.kind === 'ask' && <Ask pending={pending} error={askError} provider={provider} proposals={proposals} onUpdate={update} onAsk={ask} onClear={clearChat} />}
         {page.kind === 'settings' && <div className="settings-layout">
           <SettingsNav page={page.page} />
           <div className="settings-body">
@@ -327,7 +371,7 @@ function Workspace() {
       </div>
       {dock && <Dock tab={dock} setTab={setDock} onClose={() => setDock(null)} entries={activity} browser={browser} />}
     </div>
-    <ChatBar uiVersion={uiVersion} turns={turns} pending={pending} error={askError} proposals={proposals} onUpdate={update} onAsk={ask} onClear={() => { setTurns([]); setAskError(''); }}
+    <ChatBar uiVersion={uiVersion} pending={pending} error={askError} proposals={proposals} onUpdate={update} onAsk={ask} onClear={clearChat}
       voice={voice} open={chatOpen} setOpen={setChatOpen} onAskPage={page.kind === 'ask'} />
     {!ring && <ApprovalTray waiting={waiting} hide={inline} onChange={update} />}
     {!ring && <TaurusWindows {...windows} liveOnly hide={center && 'win' in center ? center.win : undefined} />}

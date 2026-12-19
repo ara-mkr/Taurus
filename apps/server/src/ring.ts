@@ -3,12 +3,13 @@ import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { isConnected } from './connectors.ts';
 import { dashboard } from './dashboard.ts';
+import type { Sink } from './events.ts';
 import { store } from './store.ts';
 import type { Ring } from './types.ts';
 
 // The escalation ladder: every open Taurus screen rings at once and ntfy pushes;
 // if nobody answers within escalateAfterSeconds, Twilio places a real phone call.
-const listeners = new Set<ServerResponse>();
+const listeners = new Set<Sink>();
 const rings = new Map<string, Ring>();
 const timers = new Map<string, NodeJS.Timeout>();
 let publicUrl = 'http://localhost:8787';
@@ -18,20 +19,27 @@ function broadcast(ring: Ring) { send('ring', ring); }
 
 // Other events on the same stream (approvals, since November 1, 2026), and what a newly opened screen should catch up on.
 export function send(event: string, data: unknown) {
-  const message = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const listener of listeners) listener.write(message);
+  const json = JSON.stringify(data);
+  for (const listener of listeners) listener(event, json);
 }
 const catchUps: (() => { event: string; data: unknown }[])[] = [];
 export const onConnect = (fn: () => { event: string; data: unknown }[]) => { catchUps.push(fn); };
 
+// A screen joins: it catches up on the rings still ringing and whatever onConnect asked for, then hears every event.
+// It counts as one screen until it leaves (the returned function).
+export function join(sink: Sink) {
+  for (const ring of rings.values()) if (ring.state === 'ringing' || ring.state === 'escalated') sink('ring', JSON.stringify(ring));
+  for (const { event, data } of catchUps.flatMap(fn => fn())) sink(event, JSON.stringify(data));
+  listeners.add(sink);
+  return () => { listeners.delete(sink); };
+}
+
 export function listen(res: ServerResponse) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
   res.write(': connected\n\n');
-  for (const ring of rings.values()) if (ring.state === 'ringing' || ring.state === 'escalated') res.write(`event: ring\ndata: ${JSON.stringify(ring)}\n\n`);
-  for (const { event, data } of catchUps.flatMap(fn => fn())) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-  listeners.add(res);
+  const leave = join((event, json) => res.write(`event: ${event}\ndata: ${json}\n\n`));
   const heartbeat = setInterval(() => res.write(': beat\n\n'), 25_000);
-  res.on('close', () => { clearInterval(heartbeat); listeners.delete(res); });
+  res.on('close', () => { clearInterval(heartbeat); leave(); });
 }
 
 export const activeRing = () => [...rings.values()].reverse().find(r => r.state === 'ringing' || r.state === 'escalated');

@@ -3,6 +3,7 @@ import { isIP } from 'node:net';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { begin, note } from './activity.ts';
 import { register, type Spec } from './actions/approvals.ts';
+import type { Sink } from './events.ts';
 import { join } from 'node:path';
 import { handsSettings } from './hands.ts';
 import { HttpError, store } from './store.ts';
@@ -23,7 +24,7 @@ let page: Page | undefined;
 let starting: Promise<Page> | undefined;
 let lastUse = Date.now();
 let snapping = false;
-const watchers = new Set<ServerResponse>();
+const watchers = new Set<Sink>();
 const state: BrowserState = { open: false, url: '', title: '', loading: false, by: 'taurus', width: WIDTH, height: HEIGHT };
 
 const privateV4 = (ip: string) => {
@@ -57,7 +58,7 @@ const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^w
 
 function push(withFrame = true) {
   const body = JSON.stringify(withFrame ? state : { ...state, frame: undefined });
-  for (const res of watchers) res.write(`data: ${body}\n\n`);
+  for (const sink of watchers) sink('message', body);
 }
 
 async function snap() {
@@ -307,12 +308,18 @@ async function shutdown() {
 
 export const browserState = (): BrowserState => ({ ...state });
 
+// A watcher joins: the state now, then every change, all as unnamed 'message' events. Pictures stream while anyone watches.
+export function join(sink: Sink) {
+  sink('message', JSON.stringify(state));
+  watchers.add(sink);
+  return () => { watchers.delete(sink); };
+}
+
 export function watch(res: ServerResponse) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-  res.write(`data: ${JSON.stringify(state)}\n\n`);
-  watchers.add(res);
+  const leave = join((_event, json) => res.write(`data: ${json}\n\n`));
   const keep = setInterval(() => res.write(': keep-alive\n\n'), 25_000);
-  res.on('close', () => { clearInterval(keep); watchers.delete(res); });
+  res.on('close', () => { clearInterval(keep); leave(); });
 }
 
 // While someone is watching, send a fresh picture every second or so, so loading pages and video show live.

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, type ConnectorInfo, type Device, type Grant, type HomeState, type Proposal } from '../api';
-import { Connector } from './Connections';
+import { Connector } from '../pages';
 
 // House (owner, November 5, 2026: "connect it to like smart lights or curtains to make it like a smart home controlled
 // by taurus"). Every light, curtain, plug, fan, thermostat and lock, by room, with the scenes on top. A tap changes it at

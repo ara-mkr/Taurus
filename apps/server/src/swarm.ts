@@ -2,6 +2,7 @@ import type { ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { begin } from './activity.ts';
 import { ask, current as currentAi } from './ai.ts';
+import type { Sink } from './events.ts';
 import { HELPER_HEIGHT, HELPER_WIDTH, helperPage, refuse, toUrl, type HelperPage, type Spot } from './browser.ts';
 import { tidy } from './instant.ts';
 import { propose } from './actions/approvals.ts';
@@ -108,7 +109,7 @@ let pace = 1;
 // For tests: fake pages, and no waiting between moves.
 export function useTestPages(maker?: Maker, speed = 0) { makePage = maker ?? helperPage; pace = maker ? speed : 1; }
 
-const watchers = new Set<ServerResponse>();
+const watchers = new Set<Sink>();
 const frames = new Map<string, string>();
 const lastFrame = new Map<string, number>();
 let now: Swarm | undefined;
@@ -118,8 +119,8 @@ let stoppedByOwner = false;
 const iso = () => new Date().toISOString();
 const copy = (s: Swarm): Swarm => ({ ...s, helpers: s.helpers.map(h => ({ ...h, point: h.point && { ...h.point } })) });
 function send(event: string, data: unknown) {
-  const line = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const res of watchers) res.write(line);
+  const json = JSON.stringify(data);
+  for (const sink of watchers) sink(event, json);
 }
 function update(h: SwarmHelper, patch: Partial<SwarmHelper>) {
   Object.assign(h, patch, { at: iso() });
@@ -136,13 +137,19 @@ function setState(state: Swarm['state']) {
 export const swarmState = (): Swarm | null => (now ? copy(now) : null);
 export const swarmBusy = () => now?.state === 'running' || now?.state === 'merging';
 
+// A watcher joins: the swarm now and, while it runs, each helper's last picture; then every swarm, helper and frame event.
+export function join(sink: Sink) {
+  sink('swarm', JSON.stringify(swarmState()));
+  if (swarmBusy()) for (const [id, frame] of frames) sink('frame', JSON.stringify({ id, frame }));
+  watchers.add(sink);
+  return () => { watchers.delete(sink); };
+}
+
 export function watch(res: ServerResponse) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-  res.write(`event: swarm\ndata: ${JSON.stringify(swarmState())}\n\n`);
-  if (swarmBusy()) for (const [id, frame] of frames) res.write(`event: frame\ndata: ${JSON.stringify({ id, frame })}\n\n`);
-  watchers.add(res);
+  const leave = join((event, json) => res.write(`event: ${event}\ndata: ${json}\n\n`));
   const keep = setInterval(() => res.write(': keep-alive\n\n'), 25_000);
-  res.on('close', () => { clearInterval(keep); watchers.delete(res); });
+  res.on('close', () => { clearInterval(keep); leave(); });
 }
 
 // "Stop all": every helper closes its page where it is and comes home.
