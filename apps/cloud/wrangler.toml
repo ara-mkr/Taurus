@@ -1,0 +1,16 @@
+# Cloudflare Workers deploy. Secrets are set with `npx wrangler@4 secret put NAME`, never written here.
+name = "taurus-cloud"
+main = "src/worker.ts"
+compatibility_date = "2026-10-01"
+
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "Account"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Account"]
+
+[vars]
+# Comma-separated list of allowed Google OAuth client IDs.
+GOOGLE_CLIENT_IDS = ""
