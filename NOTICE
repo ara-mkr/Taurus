@@ -49,3 +49,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+Mona Sans (website typeface)
+Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with Reserved Font Name "Mona"
+Licensed under the SIL Open Font License, Version 1.1 (licenses/MonaSans-OFL-1.1.txt)
+Source: https://github.com/github/mona-sans, release v2.0.27 (commit 0f7dc66ddd766605eb0e75c3f47bf9d1dd38ceca)
+apps/site/fonts/MonaSansVF.woff2 is fonts/webfonts/variable/MonaSansVF[wdth,opsz,wght].woff2 from that release, with
+only the file renamed; the font itself is unmodified (not subset, its names untouched). The website serves it itself
+instead of loading it from Google Fonts.
