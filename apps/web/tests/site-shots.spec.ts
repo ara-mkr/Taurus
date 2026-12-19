@@ -11,7 +11,7 @@ import { join } from 'node:path';
 // The raw PNGs land in $SITE_SHOTS_OUT (default /tmp/taurus-site-shots). Convert them into the site, still from apps/web:
 //   o=${SITE_SHOTS_OUT:-/tmp/taurus-site-shots}; s=../site/shots
 //   pic() { cwebp -quiet -metadata none "$@"; }
-//   for n in deck-approval deck-bots bots brain voice; do
+//   for n in deck-approval deck-bots bots brain; do
 //     pic -q 80 -m 6 -sharp_yuv "$o/$n.png" -o "$s/$n.webp"; pic -q 80 -m 6 -sharp_yuv -resize 1600 1000 "$o/$n.png" -o "$s/$n-1600.webp"; done
 //   for n in phone-deck phone-approval; do
 //     pic -q 80 -m 6 -sharp_yuv "$o/$n.png" -o "$s/$n.webp"; pic -q 80 -m 6 -sharp_yuv -resize 800 1731 "$o/$n.png" -o "$s/$n-800.webp"; done
@@ -19,6 +19,7 @@ import { join } from 'node:path';
 //   pic -lossless -m 4 -q 75 "$o/phone-ring.png" -o "$s/phone-ring.webp"; pic -lossless -near_lossless 60 -m 6 -resize 800 1731 "$o/phone-ring.png" -o "$s/phone-ring-800.webp"
 // Desktop pictures are 1440x900 at 2x (2880x1800), phone pictures 390x844 at 3x (1170x2532). The ring screens are
 // lossless: smaller for one flat colour, and their red stays exactly the app's --ring, #C2341A, for the site to match.
+// voice.png and deck-approval-tray.png aren't on the site; they're there to check those screens by eye.
 //
 // Built to survive restyling: it finds things by role, label and visible text, seeds localStorage the way the app reads
 // it, runs with Reduce Motion (Taurus settles into his logo and stops; cursors fade in on their pages), and takes a
