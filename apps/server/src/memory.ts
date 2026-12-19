@@ -9,19 +9,23 @@ import { show } from './windows.ts';
 // go with it (recall.ts).
 
 const FILE = 'memory.json';
-const MAX = 200;
+// Since December 19, 2026 Taurus also saves what he picks up on his own, so many more are kept; recall sends only the few
+// that fit a question.
+const MAX = 3000;
 let all: Memory[] = store.doc<Memory[]>(FILE, []);
 const save = () => store.saveDoc(FILE, all.slice(-MAX));
 
 export const memories = () => all.slice();
 const window = (extra: { added?: string; removed?: string } = {}, said?: string) => show({ id: 'memory', kind: 'memory', memories: memories(), said, ...extra });
 
-export function remember(text: string, said?: string): Memory {
+export function remember(text: string, said?: string, auto?: { kind?: string; person?: string }): Memory {
   const clean = text.trim().replace(/^(that|this:?)\s+/i, '').replace(/[.!]+$/, '').slice(0, 300);
   const same = all.find(m => m.text.toLowerCase() === clean.toLowerCase());
-  if (same) { window({ added: same.text }, said); return same; }
-  const m: Memory = { id: `m-${randomBytes(4).toString('hex')}`, text: clean, at: new Date().toISOString() };
-  all.push(m); save(); window({ added: m.text }, said);
+  if (same) { if (!auto) window({ added: same.text }, said); return same; }
+  const m: Memory = { id: `m-${randomBytes(4).toString('hex')}`, text: clean, at: new Date().toISOString(), ...(auto ? { by: 'auto' as const, ...(auto.kind ? { kind: auto.kind } : {}), ...(auto.person ? { person: auto.person } : {}) } : {}) };
+  all.push(m); save();
+  // What Taurus picked up on his own shows in the Brain's feed, not as a window over what the owner is doing.
+  if (!auto) window({ added: m.text }, said);
   return m;
 }
 

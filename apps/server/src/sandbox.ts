@@ -126,7 +126,9 @@ export async function runCode(input: { language?: unknown; code?: unknown; secon
   note('tool', `Running ${language} in the code box (${code.split('\n').length} lines)`, { by: 'taurus' });
   const env: Record<string, string> = {
     PATH: '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin', HOME: home(), LANG: 'en_US.UTF-8', TMPDIR: join(work, 'tmp'),
-    SSL_CERT_FILE: certFile(), REQUESTS_CA_BUNDLE: certFile(), PYTHONDONTWRITEBYTECODE: '1', MPLCONFIGDIR: join(work, 'tmp'), TAURUS_OUT: work,
+    SSL_CERT_FILE: certFile(), REQUESTS_CA_BUNDLE: certFile(),
+    // Apple's compiler through the Command Line Tools, which work even when Xcode's license hasn't been accepted.
+    ...(existsSync('/Library/Developer/CommandLineTools/usr/bin/clang') ? { DEVELOPER_DIR: '/Library/Developer/CommandLineTools' } : {}), PYTHONDONTWRITEBYTECODE: '1', MPLCONFIGDIR: join(work, 'tmp'), TAURUS_OUT: work,
   };
   const args = argv(join(work, file));
   return await new Promise<RunResult>((done, fail) => {

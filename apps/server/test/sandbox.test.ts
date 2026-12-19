@@ -22,6 +22,9 @@ const { store } = await import('../src/store.ts');
 const { spec } = await import('../src/actions/approvals.ts');
 writeFileSync(join(store.dir, 'secrets-probe.txt'), 'secret');
 const mac = process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec');
+// C needs Apple's compiler, which won't run until the Xcode license is accepted on this Mac.
+const { spawnSync } = await import('node:child_process');
+const clang = mac && spawnSync('/usr/bin/clang', ['--version'], { env: { ...process.env, ...(existsSync('/Library/Developer/CommandLineTools/usr/bin/clang') ? { DEVELOPER_DIR: '/Library/Developer/CommandLineTools' } : {}) } }).status === 0;
 
 test('python reads the owner\'s files and writes its result in its own folder', { skip: !mac }, async () => {
   const r = await runCode({ language: 'python', code: `import csv, os\nrows = list(csv.DictReader(open(os.path.expanduser('~/Documents/budget.csv'))))\ntotal = sum(int(r['cost']) for r in rows)\nopen('total.txt','w').write(str(total))\nprint(total)` });
@@ -50,10 +53,13 @@ test('it can\'t reach Taurus on this Mac or drive apps', { skip: !mac }, async (
   assert.match(r.stdout, /noscript/);
 });
 
-test('C compiles and runs; a run past its time limit is stopped', { skip: !mac }, async () => {
+test('C compiles and runs', { skip: !clang }, async () => {
   const c = await runCode({ language: 'c', code: '#include <stdio.h>\nint main(void){ int s=0; for(int i=1;i<=10;i++) s+=i; printf("%d\\n", s); return 0; }' });
   assert.equal(c.exitCode, 0, c.stderr);
   assert.equal(c.stdout.trim(), '55');
+});
+
+test('a run past its time limit is stopped', { skip: !mac }, async () => {
   const slow = await runCode({ language: 'node', code: 'setInterval(() => {}, 1000)', seconds: 1 });
   assert.equal(slow.timedOut, true, JSON.stringify(slow));
 });

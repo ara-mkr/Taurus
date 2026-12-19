@@ -29,6 +29,22 @@ import { prices, research, runSwarm, showPhrase, showSwarm, stopPhrase, stopSwar
 import { duration, remind, startTimer, when } from './timers.ts';
 import type { Proposal, Section } from './types.ts';
 import { codeToolLines, runCode, saveNew } from './sandbox.ts';
+import { learnSkill, type Job as DoneJob, type JobStep } from './skill-learn.ts';
+import { noticeFacts } from './autolearn.ts';
+import { buildPortrait, portraitDue, portraitText } from './portrait.ts';
+
+// After each answer, in the background (December 19, 2026): what the owner said about themselves is remembered,
+// a job that worked may become a skill, and the portrait is rewritten once enough is new. Never during tests, where
+// each AI reply is scripted.
+const learningQuiet = () => Boolean(process.env.NODE_TEST_CONTEXT) && !process.env.TAURUS_LEARN_IN_TESTS;
+export function afterTurn(turns: Turn[], job?: DoneJob) {
+  if (learningQuiet()) return;
+  void (async () => {
+    try { await noticeFacts(turns); } catch (e) { console.warn('remembering:', (e as Error).message); }
+    if (job) try { await learnSkill(job); } catch (e) { console.warn('skill learning:', (e as Error).message); }
+    try { if (portraitDue()) await buildPortrait(); } catch (e) { console.warn('portrait:', (e as Error).message); }
+  })();
+}
 
 // Ask, Talk and phone calls all go through here (owner, November 1, 2026). The AI can read live data and propose
 // actions through tools; a proposal only ever becomes an approval card. Tools use a plain text protocol so every
@@ -126,7 +142,6 @@ function rules(via: Via) {
 }
 
 interface Call { id?: string; name: string; args: Record<string, any> }
-export interface JobStep { name: string; args: Record<string, unknown>; ok: boolean }
 const toolPattern = /<tool>\s*([\s\S]*?)\s*<\/tool>/g;
 export function toolCalls(text: string): Call[] {
   const calls: Call[] = [];
@@ -378,7 +393,7 @@ export interface ConverseOptions {
   // Each plan and step, in words, while Taurus works.
   onStep?: (text: string) => void;
   // When the job is over: what ran, for learning skills (skills-learn.ts).
-  onDone?: (job: { asked: string; trace: JobStep[]; answer: string; proposals: number }) => void;
+  onDone?: (job: DoneJob) => void;
   // A bot's share of the 150 helper cursors (owner, November 24, 2026): a swarm it starts sends at most this many.
   cursors?: number;
   // The bot asking (November 24, 2026: "its cursor is the color of it"): its cursor and helpers wear its name and colour.
@@ -495,13 +510,14 @@ export async function converse(turns: Turn[], via: Via, options: ConverseOptions
   // Day 2 (November 20, 2026): core memory every time, and only the saved facts that fit this question.
   const memory = await memoryFor(turns.filter(t => t.role === 'user').map(t => t.text));
   const learned = lessonsText();
-  const voice = `${persona(quietStart, quietEnd, profile)}${memory ? `\n\n${memory}` : ''}${learned ? `\n\n${learned}` : ''}\n\n${rules(via)}${via === 'phone' ? '' : `\n\n${INTERVIEW}`}`;
+  const read = portraitText();
+  const voice = `${persona(quietStart, quietEnd, profile)}${read ? `\n\n${read}` : ''}${memory ? `\n\n${memory}` : ''}${learned ? `\n\n${learned}` : ''}\n\n${rules(via)}${via === 'phone' ? '' : `\n\n${INTERVIEW}`}`;
   // A simple turn: no board, no tools, the fast model. Only if it asks for tools does the full prompt follow.
   if (simpleTurn(turns)) {
     const hold = new Holdback(options.onText);
     const reply = await ask(`${voice}\n\nThis reply has no tools and no data. If answering needs the owner's own data (their day, mail, messages, health, home, files) or anything live, or they want something done, reply with only <need-tools/>.`, turns, via !== 'ask', { onText: d => hold.feed(d), tier: 'simple' });
     const text = clean(reply.text);
-    if (!/<need-tools|<tool>/.test(reply.text) && text) return { provider: reply.provider, text, proposals: [] };
+    if (!/<need-tools|<tool>/.test(reply.text) && text) { afterTurn(turns); return { provider: reply.provider, text, proposals: [] }; }
     if (hold.streamed) options.onReset?.();
   }
   const d = await dashboardSoon();
@@ -595,7 +611,9 @@ export async function converse(turns: Turn[], via: Via, options: ConverseOptions
     );
     if (guard.stopped) { text = guard.stopped; break; }
   }
-  options.onDone?.({ asked, trace, answer: text, proposals: made.length });
+  const job: DoneJob = { asked, trace, answer: text, proposals: made.length };
+  options.onDone?.(job);
+  afterTurn(turns, job);
   if (!text && made.length) text = made.length === 1 ? `Waiting for your OK: ${made[0].title}.` : `${made.length} actions are waiting for your OK.`;
   if (!text) text = 'I couldn’t finish that. Ask me again.';
   return { provider, text, proposals: made };

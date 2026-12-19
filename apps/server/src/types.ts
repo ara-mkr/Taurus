@@ -273,7 +273,11 @@ export interface MusicState {
 }
 export interface Timer { id: string; label: string; endsAt: string; minutes: number; focus?: boolean }
 export interface Reminder { id: string; text: string; dueAt: string; repeat?: 'daily' | 'weekdays' | 'weekly'; firedAt?: string }
-export interface Memory { id: string; text: string; at: string }
+export interface Memory {
+  id: string; text: string; at: string;
+  // Picked up by Taurus from the owner's own words, not asked for (December 19, 2026: "make it remember everything").
+  by?: 'auto'; kind?: string; person?: string;
+}
 
 export type TaurusWindow = { id: string; at: string; said?: string } & (
   | { kind: 'music'; music: MusicState }
