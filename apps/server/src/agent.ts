@@ -28,6 +28,7 @@ import { consequential, doStep, handsReady, handsSettings, lookAtScreen, lookPhr
 import { prices, research, runSwarm, showPhrase, showSwarm, stopPhrase, stopSwarm, swarmBusy, swarmPhrase, swarmReply, tasks, type Job } from './swarm.ts';
 import { duration, remind, startTimer, when } from './timers.ts';
 import type { Proposal, Section } from './types.ts';
+import { codeToolLines, runCode, saveNew } from './sandbox.ts';
 
 // Ask, Talk and phone calls all go through here (owner, November 1, 2026). The AI can read live data and propose
 // actions through tools; a proposal only ever becomes an approval card. Tools use a plain text protocol so every
@@ -77,6 +78,7 @@ function toolLines(): string[] {
 - mac_messages {"from": a phone number, email or chat name (optional), "query": words in the message (optional), "limit": 1-50}: reads iMessages and texts on this Mac, newest first, read-only. ${messagesOn() ? 'Switched on.' : 'Switched off by the owner (Settings, Scans): say so if they ask.'} To reply, propose mac.message.
 - contacts {"name": a person's name or nickname, like "mom" or "Sam Lee"}: finds their phone numbers in Contacts on this Mac, read-only. Use it when the owner asks to call or text someone by name, then propose call.connect (or text.send) with that number. Never ask the owner for a number you can look up.
 ${brainToolsText}
+${codeToolLines}
 - propose {"action": one of the actions below, "args": {...}}: puts one action in front of the owner to approve. It does not run until they approve it.`.split('\n').filter(line => /^- [a-z][a-z_]*\b/.test(line));
 }
 
@@ -170,6 +172,8 @@ function describe(call: Call): string {
     case 'browse_type': return `Typing into “${String(a.field ?? '').slice(0, 50)}”`;
     case 'swarm': return `Splitting the job across helpers: ${String(a.job ?? a.research ?? a.prices ?? '').slice(0, 60)}`;
     case 'screen_look': return 'Looking at your screen';
+    case 'run_code': return `Running ${a.language ?? 'code'} in the code box`;
+    case 'save_file': return `Saving ${String(a.from ?? '').split('/').pop()?.slice(0, 60) ?? 'a file'}`;
     case 'browse_now': return 'Reading the page in the browser';
     case 'find_file': return `Looking for “${String(a.query ?? '').slice(0, 50)}” in your files`;
     case 'open_file': return `Opening ${String(a.path ?? '').split('/').pop()?.slice(0, 60) ?? 'a file'}`;
@@ -228,6 +232,15 @@ async function runTool(call: Call, via: Via, made: Proposal[], asked = '', curso
       if (!/\b(call|ring|phone|dial|text|message|number|contact|facetime|reach)\b/i.test(asked)) return { error: 'Only look up contacts when the owner asks to call, text or reach someone.' };
       const people = await macContacts(String(call.args.name ?? ''));
       return people.length ? { people } : { people, note: 'Nobody by that name in Contacts. Ask the owner for the number.' };
+    }
+    // The code box (December 19, 2026): reads files and the internet, writes only its own folder (sandbox.ts).
+    if (call.name === 'run_code') {
+      const r = await runCode(call.args);
+      return { ...r, ...(r.exitCode !== 0 ? { error: r.timedOut ? `Stopped after the time limit.` : `Exited with ${r.exitCode}. Read stderr, fix the code and run it again.` } : {}) };
+    }
+    if (call.name === 'save_file') {
+      const r = saveNew(call.args.from, call.args.to);
+      return 'saved' in r ? { done: `Saved as ${r.saved}. Tell the owner where it is.` } : { error: `${r.exists} already exists. Save under another name, or propose files.change with op overwrite if the owner wants it replaced.` };
     }
     if (call.name.startsWith('brain_')) return (await brainTool(call.name, call.args)) ?? { error: `No tool called ${call.name}.` };
     if (call.name === 'browse_now') { if (!browserState().open) return { error: 'Taurus’s browser has nothing open.' }; return await readPage(); }
