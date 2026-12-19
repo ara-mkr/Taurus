@@ -80,7 +80,7 @@ export function AI() {
   const card = (c: ConnectorInfo) => {
     const st = state(c);
     return <li key={c.id}><button type="button" className={`app-tile ai-tile ${st.on ? 'on' : ''}`} onClick={() => setOpen(c.id)}>
-      <AppLogo id={logoId(c.id)} name={c.name} size={44} />
+      <AppLogo id={logoId(c.id)} name={c.name} size={36} />
       <span className="app-tile-text">
         <span className="app-name">{c.id === 'openrouter' ? 'OpenRouter' : shortName(c.name)}</span>
         <span className="app-blurb">{c.id === 'openrouter' ? 'Free models' : byId(c.id)?.maker !== shortName(c.name) ? byId(c.id)?.maker : byId(c.id)?.plan ? 'Plan' : 'API'}</span>
@@ -320,7 +320,7 @@ function Usage({ info }: { info: AiInfo }) {
         <td>{u.today.calls} asks{u.today.input + u.today.output ? `, ${n(u.today.input + u.today.output)} tokens` : ''}</td>
         <td>{u.week.calls} asks</td>
         <td>{u.month.calls} asks{u.month.cost ? `, $${u.month.cost.toFixed(2)} at API prices` : ''}</td>
-        <td>{limitLine(u.limits) || '—'}</td>
+        <td>{limitLine(u.limits) || 'Not reported'}</td>
       </tr>)}</tbody>
     </table>
   </div>;

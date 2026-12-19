@@ -1,54 +1,101 @@
-/* UI V2, the other pages: Legal, Bots, Brain, Profile, Ask, the welcome screen and approval cards. Loaded after home.css. */
-:root[data-ui="v2"] .legal-head { border-bottom-color: var(--rule); }
-:root[data-ui="v2"] :is(.legal-ext, .legal-hint) { font-family: var(--font); }
-:root[data-ui="v2"] .legal-ext {
-  border: 0;
-  border-radius: 7px;
-  background: var(--wash);
-  color: var(--ink-2);
-}
+/* UI V2, the other pages: Bots, Legal, Profile, Ask and the approval card. Loaded after home.css. The Brain and the
+   welcome screen keep their own sheets (brain.css, onboarding.css), imported by their components.
+   One card level everywhere: inside a card, rows are split by a hairline or by space, never boxed again. Status is a
+   word. Numbers line up (tabular figures). Nothing visible under 13 px. */
 
-/* Bot conversations use the same surfaces and accent as the main composer. */
-:root[data-ui="v2"] .bots-list ul { padding: 8px; }
+/* ---------- Bots: the list of bots on the left, one bot's chat on the right ---------- */
+:root[data-ui="v2"] .bots { gap: var(--space-4); }
+:root[data-ui="v2"] .bots-list-head { display: grid; gap: 2px; padding: var(--space-5) var(--space-5) var(--space-3); }
+:root[data-ui="v2"] .bots-list-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 36px; }
+:root[data-ui="v2"] .bots-list-head h2 { margin: 0; font-size: var(--text-title); font-weight: 650; letter-spacing: -.01em; }
+:root[data-ui="v2"] .bots-list-head .primary { min-height: 36px; padding-inline: 14px; }
+:root[data-ui="v2"] .bots-tally { margin: 0; color: var(--ink-2); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
+:root[data-ui="v2"] .bots-list .bots-new { max-height: 62vh; padding: var(--space-2) var(--space-5) var(--space-5); border-bottom: 1px solid var(--rule); overflow: auto; }
+:root[data-ui="v2"] .bots-list ul { padding: 0 var(--space-2) var(--space-2); }
 :root[data-ui="v2"] .bots-item {
-  margin-bottom: 4px;
+  gap: var(--space-3);
+  margin-bottom: 2px;
+  padding: 10px 12px;
   border: 0;
   border-radius: 16px;
   corner-shape: squircle;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
-:root[data-ui="v2"] .bots-item[aria-current="page"] {
-  background: color-mix(in srgb, var(--taurus-blue) 22%, var(--wash));
-  color: var(--ink);
-}
-:root[data-ui="v2"] .bots-item-text span { opacity: 1; color: var(--ink-2); }
-:root[data-ui="v2"] :is(.bots-item-meta, .bots-say time, .bots-screen figcaption, .bots-steps) { font-family: var(--font); }
-:root[data-ui="v2"] .bots-head { flex-wrap: wrap; padding: 16px 20px; }
-:root[data-ui="v2"] .bots-head > div { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
-:root[data-ui="v2"] .bots-role { margin-right: 4px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; }
+:root[data-ui="v2"] .bots-item:hover { background: var(--wash); }
+:root[data-ui="v2"] .bots-item:active { background: color-mix(in srgb, var(--ink) 9%, var(--wash)); }
+:root[data-ui="v2"] .bots-item[aria-current="page"] { background: color-mix(in srgb, var(--accent) 26%, var(--surface)); color: var(--ink); }
+:root[data-ui="v2"] .bots-item:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -2px; }
+:root[data-ui="v2"] .bots-item-text { gap: 1px; }
+:root[data-ui="v2"] .bots-item-text strong { font-size: var(--text-body); font-weight: 600; }
+:root[data-ui="v2"] .bots-item-text span { opacity: 1; color: var(--ink-2); font-size: var(--text-small); }
+:root[data-ui="v2"] .bots-item-meta { gap: 2px; color: var(--ink-2); font: var(--text-meta)/1.35 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root[data-ui="v2"] .bots-state { color: var(--ink-2); }
+:root[data-ui="v2"] .bots-state[data-state="working"] { color: var(--ink); font-weight: 600; }
+:root[data-ui="v2"] .bots-state[data-state="failed"] { color: var(--signal); font-weight: 600; }
+:root[data-ui="v2"] .bots-avatar { border: 0; border-radius: calc(var(--s) * .32); corner-shape: squircle; }
+/* The helper cursors the bots you made share, at the foot of the list. Each bot's share is drawn in its own colour. */
+:root[data-ui="v2"] .bots-list .bot-pool { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-5) var(--space-4); border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .bots-list .bot-pool p { margin: 0; color: var(--ink-2); font-size: var(--text-meta); line-height: 1.45; font-variant-numeric: tabular-nums; }
+:root[data-ui="v2"] .bots-list .bot-pool-bar { gap: 2px; height: 6px; border: 0; border-radius: 999px; background: var(--wash); }
+:root[data-ui="v2"] .bots-list .bot-pool-bar span { border: 0; border-radius: 999px; }
+
 :root[data-ui="v2"] .bots-chat { min-width: 0; }
-:root[data-ui="v2"] .bots-timeline { gap: 16px; padding: 18px clamp(14px, 3vw, 26px); }
-:root[data-ui="v2"] .bots-timeline:focus-visible { outline-offset: -3px; border-radius: 18px; }
+:root[data-ui="v2"] .bots-head { flex-wrap: wrap; gap: var(--space-4); padding: var(--space-5) var(--space-6) var(--space-4); border-bottom: 1px solid var(--rule); }
+:root[data-ui="v2"] .bots-head > div { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+:root[data-ui="v2"] .bots-head h1 { margin: 0; font-size: var(--display-page); font-weight: var(--display-weight); line-height: 1.05; }
+:root[data-ui="v2"] .bots-head .bots-sub { margin: 6px 0 0; color: var(--ink-2); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
+:root[data-ui="v2"] .bots-role { margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; }
+:root[data-ui="v2"] .bots-head .bots-job { max-width: 62ch; margin: 6px 0 0; color: var(--ink); font-size: var(--text-small); line-height: 1.45; }
+:root[data-ui="v2"] .bots-timeline { gap: var(--space-4); padding: var(--space-5) clamp(16px, 3vw, 28px); }
+:root[data-ui="v2"] .bots-timeline:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -3px; border-radius: 18px; }
+/* Steps read as quiet lines of text, the newest still running in ink. */
+:root[data-ui="v2"] .bots-steps { gap: 0; font: var(--text-small)/1.5 var(--font); }
+:root[data-ui="v2"] .bots-step { grid-template-columns: 16px minmax(0, 1fr) auto; gap: var(--space-2); padding: 3px 0; color: var(--ink-2); }
+:root[data-ui="v2"] .bots-step .bots-mark { color: var(--ink-2); text-align: center; }
+:root[data-ui="v2"] .bots-step[data-running] { color: var(--ink); }
+:root[data-ui="v2"] .bots-step[data-running] .bots-mark { color: var(--ink); }
+:root[data-ui="v2"] .bots-step time { font-size: var(--text-meta); }
+:root[data-ui="v2"] .bots-step-text { overflow-wrap: anywhere; }
 :root[data-ui="v2"] .bots-worked summary {
-  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-bottom: 4px;
+  padding: 4px 12px;
   border: 1px solid var(--rule);
   border-radius: 12px;
-  background: var(--wash);
+  background: transparent;
   color: var(--ink-2);
-  font-family: var(--font);
+  font: 550 var(--text-small)/1.2 var(--font);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
+:root[data-ui="v2"] .bots-worked summary::before { margin: 0; }
+:root[data-ui="v2"] .bots-worked summary:hover { background: var(--wash); color: var(--ink); }
+:root[data-ui="v2"] .bots-worked summary:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 :root[data-ui="v2"] .bots-say {
   justify-self: start;
-  padding: 11px 14px;
+  max-width: min(68ch, 100%);
+  padding: 12px 16px;
   border: 0;
   border-radius: 20px;
   corner-shape: squircle;
   background: var(--wash);
   box-shadow: none;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
+:root[data-ui="v2"] .bots-say p { margin: 0 0 4px; }
+:root[data-ui="v2"] .bots-say time { color: var(--ink-2); font: var(--text-meta)/1.3 var(--font); font-variant-numeric: tabular-nums; }
 :root[data-ui="v2"] .bots-say.is-you { justify-self: end; background: var(--accent); color: var(--on-accent); }
-:root[data-ui="v2"] .bots-step-text { overflow-wrap: anywhere; }
-:root[data-ui="v2"] .bots-screen img { border-color: var(--rule); border-radius: 18px; }
+:root[data-ui="v2"] .bots-say.is-you time { color: var(--on-accent); }
+/* A finding is the answer the helper went for: an outlined card, labelled "Found" in its time line. */
+:root[data-ui="v2"] .bots-say.is-result { border: 1px solid var(--v2-outline); background: var(--surface); }
+:root[data-ui="v2"] .bots-screen { display: grid; gap: 6px; }
+:root[data-ui="v2"] .bots-screen img { border: 1px solid var(--rule); border-radius: 18px; }
+:root[data-ui="v2"] .bots-screen figcaption { margin: 0; color: var(--ink-2); font: var(--text-meta) var(--font); }
+:root[data-ui="v2"] .bots-empty { max-width: 46ch; color: var(--ink-2); font-size: var(--text-body); line-height: 1.5; }
 :root[data-ui="v2"] .bots-composer {
   width: min(680px, calc(100% - 24px));
   align-self: center;
@@ -69,22 +116,20 @@
   background: transparent;
   font-size: 16px;
 }
-:root[data-ui="v2"] .bots-composer button.primary {
-  min-height: 44px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--taurus-blue);
-  color: var(--on-taurus-blue);
-}
-:root[data-ui="v2"] .bots-composer button.primary:not(:disabled):hover {
-  background: color-mix(in srgb, var(--taurus-blue) 87%, var(--on-taurus-blue));
-}
-:root[data-ui="v2"] :is(.bots-new-form input:not([type="color"]), .bots-new-form textarea, .bot-profile select) {
-  border-color: var(--rule);
-  border-radius: 14px;
-}
-:root[data-ui="v2"] .bot-face-pick { border-radius: 10px; }
-:root[data-ui="v2"] .bot-swatch { border-radius: 50%; overflow: hidden; }
+:root[data-ui="v2"] .bots-composer button.primary { min-height: 44px; border: 0; border-radius: 20px; }
+
+/* A bot's profile: name, role, colour and face. */
+:root[data-ui="v2"] .bots-new-form { gap: var(--space-3); }
+:root[data-ui="v2"] :is(.bots-new-form label, .bot-profile legend) { color: var(--ink); font-size: var(--text-small); font-weight: 550; }
+:root[data-ui="v2"] :is(.bots-new-form input:not([type="color"]), .bots-new-form textarea, .bot-profile select) { border-color: var(--rule); border-radius: 14px; font-size: var(--text-body); }
+:root[data-ui="v2"] .bots-new-actions { flex-wrap: wrap; align-items: center; }
+:root[data-ui="v2"] .bot-face-pick { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+:root[data-ui="v2"] .bot-face-pick:hover { border-color: var(--v2-outline); }
+:root[data-ui="v2"] .bot-face-pick[aria-pressed="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--accent) 30%, var(--surface)); color: var(--ink); }
+:root[data-ui="v2"] .bot-swatch { border: 1px solid var(--rule); border-radius: 50%; overflow: hidden; }
+:root[data-ui="v2"] .bot-swatch[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+:root[data-ui="v2"] .bots-editor { padding: var(--space-4) var(--space-6); }
+
 .bots-chat .bots-back { display: none; }
 @media (max-width: 700px) {
   :root[data-ui="v2"] .stage:has(> .bots) { padding-bottom: 0; }
@@ -100,6 +145,108 @@
     margin: 10px 14px 0;
     padding-inline: 12px;
   }
-  :root[data-ui="v2"] .bots-head { padding: 12px 14px; }
+  :root[data-ui="v2"] .bots-head { gap: var(--space-3); padding: 12px 16px; }
   :root[data-ui="v2"] .bots-head .bots-edit { margin-left: 0; }
+  :root[data-ui="v2"] .bots-list-head { padding: var(--space-4) var(--space-4) var(--space-3); }
+  :root[data-ui="v2"] .bots-list .bot-pool { padding-inline: var(--space-4); }
+}
+
+/* ---------- Legal: one card per folder of papers ---------- */
+:root[data-ui="v2"] .legal { padding-top: var(--space-6); }
+:root[data-ui="v2"] .legal-head { display: grid; gap: var(--space-2); margin-bottom: var(--space-6); padding-bottom: 0; border-bottom: 0; }
+:root[data-ui="v2"] .legal-sub { max-width: 60ch; color: var(--ink-2); font-size: var(--text-body); line-height: 1.5; }
+/* "Opening your folders." shows only when reading them takes longer than a blink. */
+:root[data-ui="v2"] .legal-wait { margin: 0; color: var(--ink-2); animation: pages-late 1ms 300ms both; }
+@keyframes pages-late { from { opacity: 0; } to { opacity: 1; } }
+:root[data-ui="v2"] .legal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: var(--space-4); align-items: start; }
+:root[data-ui="v2"] .legal-grid > * { min-width: 0; }
+:root[data-ui="v2"] .legal-folder-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-5) var(--space-5) 0; }
+:root[data-ui="v2"] .legal-folder-head h2 { margin: 0; font-size: var(--text-title); font-weight: 650; letter-spacing: -.01em; overflow-wrap: anywhere; }
+:root[data-ui="v2"] .legal-folder-head .deck-count { flex: none; color: var(--ink-2); font-size: var(--text-meta); font-variant-numeric: tabular-nums; }
+:root[data-ui="v2"] .legal-body { gap: var(--space-4); padding: var(--space-2) var(--space-5) var(--space-5); }
+:root[data-ui="v2"] .legal-about { color: var(--ink-2); font-size: var(--text-small); line-height: 1.45; }
+:root[data-ui="v2"] .legal-files { border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .legal-files li { grid-template-columns: 40px minmax(0, 1fr) auto; gap: var(--space-3); min-height: 44px; padding: 2px 0; border-bottom: 1px solid var(--rule); }
+/* The file type, a quiet word in front of the name. */
+:root[data-ui="v2"] .legal-ext { padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-2); font: 600 var(--text-meta)/1 var(--font); letter-spacing: .02em; text-align: left; }
+:root[data-ui="v2"] .legal-name { color: var(--ink); font-size: var(--text-body); text-underline-offset: 3px; }
+:root[data-ui="v2"] .legal-name:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 2px; border-radius: 4px; }
+:root[data-ui="v2"] .legal-remove { min-height: 32px; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font-size: var(--text-small); font-weight: 500; }
+:root[data-ui="v2"] .legal-remove:hover { background: var(--wash); color: var(--ink); }
+:root[data-ui="v2"] .legal-remove[data-confirm] { color: var(--signal); font-weight: 650; }
+:root[data-ui="v2"] .legal-add { gap: var(--space-2) var(--space-3); }
+:root[data-ui="v2"] .legal-add button { min-height: 36px; padding-inline: 14px; }
+:root[data-ui="v2"] .legal-hint { color: var(--ink-2); font: var(--text-small)/1.4 var(--font); }
+:root[data-ui="v2"] .legal-add input[type="text"] { min-height: 40px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+:root[data-ui="v2"] .legal-problem { font-size: var(--text-small); }
+:root[data-ui="v2"] .legal-section.drop-over { outline: 2px dashed var(--ink-2); outline-offset: -8px; }
+@media (max-width: 700px) {
+  :root[data-ui="v2"] .legal { padding-inline: 12px; }
+  :root[data-ui="v2"] .legal-grid { gap: var(--space-3); }
+}
+
+/* ---------- Profile ---------- */
+:root[data-ui="v2"] .profile-page .page-head { padding-bottom: var(--space-4); border-bottom: 1px solid var(--rule); }
+:root[data-ui="v2"] .profile-page .profile-hero { gap: var(--space-3); padding: var(--space-6) 0 var(--space-2); }
+:root[data-ui="v2"] .profile-page .choice { gap: var(--space-3); margin-top: var(--space-8); }
+:root[data-ui="v2"] .profile-page .choice legend { margin-bottom: var(--space-3); font-size: var(--text-lead); font-weight: 650; }
+:root[data-ui="v2"] .profile-page label:not(.check):not(.button) { color: var(--ink); font-size: var(--text-small); font-weight: 550; }
+:root[data-ui="v2"] .profile-page .choice > .muted { margin: calc(var(--space-2) * -1) 0 0; font-size: var(--text-small); }
+:root[data-ui="v2"] .profile-page .icon-choices { gap: var(--space-4); }
+:root[data-ui="v2"] .profile-page .icon-choice { display: grid; justify-items: center; gap: var(--space-2); width: auto; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+:root[data-ui="v2"] .icon-plate { display: grid; place-items: center; width: 120px; height: 84px; border-radius: 20px; corner-shape: squircle; box-shadow: inset 0 0 0 1px var(--rule); transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+:root[data-ui="v2"] .icon-choice:active .icon-plate { transform: scale(.97); }
+:root[data-ui="v2"] .icon-choice[aria-checked="true"] .icon-plate { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+:root[data-ui="v2"] .icon-choice:focus-visible { outline: none; }
+:root[data-ui="v2"] .icon-choice:focus-visible .icon-plate { outline: 2px solid var(--ink-2); outline-offset: 6px; }
+:root[data-ui="v2"] .icon-choice .icon-name { color: var(--ink-2); font-size: var(--text-small); font-weight: 500; }
+:root[data-ui="v2"] .icon-choice[aria-checked="true"] .icon-name { color: var(--ink); font-weight: 650; }
+:root[data-ui="v2"] .profile-page .icon-colors { gap: var(--space-3); margin-top: var(--space-2); }
+:root[data-ui="v2"] .profile-page .icon-color { width: 32px; height: 32px; border: 1px solid var(--v2-outline); border-radius: 50%; }
+:root[data-ui="v2"] .profile-page .icon-color[aria-checked="true"] { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* ---------- Ask: an empty conversation is Taurus and one question, on the page itself, not in a box ---------- */
+:root[data-ui="v2"] main.ask.ask-empty { border: 0; background: transparent; box-shadow: none; }
+:root[data-ui="v2"] .ask-hero { gap: var(--space-4); padding: var(--space-10) var(--space-4) var(--space-12); }
+:root[data-ui="v2"] .ask-taurus { width: auto; height: auto; margin-bottom: var(--space-2); padding: 0; border-radius: 0; background: none; color: var(--ink); }
+:root[data-ui="v2"] .ask-taurus .taurus { opacity: 1; filter: none; }
+:root[data-ui="v2"] .ask-hero h1 { max-width: 16ch; font-size: var(--display-page); font-weight: var(--display-weight); line-height: 1.06; text-wrap: balance; }
+:root[data-ui="v2"] .ask-hero p { max-width: 44ch; color: var(--ink-2); font-size: var(--text-body); line-height: 1.5; }
+@media (max-width: 700px) {
+  :root[data-ui="v2"] .ask-taurus .taurus { width: 96px; }
+}
+
+/* ---------- The approval card: who it goes to, the exact words or the item and total, when it lapses, one decision ----------
+   In the tray above the chat bar, in Ask and on Actions. The ring screen keeps its own white-on-red (glass.css). */
+:root[data-ui="v2"] .approval:not(.ring .approval) { gap: var(--space-3); padding: var(--space-4) 0 var(--space-1); border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-meta { align-items: baseline; color: var(--ink-2); font-size: var(--text-meta); font-variant-numeric: tabular-nums; }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-left { color: var(--ink); font-weight: 550; }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-left[data-soon] { color: var(--signal); font-weight: 650; }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-title { margin: 0; font-size: var(--text-lead); font-weight: 650; line-height: 1.3; letter-spacing: -.005em; }
+/* The words exactly as they will go out. */
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-text { padding: 12px 14px; border-radius: 14px; corner-shape: squircle; background: var(--wash); color: var(--ink); font-size: var(--text-body); line-height: 1.5; }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-edit { min-height: 96px; font-size: var(--text-body); line-height: 1.5; }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-lines div { grid-template-columns: minmax(4.5rem, 6.5rem) minmax(0, 1fr); gap: var(--space-3); padding: 6px 0; border-top: 1px solid var(--rule); font-size: var(--text-small); }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-lines dt { color: var(--ink-2); }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-lines.purchase dd.strong { font-size: var(--text-lead); font-weight: 650; font-variant-numeric: tabular-nums; }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-caution { color: var(--ink); font-size: var(--text-small); font-weight: 550; line-height: 1.45; }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-actions { gap: var(--space-2); }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-actions button { min-height: 40px; padding: 0 16px; }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-actions .primary { font-weight: 650; }
+:root[data-ui="v2"] .approval:not(.ring .approval) .approval-result { color: var(--ink); font-size: var(--text-small); font-weight: 550; }
+:root[data-ui="v2"] .approval-tray-head { align-items: center; }
+:root[data-ui="v2"] .approval-tray-head h2 { font-size: var(--text-body); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* A batch card: every item starts ticked; only the ticked ones go. */
+.approval-items { display: grid; margin: 0; padding: 0; list-style: none; }
+.approval-items > li { padding: 8px 0; border-top: 1px solid var(--rule); }
+.approval-items > li.unchecked .approval-item-check span { color: var(--ink-2); text-decoration: line-through; }
+.approval-item-check { display: flex; align-items: baseline; gap: 10px; font-weight: 600; }
+.approval-item-check input { margin: 0; flex: none; }
+.approval-items details { margin: 4px 0 0 26px; }
+.approval-items summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
+.approval-item-link { margin: 6px 0 0; font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui="v2"] :is(.bots-item, .bots-worked summary, .icon-plate) { transition: none; }
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Prefs, Profile } from '../api';
 import { Logo } from './Logo';
+import { inkOn } from './Mascot';
 import { Taurus } from './Taurus';
 import { shrink } from './Settings';
 import { Avatar, brandColors, languages } from './Shell';
@@ -47,9 +48,10 @@ export function ProfilePage({ prefs, setPrefs }: { prefs: Prefs; setPrefs: (u: (
       <legend>Taurus’s icon</legend>
       <div className="icon-choices" role="radiogroup" aria-label="Icon">
         {(['letters', 'mascot'] as const).map(kind => <button key={kind} type="button" role="radio" aria-checked={(profile.icon ?? 'letters') === kind} className="icon-choice"
-          style={{ color: hex }} onClick={() => setProfile({ icon: kind === 'letters' ? undefined : kind })}>
-          {kind === 'letters' ? <Logo height={34} /> : <Taurus size={40} label="Taurus" />}
-          <span>{kind === 'letters' ? 'TAURUS letters' : 'Taurus'}</span>
+          onClick={() => setProfile({ icon: kind === 'letters' ? undefined : kind })}>
+          {/* The icon on a plate that contrasts with its colour, so a white or a black icon both show. */}
+          <span className="icon-plate" style={{ color: hex, background: inkOn(hex) }}>{kind === 'letters' ? <Logo height={30} /> : <Taurus size={40} label="Taurus" />}</span>
+          <span className="icon-name">{kind === 'letters' ? 'Letters' : 'Mascot'}</span>
         </button>)}
       </div>
       <div className="icon-colors" role="radiogroup" aria-label="Icon colour">

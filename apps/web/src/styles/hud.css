@@ -137,7 +137,7 @@
 :root[data-resting] :is(.hud-turn, .particle-orb, .hud-status .hud-dot, .ring-a, .ring-b) { animation-play-state: paused; }
 /* The orb at rest, once its dots have settled into the logo: the canvas stops drawing and this turns the finished
    picture the way the drawing swayed (about 18 degrees either way, every 16 seconds). */
-.particle-orb[data-still] { will-change: transform; animation: orb-sway 16.3s ease-in-out infinite; }
+.particle-orb[data-still] { animation: orb-sway 16.3s ease-in-out infinite; }
 @keyframes orb-sway { 0% { transform: perspective(900px) rotateY(0deg); } 25% { transform: perspective(900px) rotateY(18deg); } 50% { transform: perspective(900px) rotateY(0deg); } 75% { transform: perspective(900px) rotateY(-18deg); } 100% { transform: perspective(900px) rotateY(0deg); } }
 
 /* Still while Taurus is idle (November 20, 2026, measured in the desktop app): anything moving makes the whole window,

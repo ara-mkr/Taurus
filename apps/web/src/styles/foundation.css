@@ -1,5 +1,12 @@
-/* UI V2 foundation (split out of interface.css, December 18, 2026): tokens, controls, the rail, surfaces, menus and
-   the chat bar. Loaded first of the three V2 layers; home.css and pages.css come after it. */
+/* UI V2 foundation (split out of interface.css, December 18, 2026): tokens, type, controls, surfaces, the rail, the
+   top bar, menus, the dock and the chat bar. Loaded first of the V2 layers; home.css, pages.css and settings.css come
+   after it and build on what is here.
+
+   How it layers. Element defaults (button, input, h2, the focus ring) are written :where(:root[data-ui="v2"]) element,
+   so they weigh only as much as the element itself: they beat the same rules in app.css and glass.css (loaded earlier)
+   and lose to any component rule, so a component that says "border: 0" keeps it. The parts of the shell this file owns
+   (rail, top bar, chat bar, dock, menus) are written :root[data-ui="v2"] .part, which beats the older files. */
+
 /* The switch is shared by both interfaces. Each preview uses its own surface and corner style. */
 .ui-version-options {
   display: grid;
@@ -26,7 +33,7 @@
   cursor: pointer;
 }
 .ui-version-choice:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-.ui-version-choice:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+.ui-version-choice:has(:focus-visible) { outline: 2px solid var(--focus-ring, var(--ink)); outline-offset: 3px; }
 .ui-version-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 0 3px 3px; }
 .ui-version-label strong { font-size: 16px; }
 .ui-version-label > span { color: var(--ink-2); font-size: 13px; }
@@ -46,7 +53,8 @@
 .ui-version-preview[data-preview="v1"] > span { border-radius: 0; border: 1px solid #354457; box-shadow: 2px 2px #354457; }
 .ui-version-preview[data-preview="v1"] > :first-child { background: #354457; }
 
-/* UI V2 uses opaque warm neutrals with the existing palette available for control accents. */
+/* ---------- Tokens ---------- */
+/* Opaque warm neutrals in every palette: the page is always the same paper, a palette changes only the accent. */
 :root[data-ui="v2"]:not([data-look="old"]),
 :root[data-ui="v2"][data-palette]:not([data-look="old"]) {
   --v2-paper-light: #f5f4f0;
@@ -70,14 +78,17 @@
   --ink: light-dark(var(--v2-ink-light), var(--v2-ink-dark));
   --ink-2: light-dark(var(--v2-muted-light), var(--v2-muted-dark));
   --rule: light-dark(var(--v2-rule-light), var(--v2-rule-dark));
-  --rule-strong: var(--ink-2);
+  /* A "strong" rule is the outline grey, not ink: section rules and hovered borders stay quiet. */
+  --rule-strong: var(--v2-outline);
   --wash: light-dark(var(--v2-subtle-light), var(--v2-subtle-dark));
   --glass: var(--surface);
   --glass-strong: var(--surface);
   --glass-border: var(--rule);
   --glass-edge: transparent;
   --glass-shine: transparent;
-  --shadow: 0 2px 4px #12160e08, 0 10px 28px #12160e0c;
+  /* One short shadow for things that float over the page (menus, the chat bar, the answer panel). No glow. */
+  --shadow-float: 0 1px 2px light-dark(#12160e10, #00000059), 0 6px 16px -4px light-dark(#12160e1c, #00000080);
+  --shadow: var(--shadow-float);
   --rail: var(--bg);
   --rail-2: var(--wash);
   --on-rail: var(--ink);
@@ -90,66 +101,334 @@
   --deck-right: clamp(278px, 25vw, 350px);
   --deck-gap: clamp(12px, 1.4vw, 20px);
 }
-:root[data-ui="v2"] { --taurus-blue: #ADD8F5; --on-taurus-blue: #16354A; }
-:root[data-ui="v2"]:not([data-palette]) { --accent: var(--taurus-blue); --on-accent: var(--on-taurus-blue); --spark: var(--ink-2); }
+
+/* The accent, one per palette and theme (Settings, Personalize, Accent colours). It marks the tab you are on, Talk,
+   the primary button and anything picked. --accent fills, --on-accent is the text on it (4.5:1 or more), --accent-tint
+   is the quiet version behind the current tab, --accent-strong is the accent dark enough to draw lines and rings with
+   (3:1 or more on the paper and on cards). Red (--signal) stays for "needs you now" only. */
+:root[data-ui="v2"]:not([data-look="old"]):not([data-palette]) {
+  --accent: #ADD8F5;
+  --on-accent: #16354A;
+  --accent-tint: light-dark(#D3E6F2, #33414B);
+  --accent-strong: light-dark(#2F6E9E, #8CC8F0);
+  --spark: var(--ink-2);
+}
+:root[data-ui="v2"][data-palette="black"]:not([data-look="old"]) {
+  --accent: light-dark(#1F201E, #EDEDE8);
+  --on-accent: light-dark(#FFFFFF, #141414);
+  --accent-tint: light-dark(#E4E4E1, #3A3B39);
+  --accent-strong: light-dark(#1F201E, #EDEDE8);
+}
+:root[data-ui="v2"][data-palette="white"]:not([data-look="old"]) {
+  --accent: light-dark(#D7DDE5, #3E444E);
+  --on-accent: light-dark(#15181D, #F5F7FA);
+  --accent-tint: light-dark(#E6E9ED, #33373D);
+  --accent-strong: light-dark(#4A5566, #C9D2DE);
+}
+:root[data-ui="v2"][data-palette="pinkblue"]:not([data-look="old"]) {
+  --accent: light-dark(#FFC1DC, #F57EB6);
+  --on-accent: light-dark(#1E2A38, #1E1420);
+  --accent-tint: light-dark(#D6EBF8, #213A52);
+  --accent-strong: light-dark(#B8487F, #F57EB6);
+}
+:root[data-ui="v2"][data-palette="crimson"]:not([data-look="old"]) {
+  --accent: light-dark(#7A1626, #A3283C);
+  --on-accent: #FFF1F3;
+  --accent-tint: light-dark(#F8DCE4, #48242F);
+  --accent-strong: light-dark(#7A1626, #F28DB8);
+}
+:root[data-ui="v2"] {
+  /* Older names for the same colour, so rules written against them follow the palette too. */
+  --taurus-blue: var(--accent);
+  --on-taurus-blue: var(--on-accent);
+  --focus-ring: var(--accent-strong);
+}
 :root[data-ui="v2"][data-theme="dark"] { --v2-orb-rgb: 241, 240, 233; }
 @media (prefers-color-scheme: dark) {
   :root[data-ui="v2"]:not([data-theme="light"]) { --v2-orb-rgb: 241, 240, 233; }
 }
-:root[data-ui="v2"] :where(button:not(.deck-logo, .taurus-button, .bot-box, .profile-button), .button, a.text-button, .event-link) {
+
+/* ---------- Type: SF Pro for everything you read and press; Mona Sans only for a page's title ---------- */
+:where(:root[data-ui="v2"]) p { text-wrap: pretty; }
+:where(:root[data-ui="v2"]) h2 { font-size: var(--text-title); font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+:where(:root[data-ui="v2"]) h3 { font-size: var(--text-lead); font-weight: 600; line-height: 1.3; }
+/* A page's h1 is the first big text on it. Components with their own h1 style (the Deck's headline) keep theirs. */
+:where(:root[data-ui="v2"]) main h1,
+:root[data-ui="v2"] :is(.page-head, .page-title) h1 {
+  font-family: var(--display);
+  font-size: var(--display-page);
+  font-stretch: var(--display-stretch);
+  font-weight: var(--display-weight);
+  font-optical-sizing: auto;
+  line-height: 1.08;
+  letter-spacing: var(--display-tracking);
+  text-wrap: balance;
+}
+
+/* ---------- The focus ring: one, everywhere ---------- */
+:where(:root[data-ui="v2"]) :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* Components may move the ring in or out, but it is always this colour. On the red ringing screen it is white. */
+:root[data-ui="v2"] :focus-visible { outline-color: var(--focus-ring); }
+:root[data-ui="v2"] .ring :focus-visible { outline-color: #FFF; }
+
+/* ---------- Buttons ---------- */
+/* Default: a quiet outline. 36 px tall (44 on a touch screen), a 14 px squircle, colour-only transitions. */
+:where(:root[data-ui="v2"]) button,
+:where(:root[data-ui="v2"]) .button {
+  min-height: 36px;
+  padding: 0 14px;
   border: 1px solid var(--v2-outline);
-  border-radius: 14px;
-  corner-shape: squircle;
-}
-:root[data-ui="v2"] :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), textarea, select) {
-  border-color: var(--rule);
-  border-radius: 14px;
-  corner-shape: squircle;
-}
-:root[data-ui="v2"] :where(input, textarea, select):focus-visible {
-  border-color: var(--ink-2);
-  outline: 2px solid var(--ink-2);
-  outline-offset: 2px;
-}
-:root[data-ui="v2"] :is(.skip-link, .ring-primary, .ring-secondary, .copy, .setup-signin) { border-radius: 14px; }
-:root[data-ui="v2"] :where(.text-button, .event-link) {
-  min-height: 32px;
-  padding: 5px 10px;
   background: var(--surface);
+  font-weight: 550;
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), scale var(--dur-press) var(--ease-out);
+}
+:where(:root[data-ui="v2"]) button:where(:not(:disabled):hover),
+:where(:root[data-ui="v2"]) .button:where(:hover) { background-color: var(--wash); }
+:root[data-ui="v2"] :where(button:not(.deck-logo, .taurus-button, .bot-box, .profile-button, .text-button), .button) {
+  border-radius: 14px;
+  corner-shape: squircle;
+}
+/* Pressed, in the same frame. */
+:where(:root[data-ui="v2"] :is(button, .button, summary, .rail-list a):not(:disabled):active) { scale: .97; }
+:where(:root[data-ui="v2"]) :is(button, .button):where(:disabled, .disabled) { opacity: .45; cursor: not-allowed; }
+
+/* Primary: the accent, never a black or white slab. */
+:root[data-ui="v2"] :is(.primary, button.primary) {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+:root[data-ui="v2"] :is(.primary, button.primary):hover:not(:disabled) { background: color-mix(in oklab, var(--accent) 88%, var(--on-accent)); }
+:root[data-ui="v2"] .ring .approval button.primary { border-color: #FFF; background: #FFF; color: var(--ring); }
+
+/* Text buttons: words with no box until you point at them. */
+:where(:root[data-ui="v2"]) .text-button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
   font-weight: 550;
   text-decoration: none;
 }
-:root[data-ui="v2"] .profile-button .avatar { background: var(--wash); box-shadow: none; }
-:root[data-ui="v2"] .event-link { display: inline-flex; align-items: center; white-space: nowrap; }
+:where(:root[data-ui="v2"]) a.text-button { display: inline-flex; align-items: center; }
+:where(:root[data-ui="v2"]) .text-button:where(:not(:disabled):hover) { background-color: var(--wash); color: var(--ink); }
+
+/* Danger: signal-coloured words, a faint signal wash on hover. */
+:where(:root[data-ui="v2"]) .danger { color: var(--signal); }
+:where(:root[data-ui="v2"]) .danger:where(:not(:disabled):hover) { background-color: color-mix(in srgb, var(--signal) 10%, var(--surface)); }
+
+/* A calendar row's Join or Open link: a small outlined button. */
+:root[data-ui="v2"] .event-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--v2-outline);
+  border-radius: 12px;
+  corner-shape: squircle;
+  background: var(--surface);
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+:root[data-ui="v2"] :is(.skip-link, .ring-primary, .ring-secondary, .copy, .setup-signin) { border-radius: 14px; }
+@media (pointer: coarse) {
+  :where(:root[data-ui="v2"]) button,
+  :where(:root[data-ui="v2"]) .button { min-height: 44px; }
+  :where(:root[data-ui="v2"]) .text-button { min-height: 40px; }
+}
+
+/* ---------- Fields ---------- */
+:where(:root[data-ui="v2"]) input:not([type]),
+:where(:root[data-ui="v2"]) input[type="text"],
+:where(:root[data-ui="v2"]) input[type="url"],
+:where(:root[data-ui="v2"]) input[type="email"],
+:where(:root[data-ui="v2"]) input[type="search"],
+:where(:root[data-ui="v2"]) input[type="password"],
+:where(:root[data-ui="v2"]) input[type="number"],
+:where(:root[data-ui="v2"]) input[type="time"],
+:where(:root[data-ui="v2"]) input[type="date"],
+:where(:root[data-ui="v2"]) input[type="tel"],
+:where(:root[data-ui="v2"]) textarea,
+:where(:root[data-ui="v2"]) select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--v2-outline);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+:where(:root[data-ui="v2"]) textarea { padding-block: 10px; line-height: 1.45; }
+:root[data-ui="v2"] :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]), textarea, select) {
+  border-radius: 14px;
+  corner-shape: squircle;
+}
+/* A field you are typing in hugs the ring colour (no gap), so a long form doesn't flicker with rings. */
+:root[data-ui="v2"] :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select):focus-visible {
+  border-color: var(--focus-ring);
+  outline: none;
+  box-shadow: 0 0 0 1px var(--focus-ring);
+}
+:where(:root[data-ui="v2"]) ::placeholder { color: var(--ink-2); opacity: 1; }
+
+/* Checkboxes and radios: native, 18 px, in the accent. */
+:where(:root[data-ui="v2"]) input:where([type="checkbox"], [type="radio"]) { width: 18px; height: 18px; margin: 0; flex: none; }
+:root[data-ui="v2"] :is(input[type="checkbox"], input[type="radio"]):not([role="switch"]) { accent-color: var(--accent-strong); cursor: pointer; }
+:root[data-ui="v2"] :is(input[type="range"], .range input, .tile-slider, .taurus-voice-pace input) { accent-color: var(--accent-strong); }
+
+/* Switches (input role="switch"): a track and a thumb; on is the accent. */
+:root[data-ui="v2"] input[type="checkbox"][role="switch"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--v2-outline);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+:root[data-ui="v2"] input[type="checkbox"][role="switch"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFF;
+  box-shadow: 0 1px 2px #0000004d;
+  transform: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+:root[data-ui="v2"] input[type="checkbox"][role="switch"]:checked { background: var(--accent-strong); }
+:root[data-ui="v2"] input[type="checkbox"][role="switch"]:checked::after { transform: translateX(16px); background: #FFF; }
+:root[data-ui="v2"] input[type="checkbox"][role="switch"]:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Segmented controls: one track, no border on the parts, the picked part in the accent ----------
+   Home's Light and Dark, the AI page's tabs, Connections' Where to connect, the dock's Browser and Activity. */
+:root[data-ui="v2"] :is(.deck-theme, .seg, .ai-tabs, .dock-tabs) {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  corner-shape: squircle;
+  background: var(--wash);
+  box-shadow: none;
+}
+:root[data-ui="v2"] :is(.deck-theme, .seg, .ai-tabs, .dock-tabs) > button {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  corner-shape: squircle;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font);
+  font-size: var(--text-small);
+  font-weight: 550;
+  text-decoration: none;
+  box-shadow: none;
+}
+:root[data-ui="v2"] :is(.deck-theme, .seg, .ai-tabs, .dock-tabs) > button:hover:not(:disabled, [aria-checked="true"], [aria-selected="true"]) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+:root[data-ui="v2"] :is(.deck-theme, .seg, .ai-tabs, .dock-tabs) > button:is([aria-checked="true"], [aria-selected="true"]) {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: none;
+}
+:root[data-ui="v2"] :is(.deck-theme, .seg, .ai-tabs, .dock-tabs) > button:focus-visible { outline-offset: 1px; }
+/* Filter chips (Connections' Show row, a chart's range, the news topics): picked is the accent too. */
+:root[data-ui="v2"] :is(.app-filters button, .ranges .text-button, .filters .text-button)[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+
+/* ---------- Surfaces: one card ---------- */
+/* Page-level cards: the surface, a 1 px rule, a 32 px squircle, no shadow. */
+:root[data-ui="v2"] :is(.deck-win, .card, .glass, .dock, .sheet, .builder, .approval-tray, main.ask, main.connections, main.phone, main.settings-page) {
+  border: 1px solid var(--rule);
+  border-radius: var(--v2-radius);
+  corner-shape: squircle;
+  background: var(--surface);
+  box-shadow: none;
+}
+/* Floating layers: the same surface and rule, a 20 px squircle, one short shadow. */
+:root[data-ui="v2"] :is(.profile-menu, .chat-panel, .voice-strip, .attach-menu, .approval-tray) {
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  corner-shape: squircle;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+:root[data-ui="v2"] .approval-tray { border-radius: 24px; }
+/* The old tile board's lift, sheen and entrance don't belong on a calm card. */
+:root[data-ui="v2"] .card { animation: none; transition: none; }
+:root[data-ui="v2"] .card:hover { transform: none; }
+:root[data-ui="v2"] .card::after { content: none; }
+/* Dialogs: a short rise, and a plain dim behind them (a full-screen blur cost a frame on every open). */
+:root[data-ui="v2"] .sheet[open] { animation: v2-rise var(--dur-panel) var(--ease-out); }
+:root[data-ui="v2"] .sheet::backdrop { background: #0c0e0b52; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@keyframes v2-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes v2-pop { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+
+/* ---------- The rail ---------- */
 :root[data-ui="v2"] :is(.rail-panel, .topbar)::before { display: none; }
 :root[data-ui="v2"] .rail-panel { border-right: 1px solid var(--rule); }
-:root[data-ui="v2"] .rail-list { gap: 5px; }
+:root[data-ui="v2"] .rail-list { gap: 4px; }
 :root[data-ui="v2"] :is(.rail-list a, .rail-list button, .rail-expand) {
   min-height: 44px;
   gap: 10px;
   border: 0;
-  border-radius: 15px;
+  border-radius: 14px;
   corner-shape: squircle;
   background: transparent;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  font-weight: 500;
   box-shadow: none;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), scale var(--dur-press) var(--ease-out);
 }
+:root[data-ui="v2"] :is(.rail-list a, .rail-list button):active { transform: none; }
 :root[data-ui="v2"] .rail-expand {
   justify-content: flex-start;
   margin-bottom: 8px;
   padding: 0 12px;
-  color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--text-meta);
 }
+/* The page you're on, and a panel that's open: the accent's tint, ink, a little heavier. */
 :root[data-ui="v2"] .rail-list :is([aria-current="page"], [aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--taurus-blue) 18%, transparent);
+  background: var(--accent-tint);
   color: var(--ink);
+  font-weight: 600;
+  box-shadow: none;
 }
-:root[data-ui="v2"] :is(.rail-list a, .rail-list button, .rail-expand):hover:not(:disabled) {
-  background: var(--surface);
-  box-shadow: 0 2px 8px light-dark(#25282214, #0004);
+:root[data-ui="v2"] :is(.rail-list a, .rail-list button, .rail-expand):hover:not(:disabled, [aria-current="page"], [aria-pressed="true"]) {
+  background: var(--wash);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
+:root[data-ui="v2"] :is(.rail-list a, .rail-list button, .rail-expand):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 :root[data-ui="v2"] .rail .soft-icon { width: 24px; height: 24px; }
 :root[data-ui="v2"] .rail-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-ui="v2"] .rail-list [aria-current="page"]::after { content: none; }
+/* Groups: where you go, then what Taurus does, then Settings, split by a rule. */
+:root[data-ui="v2"] :is(.rail-taurus, .rail-now) { margin-top: 10px; padding-top: 10px; border-top-color: var(--rule); }
 .rail-tooltip { display: none; }
 @media (min-width: 701px) {
   :root[data-ui="v2"][data-rail="compact"] .rail-tooltip {
@@ -161,11 +440,12 @@
     max-width: 240px;
     padding: 6px 10px;
     border: 1px solid var(--rule);
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--surface);
     color: var(--ink);
-    box-shadow: 0 4px 14px light-dark(#2528221F, #0005);
-    font-size: 13px;
+    box-shadow: var(--shadow-float);
+    font-size: var(--text-meta);
+    font-weight: 500;
     line-height: 1.35;
     pointer-events: none;
   }
@@ -184,95 +464,247 @@
   }
   :root[data-ui="v2"][data-rail="compact"] .rail-doing { display: grid; gap: 4px; }
   :root[data-ui="v2"][data-rail="compact"] .rail-list .rail-doing-extra { min-height: 34px; }
+  /* The label is clipped to a pixel in the compact rail, so its pulse would only keep the compositor busy. */
+  :root[data-ui="v2"][data-rail="compact"] .rail-doing-text { animation: none; }
 }
-:root[data-ui="v2"] .rail-list [aria-current="page"]::after { content: none; }
-:root[data-ui="v2"] :is(.rail-taurus, .rail-now) { border-top-color: var(--rule); }
 .soft-icon { display: block; flex: none; }
 
-:root[data-ui="v2"] :is(.deck-win, .card, .glass, .dock, .sheet, .builder, .approval-tray, main.ask, main.connections, main.phone, main.settings-page) {
-  border: 1px solid var(--rule);
-  border-radius: var(--v2-radius);
+/* ---------- The top bar: a quiet strip (the date and time, Taurus's one line, you) ---------- */
+:root[data-ui="v2"] .topbar {
+  min-height: 60px;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--bg);
+}
+:root[data-ui="v2"] .top-when {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root[data-ui="v2"] .top-when-short { display: none; }
+:root[data-ui="v2"] .top-line { max-width: min(420px, 40vw); color: var(--ink-2); font-size: var(--text-small); font-weight: 500; }
+:root[data-ui="v2"] .top-line[data-needs] { color: var(--ink); font-weight: 600; }
+:root[data-ui="v2"] .profile-button { transition: scale var(--dur-press) var(--ease-out); }
+:root[data-ui="v2"] .profile-button:hover:not(:disabled) { transform: none; }
+:root[data-ui="v2"] .profile-button:focus-visible { outline-offset: 3px; }
+:root[data-ui="v2"] .avatar { background: var(--wash); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink); font-weight: 600; }
+:root[data-ui="v2"] .profile-button:hover .avatar { box-shadow: inset 0 0 0 1px var(--v2-outline); }
+/* Once the page scrolls under the strip, a hairline shows where it ends (opacity only, driven by the scroll). */
+@supports (animation-timeline: scroll()) {
+  :root[data-ui="v2"] .topbar::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--rule);
+    opacity: 0;
+    pointer-events: none;
+    animation: v2-edge linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 32px;
+  }
+}
+@keyframes v2-edge { to { opacity: 1; } }
+
+/* ---------- The profile menu ---------- */
+:root[data-ui="v2"] .profile-menu {
+  width: 280px;
+  padding: 6px;
+  transform-origin: top right;
+  animation: v2-pop var(--dur-fast) var(--ease-out);
+}
+:root[data-ui="v2"] .profile-who { gap: 12px; margin: 0; padding: 8px; border-bottom: 0; border-radius: 14px; corner-shape: squircle; }
+:root[data-ui="v2"] .profile-who:hover { background: var(--wash); }
+:root[data-ui="v2"] .profile-who:focus-visible { outline-offset: -2px; }
+:root[data-ui="v2"] .profile-menu > ul { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .profile-menu li :is(a, .profile-row),
+:root[data-ui="v2"] .profile-langs button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
   corner-shape: squircle;
-  background: var(--surface);
+  background: none;
+  color: var(--ink);
+  font-weight: 450;
+  text-decoration: none;
+}
+:root[data-ui="v2"] .profile-menu li :is(a, .profile-row):hover,
+:root[data-ui="v2"] .profile-langs button:hover { background: var(--wash); }
+:root[data-ui="v2"] .profile-langs button[aria-pressed="true"] { background: var(--accent-tint); font-weight: 600; }
+:root[data-ui="v2"] .profile-menu li :is(a, button):focus-visible { outline-offset: -2px; }
+
+/* ---------- The dock: Taurus's browser and his activity, on the same surface as everything else ---------- */
+:root[data-ui="v2"] .dock { animation: v2-dock-in var(--dur-panel) var(--ease-out); }
+@keyframes v2-dock-in { from { opacity: 0; transform: translateX(12px); } }
+:root[data-ui="v2"] .dock-head { min-height: 56px; padding: 10px 10px 10px 12px; border-bottom: 1px solid var(--rule); }
+:root[data-ui="v2"] .browser { gap: 10px; padding: 14px; }
+:root[data-ui="v2"] .browser-bar { gap: 6px; }
+:root[data-ui="v2"] .browser-bar input { min-height: 36px; padding-block: 6px; }
+:root[data-ui="v2"] .browser-bar .text-button { padding: 4px 8px; }
+:root[data-ui="v2"] .browser-bar button[type="submit"] { min-height: 36px; }
+:root[data-ui="v2"] .browser-view { border-radius: 16px; corner-shape: squircle; box-shadow: 0 0 0 1px var(--rule); }
+:root[data-ui="v2"] .browser-loading { background: var(--accent-strong); }
+:root[data-ui="v2"] .browser-empty { gap: 12px; }
+:root[data-ui="v2"] .browser-foot { align-items: center; color: var(--ink-2); }
+/* Activity reads as a list on the card, in SF Pro, not as a black terminal. */
+:root[data-ui="v2"] .terminal {
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
+  color: var(--ink);
+  font: var(--text-small)/1.45 var(--font);
 }
-
-/* Segmented controls (Home's Light and Dark). */
-:root[data-ui="v2"] .deck-theme { gap: 4px; padding: 3px; border: 0; border-radius: 100px; background: var(--wash); }
-:root[data-ui="v2"] .deck-theme button { min-height: 34px; border: 1px solid var(--v2-outline); border-radius: 100px; color: var(--ink-2); }
-:root[data-ui="v2"] .deck-theme button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: none; }
-
-:root[data-ui="v2"] :is(.profile-menu, .chat-panel, .voice-strip, .attach-menu) {
-  border-color: var(--rule);
-  border-radius: 20px;
-  box-shadow: var(--shadow);
+:root[data-ui="v2"] .terminal-lines { padding: 4px 14px 14px; scrollbar-color: var(--rule) transparent; }
+:root[data-ui="v2"] .terminal-empty { max-width: 44ch; padding: 18px 16px; color: var(--ink-2); }
+:root[data-ui="v2"] .terminal .line {
+  grid-template-columns: 64px 44px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+  animation: v2-fade var(--dur-fast) var(--ease-out);
 }
+@keyframes v2-fade { from { opacity: 0; } }
+:root[data-ui="v2"] .terminal .line:first-child { border-top: 0; }
+:root[data-ui="v2"] .terminal :is(.line time, .line-kind, .line-ms, .line-detail) { color: var(--ink-2); }
+:root[data-ui="v2"] .terminal .line time { font-variant-numeric: tabular-nums; }
+:root[data-ui="v2"] .terminal .line.running .line-text { color: var(--ink); font-weight: 600; }
+:root[data-ui="v2"] .terminal .line.failed .line-text { color: var(--ink); }
+:root[data-ui="v2"] .terminal .line-state { color: var(--signal); font-weight: 600; }
+:root[data-ui="v2"] .terminal .cursor { display: none; }
 
-:root[data-ui="v2"] :is(.approval-tray, .voice-strip) { bottom: calc(var(--bar-bottom) + var(--composer-clearance)); }
-:root[data-ui="v2"] .chatbar-inner { width: min(680px, 100%); }
+/* ---------- The chat bar ---------- */
+/* Every page scrolls clear of the floating composer, however tall the draft makes it (Home and Bots, which fit one
+   screen on a desktop, set their own). */
+:root[data-ui="v2"] .stage:not(:has(> .deck, > .bots)) { padding-bottom: calc(var(--bar-bottom) + var(--composer-clearance) + var(--space-6)); }
+:root[data-ui="v2"] .chatbar-inner { width: min(680px, 100%); gap: 8px; }
 :root[data-ui="v2"] .composer-bar {
   align-items: flex-end;
   min-height: 64px;
   padding: 8px;
   gap: 6px;
-  border-color: var(--rule);
+  border: 1px solid var(--rule);
   border-radius: 32px;
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-float);
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
-:root[data-ui="v2"] .composer-bar:focus-within { border-color: var(--ink-2); box-shadow: var(--shadow); }
-:root[data-ui="v2"] .composer-bar.drop-over { outline: 2px dashed var(--ink); outline-offset: 3px; }
+:root[data-ui="v2"] .composer-bar:focus-within { border-color: var(--v2-outline); box-shadow: var(--shadow-float); }
+/* Typing: the bar hugs the ring colour, the same weight as a field's. */
+:root[data-ui="v2"] .composer-bar:has(textarea:focus-visible) { border-color: var(--focus-ring); box-shadow: var(--shadow-float), 0 0 0 1px var(--focus-ring); }
+:root[data-ui="v2"] .composer-bar.drop-over { outline: 2px dashed var(--accent-strong); outline-offset: 3px; }
 :root[data-ui="v2"] .composer-bar textarea { min-height: 46px; padding: 12px 4px; }
-:root[data-ui="v2"] .composer-bar textarea:focus-visible { outline-offset: -2px; border-radius: 10px; }
+:root[data-ui="v2"] .composer-bar textarea:focus-visible { outline: none; box-shadow: none; }
 :root[data-ui="v2"] .composer-bar :is(.fn-talk, .send, .attach-button) {
   display: inline-grid;
   place-items: center;
   width: 46px;
+  min-width: 46px;
   min-height: 46px;
   padding: 0;
   border: 1px solid var(--v2-outline);
   border-radius: 50%;
   corner-shape: round;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), scale var(--dur-press) var(--ease-out);
 }
-:root[data-ui="v2"] .composer-bar :is(.attach-button, .send) { background: var(--wash); color: var(--ink); }
-:root[data-ui="v2"] .composer-bar .send:disabled { opacity: .6; }
-:root[data-ui="v2"] .composer-bar .fn-talk { border-color: transparent; background: var(--taurus-blue); color: var(--on-taurus-blue); }
-:root[data-ui="v2"] .composer-bar .fn-talk:not(:disabled):hover { background: color-mix(in srgb, var(--taurus-blue) 87%, var(--on-taurus-blue)); }
-:root[data-ui="v2"] .composer-bar .fn-talk.on { box-shadow: inset 0 0 0 2px var(--on-taurus-blue); }
+:root[data-ui="v2"] .composer-bar .attach-button { background: var(--wash); color: var(--ink); }
+:root[data-ui="v2"] .composer-bar .attach-button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, var(--surface)); }
+/* Send: ink when there is something to send, a quiet wash when there isn't. */
+:root[data-ui="v2"] .composer-bar button.send { border-color: transparent; background: var(--ink); color: var(--surface); }
+:root[data-ui="v2"] .composer-bar button.send:hover:not(:disabled) { background: color-mix(in oklab, var(--ink) 84%, var(--surface)); }
+:root[data-ui="v2"] .composer-bar button.send:disabled { opacity: 1; border-color: var(--rule); background: var(--wash); color: color-mix(in srgb, var(--ink-2) 70%, transparent); cursor: default; }
+/* Talk: the accent. */
+:root[data-ui="v2"] .composer-bar .fn-talk { border-color: transparent; background: var(--accent); color: var(--on-accent); }
+:root[data-ui="v2"] .composer-bar .fn-talk:not(:disabled):hover { background: color-mix(in oklab, var(--accent) 86%, var(--on-accent)); }
+:root[data-ui="v2"] .composer-bar .fn-talk.on { box-shadow: inset 0 0 0 2px var(--on-accent); }
 :root[data-ui="v2"][data-insecure] .composer-bar .fn-talk { display: none; }
+:root[data-ui="v2"] .composer-bar .chat-show { align-self: center; font-size: var(--text-meta); }
 :root[data-ui="v2"] .attach-plus { position: relative; inset: auto; transform: none; }
-:root[data-ui="v2"] .attach-menu { left: 0; right: auto; bottom: calc(100% + 12px); min-width: 248px; padding: 6px; gap: 2px; border: 1px solid var(--rule); }
-/* Menu rows, not boxed buttons (December 5, 2026): the square-edge and v2 button outlines meant for the bar's round
-   buttons were boxing each row and drawing a heavy black focus square. Rows follow the card's curve (20 - 6 = 14 px). */
+/* The + menu: rows that follow the card's curve (20 - 6 = 14 px), never boxed buttons. */
+:root[data-ui="v2"] .attach-menu {
+  left: 0;
+  right: auto;
+  bottom: calc(100% + 12px);
+  min-width: 248px;
+  padding: 6px;
+  gap: 2px;
+  transform-origin: bottom left;
+  animation: v2-pop var(--dur-fast) var(--ease-out);
+}
 :root[data-ui="v2"] .composer-bar .attach-menu button {
+  justify-content: flex-start;
   min-height: 42px;
   padding: 0 14px;
   border: 0;
   border-radius: 14px;
-  corner-shape: round;
+  corner-shape: squircle;
   background: none;
   color: var(--ink);
   font-weight: 500;
 }
 :root[data-ui="v2"] .composer-bar .attach-menu button:hover:not(:disabled) { background: var(--wash); }
-:root[data-ui="v2"] .composer-bar .attach-menu button:focus-visible { outline: none; background: var(--wash); box-shadow: inset 0 0 0 1.5px var(--ink-2); }
-:root[data-ui="v2"] .composer-bar .chat-show { font-size: 13px; }
+:root[data-ui="v2"] .composer-bar .attach-menu button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; background: var(--wash); box-shadow: none; }
+:root[data-ui="v2"] .attach-chip { border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule), var(--shadow-float); }
 .send-progress { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: send-turn .8s linear infinite; }
 @keyframes send-turn { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { .send-progress { animation: none; } }
+/* The answer panel above the bar. */
+:root[data-ui="v2"] .chat-panel { animation: v2-rise var(--dur-panel) var(--ease-out); }
+:root[data-ui="v2"] .chat-panel-head { align-items: center; padding: 8px 8px 8px 18px; }
+:root[data-ui="v2"] .chat-panel-head h2 { font-size: var(--text-body); font-weight: 600; letter-spacing: 0; }
+:root[data-ui="v2"] .chat-panel-tools { gap: 2px; }
+/* What Taurus hears and says on pages other than Home, and the actions waiting for your OK: just above the bar. */
+:root[data-ui="v2"] .voice-strip { padding: 14px 16px; animation: v2-rise var(--dur-panel) var(--ease-out); }
+:root[data-ui="v2"] :is(.approval-tray, .voice-strip) { right: 20px; bottom: calc(var(--bar-bottom) + var(--composer-clearance)); }
+:root[data-ui="v2"] .approval-tray { padding: 14px 18px 10px; }
+:root[data-ui="v2"] .approval-tray .approval-actions { background: var(--surface); }
+@media (min-width: 1181px) {
+  /* Clear of the dock when it's open, instead of on top of it. */
+  :root[data-ui="v2"] .shell.with-dock ~ :is(.approval-tray, .voice-strip) { right: calc(var(--dock-w) + 24px); }
+}
+
+/* ---------- Motion at rest: nothing keeps the compositor busy while Taurus rests ---------- */
+:root[data-resting] :is(.rail-doing-text, .browser-loading, .send-progress, .cw-record) { animation-play-state: paused; }
+:root[data-resting] :is(.oxwin-progress span, .cw-ring .cw-arc) { transition: none; }
 
 @media (max-width: 700px) {
   :root[data-ui="v2"] .rail-expand { display: none; }
-  :root[data-ui="v2"] .dock { border-radius: 0; padding-bottom: calc(var(--bar-bottom) + var(--composer-clearance)); }
+  :root[data-ui="v2"] .topbar { min-height: 56px; gap: 10px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; }
+  :root[data-ui="v2"] .tabs-button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  :root[data-ui="v2"] .top-when-long { display: none; }
+  :root[data-ui="v2"] .top-when-short { display: inline; }
+  :root[data-ui="v2"] .dock { border: 0; border-radius: 0; padding-bottom: calc(var(--bar-bottom) + var(--composer-clearance)); }
+  :root[data-ui="v2"] :is(.approval-tray, .voice-strip) { right: 14px; left: 14px; width: auto; }
   :root[data-ui="v2"] .approval-tray { max-height: calc(100dvh - var(--bar-bottom) - var(--composer-clearance) - max(84px, env(safe-area-inset-top) + 72px)); }
-  :root[data-ui="v2"] .topbar { background: var(--bg); }
   :root[data-ui="v2"] .composer-bar { gap: 4px; padding: 7px; }
-  :root[data-ui="v2"] .composer-bar textarea { font-size: 16px; }
+  /* 16 px in every field on a phone, so iOS never zooms the page when you tap one. */
+  :root[data-ui="v2"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select) { font-size: 16px; }
 }
 @media (min-width: 701px) and (max-width: 1180px) {
-  :root[data-ui="v2"] .shell.with-dock .dock { padding-bottom: var(--composer-clearance); }
+  :root[data-ui="v2"] .shell.with-dock .dock { padding-bottom: var(--composer-clearance); box-shadow: var(--shadow-float); }
   :root[data-ui="v2"] .shell.with-dock + .chatbar { z-index: 46; }
 }
 @media (max-width: 360px) {
   :root[data-ui="v2"] .composer-bar textarea::placeholder { white-space: nowrap; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui="v2"] :is(.dock, .chat-panel, .profile-menu, .attach-menu, .voice-strip, .sheet[open], .terminal .line) { animation: none; }
+  :where(:root[data-ui="v2"] :is(button, .button, summary, .rail-list a):active) { scale: none; }
+  .send-progress { animation: none; }
 }

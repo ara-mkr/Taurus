@@ -22,7 +22,9 @@ export function useActivity() {
   return entries;
 }
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+// One formatter for every line: making one per line on each render showed up in the streaming profile (December 18, 2026).
+const clockTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const time = (iso: string) => clockTime.format(new Date(iso));
 const kinds: Record<Activity['kind'], string> = { read: 'read', ai: 'think', tool: 'tool', browser: 'web', action: 'act', ring: 'ring', feed: 'watch', voice: 'voice', home: 'home', mac: 'mac' };
 const took = (ms?: number) => ms === undefined ? '' : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 
@@ -31,13 +33,13 @@ export function ActivityLog({ entries }: { entries: Activity[] }) {
   const follow = useRef(true);
   useEffect(() => { const el = box.current; if (el && follow.current) el.scrollTop = el.scrollHeight; }, [entries]);
   return <div className="terminal">
-    {entries.length === 0 ? <p className="terminal-empty">Nothing yet. Every time Taurus reads an app, thinks, browses or acts, a line appears here.</p>
+    {entries.length === 0 ? <p className="terminal-empty">Every time Taurus reads an app, thinks, browses or acts, a line appears here.</p>
       : <ol ref={box} className="terminal-lines" aria-label="Activity" onScroll={e => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }}>
         {entries.map(e => <li key={e.id} className={`line ${e.state}`}>
           <time dateTime={e.at}>{time(e.at)}</time>
           <span className="line-kind">{kinds[e.kind]}</span>
           <span className="line-text">{e.text}{e.state === 'running' && <span className="cursor" aria-hidden="true" />}{e.ms !== undefined && <span className="line-ms"> {took(e.ms)}</span>}
-            {e.state === 'failed' && <span className="sr-only"> failed</span>}
+            {e.state === 'failed' && <span className="line-state"> failed</span>}
             {e.detail && <span className="line-detail">{e.detail}</span>}
           </span>
         </li>)}
@@ -101,7 +103,7 @@ export function BrowserPane({ state }: { state: BrowserState | null }) {
       <input id="browser-address" type="text" value={address} onChange={e => setAddress(e.target.value)} placeholder="Address, or what to search for" autoComplete="off" spellCheck={false} />
       <button type="submit">Go</button>
     </form>
-    <p className="browser-who" aria-live="polite">{!open ? 'Read-only. Forms that would send anything are blocked.' : state?.loading ? `Loading ${state.url}` : state?.by === 'taurus' ? `Taurus is browsing ${state.title || state.url}` : `You’re driving · ${state?.title || state?.url}`}</p>
+    <p className="browser-who" aria-live="polite">{!open ? 'Read-only. Forms that would send anything are blocked.' : state?.loading ? `Loading ${state.url}` : state?.by === 'taurus' ? `Taurus is browsing ${state.title || state.url}` : `You’re driving: ${state?.title || state?.url}`}</p>
     {(error || state?.error) && <p className="problem">{error || state?.error}</p>}
     {open && state?.frame ? <div className="browser-view" tabIndex={0} onKeyDown={keys} onWheel={scroll} aria-label="Page in Taurus’s browser. Click, scroll and type to use it.">
       <img src={state.frame} alt={state.title ? `Page: ${state.title}` : 'The page Taurus has open'} onClick={click} draggable={false} />

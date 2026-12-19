@@ -54,19 +54,19 @@ function Section({ title, about, note, onChange }: { title: string; about: strin
 
   return <section className={`deck-win legal-section ${over ? 'drop-over' : ''}`} aria-labelledby={headId}
     onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave={() => setOver(false)} onDrop={drop}>
-    <header className="deck-bar"><h2 id={headId}>{title}</h2><span className="deck-count">{files.length ? `${files.length} ${files.length === 1 ? 'file' : 'files'}` : 'Empty'}</span></header>
+    <header className="legal-folder-head"><h2 id={headId}>{title}</h2><span className="deck-count">{files.length ? `${files.length} ${files.length === 1 ? 'file' : 'files'}` : 'Empty'}</span></header>
     <div className="legal-body">
       <p className="legal-about">{about}</p>
       {files.length > 0 && <ul className="legal-files">
         {files.map(f => <li key={f}>
           <span className="legal-ext" aria-hidden="true">{extOf(f)}</span>
-          <a className="legal-name" href={`/api/brain/file?name=${encodeURIComponent(f)}`} download={f}>{f}</a>
-          <button type="button" className="legal-remove" onClick={() => void remove(f)} aria-label={confirm === f ? `Remove ${f} for good` : `Remove ${f}`}>{confirm === f ? 'Sure?' : 'Remove'}</button>
+          <a className="legal-name" href={`/api/brain/file?name=${encodeURIComponent(f)}`} download={f} title={f}>{f}</a>
+          <button type="button" className="text-button legal-remove" data-confirm={confirm === f || undefined} onClick={() => void remove(f)} aria-label={confirm === f ? `Remove ${f} for good` : `Remove ${f}`}>{confirm === f ? 'Confirm' : 'Remove'}</button>
         </li>)}
       </ul>}
       <div className="legal-add">
-        <button type="button" className="deck-chip" onClick={() => input.current?.click()} disabled={Boolean(busy)}>{busy || 'Add files'}</button>
-        <span className="legal-hint">or drop them here</span>
+        <button type="button" onClick={() => input.current?.click()} disabled={Boolean(busy)}>{busy || 'Add files'}</button>
+        <span className="legal-hint">or drop them on this folder</span>
         <input ref={input} type="file" multiple hidden onChange={e => e.target.files && void add(e.target.files)} />
       </div>
       {problem && <p className="legal-problem" role="alert">{problem}</p>}
@@ -111,19 +111,19 @@ export function LegalPage() {
   return <main id="main" tabIndex={-1} className="legal deck-look">
     <header className="page-head legal-head">
       <h1>Legal</h1>
-      <p className="legal-sub">Resume, contracts, company papers, taxes and IDs. They stay on this Mac in your Brain, under Legal{loaded ? ` · ${total} ${total === 1 ? 'file' : 'files'}` : ''}.</p>
+      <p className="legal-sub">Resume, contracts, company papers, taxes and IDs. They stay on this Mac, filed in your Brain under Legal.{loaded && total > 0 ? ` ${total} ${total === 1 ? 'file' : 'files'} so far.` : ''}</p>
     </header>
-    {problem && <p className="legal-problem" role="alert">{problem} <button type="button" className="deck-chip" onClick={() => void load()}>Try again</button></p>}
-    {!loaded ? <p className="legal-sub">Opening your papers.</p> : <div className="legal-grid">
+    {problem && <p className="legal-problem" role="alert">{problem} <button type="button" onClick={() => void load()}>Try again</button></p>}
+    {!loaded ? <p className="legal-wait">Opening your folders.</p> : <div className="legal-grid">
       {SECTIONS.map(s => <Section key={s.title} title={s.title} about={s.about} note={notes[s.title] ?? null} onChange={n => setNotes(x => ({ ...x, [s.title]: n }))} />)}
-      {extra.map(t => <Section key={t} title={t} about="Your own section." note={notes[t] ?? null} onChange={n => setNotes(x => ({ ...x, [t]: n }))} />)}
+      {extra.map(t => <Section key={t} title={t} about="A folder you added." note={notes[t] ?? null} onChange={n => setNotes(x => ({ ...x, [t]: n }))} />)}
       <form className="deck-win legal-new" onSubmit={e => { e.preventDefault(); void addSection(); }}>
-        <header className="deck-bar"><h2>New section</h2></header>
+        <header className="legal-folder-head"><h2>New folder</h2></header>
         <div className="legal-body">
           <label className="legal-about" htmlFor="legal-new-name">A folder of your own, like Insurance or Immigration.</label>
           <div className="legal-add">
             <input id="legal-new-name" type="text" value={naming} maxLength={60} placeholder="Name" onChange={e => setNaming(e.target.value)} />
-            <button type="submit" className="deck-chip" disabled={!naming.trim()}>Add</button>
+            <button type="submit" disabled={!naming.trim()}>Add</button>
           </div>
         </div>
       </form>

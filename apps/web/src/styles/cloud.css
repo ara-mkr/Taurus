@@ -221,11 +221,13 @@
 /* ---------- Taurus becomes the widget ---------- */
 .cw-layer { position: absolute; left: 19%; top: 19%; width: 62%; aspect-ratio: 1; pointer-events: none; }
 .cw { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 100%; border-radius: 50%; color: var(--sky-ink);
-  animation: cw-in .5s cubic-bezier(.2, .9, .25, 1.1) both; }
-@keyframes cw-in { from { opacity: 0; scale: .86; filter: blur(6px); } }
+  animation: cw-in .2s cubic-bezier(.2, .8, .2, 1) both; }
+/* Scale and fade only: a blur in the entrance repainted the whole disc every frame. */
+@keyframes cw-in { from { opacity: 0; scale: .94; } }
 .cw-ring { position: absolute; inset: -3%; width: 106%; height: 106%; rotate: -90deg; overflow: visible; }
 .cw-track { fill: none; stroke: color-mix(in srgb, var(--sky-ink) 14%, transparent); stroke-width: 2.4; }
-.cw-arc { fill: none; stroke: var(--sky-ink); stroke-width: 2.6; stroke-linecap: round; transition: stroke-dasharray .9s linear; }
+/* Redrawn once a second; no transition, which ran on the main thread between ticks. */
+.cw-arc { fill: none; stroke: var(--sky-ink); stroke-width: 2.6; stroke-linecap: round; }
 .cw-ring.signal .cw-arc { stroke: var(--signal); animation: cw-alarm 1.2s ease-in-out infinite; }
 @keyframes cw-alarm { 50% { opacity: .35; } }
 .cw-big { font-size: clamp(30px, 4.4vw, 46px); font-weight: 650; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }

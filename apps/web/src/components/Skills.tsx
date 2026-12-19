@@ -28,7 +28,7 @@ export function Skills() {
   const host = (url: string) => { try { return new URL(url).host; } catch { return url; } };
 
   return <main id="main" tabIndex={-1} className="settings-page skills-page">
-    <div className="page-head"><h1>Skills</h1></div>
+    <div className="page-head"><h1>Skills and MCP servers</h1></div>
     {error && <p className="problem" role="alert">{error}</p>}
 
     <section aria-labelledby="skills-h">
@@ -45,7 +45,7 @@ export function Skills() {
         <label>What Taurus should do<textarea required rows={8} maxLength={20000} value={editing.instructions ?? ''} onChange={e => setEditing({ ...editing, instructions: e.target.value })} placeholder={'Three short sections: wins, misses, asks.\nNumbers first, from Stripe and the dashboard.\nUnder 200 words.'} /></label>
         <div className="actions"><button type="submit" className="primary" disabled={busy === 'skill'}>{busy === 'skill' ? 'Saving' : 'Save skill'}</button><button type="button" className="text-button" onClick={() => setEditing(null)}>Cancel</button></div>
       </form>}
-      {list && list.length === 0 && !editing && <p className="empty-line muted">No skills yet.</p>}
+      {list && list.length === 0 && !editing && <p className="empty-line muted">Skills you add show here. Write one with New skill, or add a SKILL.md file.</p>}
       <ul className="row-list">{list?.map(s => <li key={s.id} className="row">
         <div className="row-main"><p className="strong">{s.name}</p><p className="muted">{s.description || s.instructions.split('\n')[0].slice(0, 120)}</p></div>
         <label className="switch-label"><input type="checkbox" role="switch" checked={s.on} onChange={e => void run(s.id, () => api.saveSkill({ id: s.id, on: e.target.checked }), r => setList(r.skills))} /><span className="sr-only">{s.name} on</span></label>
@@ -63,7 +63,7 @@ export function Skills() {
         <label>Token, if it needs one<input type="password" autoComplete="off" value={server.token} onChange={e => setServer({ ...server, token: e.target.value })} placeholder="Optional" /></label>
         <button type="submit" className="primary" disabled={busy === 'mcp' || !server.url}>{busy === 'mcp' ? 'Connecting' : 'Add server'}</button>
       </form>
-      {mcp.length === 0 && <p className="empty-line muted">No MCP servers yet.</p>}
+      {mcp.length === 0 && <p className="empty-line muted">Servers you add show here with their tools. Paste an address above to add the first.</p>}
       <ul className="row-list">{mcp.map(m => <li key={m.id} className="row">
         <div className="row-main">
           <p className="strong">{m.name}</p>
@@ -102,7 +102,7 @@ export function Schedule() {
       <label>When<input type="text" required maxLength={80} value={when} onChange={e => setWhen(e.target.value)} placeholder="every weekday at 8am, tomorrow at 9, every Friday at 4pm" /></label>
       <button type="submit" className="primary" disabled={busy === 'add' || !task.trim()}>{busy === 'add' ? 'Saving' : 'Schedule'}</button>
     </form>
-    {list && list.length === 0 && <div className="schedule-ideas"><p className="muted">Ideas</p><ul>{ideas.map(([t, w]) => <li key={t}><button type="button" className="text-button" onClick={() => { setTask(t); setWhen(w); }}>{t}, {w}</button></li>)}</ul></div>}
+    {list && list.length === 0 && <div className="schedule-ideas"><p className="muted">Scheduled tasks show here with their next run. Start from one of these, or write your own above.</p><ul>{ideas.map(([t, w]) => <li key={t}><button type="button" className="text-button" onClick={() => { setTask(t); setWhen(w); }}>{t}, {w}</button></li>)}</ul></div>}
     <ul className="row-list">{list?.map(s => <li key={s.id} className="row">
       <div className="row-main">
         <p className="strong">{s.task}</p>

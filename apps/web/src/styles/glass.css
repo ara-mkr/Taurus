@@ -82,10 +82,10 @@ body { background: var(--bg); min-height: 100dvh; }
 /* Paused, not stopped, while Taurus rests (App.tsx): no jump when it wakes. */
 :root[data-resting] .backdrop span, :root[data-resting] .cloud, :root[data-resting] .sky-stars { animation-play-state: paused; }
 
-.glass, .rail-panel, .taurus-status, .profile-menu, .composer-bar, .chat-panel, .dock, .people-strip button, .subnav, .taurus-bubble, .card, .glass-button, .builder, .sheet, .approval-tray, main.ask, main.connections, main.phone, main.settings-page {
+/* No backdrop blur any more: every surface is opaque (deck.css, November 23, 2026), and a live blur under twenty-odd
+   panels was the costliest thing on screen. */
+.glass, .rail-panel, .taurus-status, .profile-menu, .composer-bar, .chat-panel, .dock, .people-strip button, .taurus-bubble, .card, .glass-button, .builder, .sheet, .approval-tray, main.ask, main.connections, main.phone, main.settings-page {
   background: var(--glass);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  backdrop-filter: blur(28px) saturate(160%);
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-edge), var(--shadow);
 }
@@ -99,11 +99,7 @@ button:hover:not(:disabled), .button:hover { border-color: var(--rule-strong); }
 input[type="text"], input[type="url"], input[type="email"], input[type="search"], input[type="password"], input[type="number"], input[type="time"], textarea, select { border-color: var(--glass-border); border-radius: 10px; background: var(--surface); }
 input:focus, textarea:focus, select:focus { border-color: var(--rule-strong); }
 
-/* Settings sub-navigation */
 .brand { display: inline-flex; align-items: center; padding: 6px 0; color: var(--ink); }
-.subnav a { padding: 7px 13px; border: 0; border-radius: 10px; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
-.subnav a:hover { color: var(--ink); background: var(--wash); }
-.subnav a[aria-current="page"] { color: var(--ink); background: var(--wash); box-shadow: inset 0 0 0 1px var(--glass-border); font-weight: 600; }
 .banner-problem { margin: 0 0 8px; padding: 0 28px; color: var(--signal); }
 
 /* Board */
@@ -291,8 +287,8 @@ main.board { max-width: 1440px; padding: 18px 20px 72px; }
 
 /* Sheets (dialogs) */
 .sheet { width: min(580px, calc(100vw - 32px)); max-height: min(80vh, 760px); padding: 0; border-radius: 22px; background: var(--glass-strong); color: var(--ink); }
-.sheet::backdrop { background: rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.sheet[open] { display: flex; flex-direction: column; animation: rise .35s cubic-bezier(.2, .7, .2, 1); }
+.sheet::backdrop { background: rgba(0, 0, 0, .4); }
+.sheet[open] { display: flex; flex-direction: column; animation: rise .2s cubic-bezier(.2, .8, .2, 1); }
 .sheet-head { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 22px 14px; border-bottom: 1px solid var(--rule); }
 .sheet-head h2 { font-size: 17px; }
 .sheet-body { overflow: auto; padding: 14px 22px 22px; }
@@ -306,7 +302,6 @@ main.board { max-width: 1440px; padding: 18px 20px 72px; }
 
 /* Pages: Ask and the settings pages sit on one glass panel. */
 main.ask, main.connections, main.phone, main.settings-page { max-width: 880px; margin: 16px auto 56px; padding: 36px 40px 40px; border-radius: 24px; }
-.subnav { display: flex; gap: 4px; max-width: 880px; margin: 20px auto 0; padding: 5px; border-radius: 15px; overflow-x: auto; }
 .settings-page .lede { color: var(--ink-2); }
 .choice { margin: 28px 0 0; padding: 0; border: 0; display: grid; gap: 10px; }
 .choice legend { margin-bottom: 10px; font-weight: 650; }
@@ -359,8 +354,6 @@ main.ask, main.connections, main.phone, main.settings-page { max-width: 880px; m
   .type-brief, .type-clock, .size-small { height: auto; max-height: 420px; }
   .size-small.type-trend, .size-small.type-inbox { height: auto; }
   main.ask, main.connections, main.phone, main.settings-page { margin: 12px 8px 40px; padding: 24px 18px 28px; border-radius: 20px; }
-  .subnav { margin: 14px 8px 0; }
-  .subnav a { padding: 7px 10px; }
   .quotes li { grid-template-columns: minmax(0, 1fr) minmax(64px, auto) 64px; }
   .q-spark { display: none; }
   .health-top { gap: 14px; }
@@ -427,7 +420,7 @@ main.standby { position: relative; }
 
 /* Can't reach the Mac: Taurus asleep, one sentence, one way to retry. */
 main.unreachable { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 100dvh; max-width: 40rem; padding: max(32px, env(safe-area-inset-top)) max(28px, 6vw) max(32px, env(safe-area-inset-bottom)); }
-main.unreachable h1 { font-size: clamp(30px, 7vw, 48px); line-height: 1.05; letter-spacing: -.02em; }
+main.unreachable h1 { font-size: clamp(30px, 7vw, 48px); }
 main.unreachable p { font-size: 17px; }
 .unreachable-taurus { margin-bottom: 18px; color: var(--ink); }
 
@@ -457,7 +450,7 @@ main.unreachable p { font-size: 17px; }
 .approval-tray-head h2 { font-size: 15px; font-weight: 600; }
 .approval-tray-head + .approval-tray-list .approval:first-child { border-top-color: var(--rule); }
 /* In the tray the buttons stay in view while the details scroll, so one tap is always enough. */
-.approval-tray .approval-actions { position: sticky; bottom: -10px; z-index: 1; margin: 0 -18px; padding: 10px 18px 12px; background: var(--glass-strong); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.approval-tray .approval-actions { position: sticky; bottom: -10px; z-index: 1; margin: 0 -18px; padding: 10px 18px 12px; background: var(--glass-strong); }
 @media (max-width: 700px) {
   /* Up to the space between the top bar and the floating Talk button, so one card reads whole without scrolling. */
   .approval-tray { right: 14px; left: 14px; width: auto; bottom: calc(var(--bar-bottom) + 76px); max-height: calc(100dvh - var(--bar-bottom) - 76px - max(84px, calc(env(safe-area-inset-top) + 72px))); }
@@ -570,13 +563,13 @@ main.connections.directory { max-width: 1120px; }
 .oxwins { position: fixed; top: 76px; right: 20px; z-index: 45; display: flex; flex-direction: column; gap: 12px; width: min(372px, calc(100vw - 28px)); max-height: calc(100dvh - 180px); overflow: visible; pointer-events: none; }
 .oxwin { position: relative; overflow: hidden; padding: 12px 16px 14px; border-radius: var(--r-panel); pointer-events: auto; isolation: isolate;
   background: color-mix(in srgb, var(--glass) 70%, transparent);
-  -webkit-backdrop-filter: blur(40px) saturate(190%) brightness(1.04); backdrop-filter: blur(40px) saturate(190%) brightness(1.04);
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 1px color-mix(in srgb, var(--glass-shine) 40%, transparent), inset 0 -18px 30px -24px var(--glass-shine), 0 0 0 1px var(--glass-edge), var(--shadow);
-  animation: oxwin-in .46s cubic-bezier(.2, .9, .25, 1.12) both; }
-.oxwin.leaving { animation: oxwin-out .22s ease-in both; }
-@keyframes oxwin-in { from { opacity: 0; transform: translateY(-14px) scale(.92); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes oxwin-out { to { opacity: 0; transform: translateY(-8px) scale(.96); filter: blur(4px); } }
+  animation: oxwin-in .24s cubic-bezier(.2, .9, .25, 1.12) both; }
+.oxwin.leaving { animation: oxwin-out .16s ease-in both; }
+/* Opacity and transform only: the blur these keyframes used to carry repainted the window on every frame. */
+@keyframes oxwin-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes oxwin-out { to { opacity: 0; transform: translateY(-6px) scale(.97); } }
 /* The album art, blurred far back, so the window takes the record's light. */
 .oxwin-wash { position: absolute; inset: -30%; z-index: -1; width: 160%; height: 160%; object-fit: cover; filter: blur(46px) saturate(140%); opacity: .34; pointer-events: none; }
 .oxwin-head { display: flex; align-items: baseline; gap: 10px; margin: 0 -4px 6px; padding: 0 4px; cursor: grab; touch-action: none; user-select: none; }
@@ -641,7 +634,6 @@ main.connections.directory { max-width: 1120px; }
 .house-scenes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .house-scenes .scene { min-height: 44px; padding: 0 18px; border-radius: 16px; font-size: 15px; font-weight: 600;
   background: color-mix(in srgb, var(--glass) 80%, transparent); border: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
   box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-edge);
   transition: transform .18s cubic-bezier(.2, .8, .2, 1), background-color .2s; }
 .house-scenes .scene:active { transform: scale(.96); }
@@ -650,7 +642,6 @@ main.connections.directory { max-width: 1120px; }
 
 .tile { --lamp: transparent; --lamp-strength: 0%; position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 112px; padding: 4px; border-radius: 22px; overflow: hidden; isolation: isolate;
   background: color-mix(in srgb, var(--glass) 76%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-edge), 0 18px 34px -26px rgba(0, 0, 0, .7);
   transition: box-shadow .45s ease, border-color .45s ease, transform .2s cubic-bezier(.2, .8, .2, 1); }
@@ -701,13 +692,13 @@ button.tile-main:hover:not(:disabled) { border: 0; background: var(--wash); }
 @media (max-width: 700px) { .taurus-voice-pick { grid-template-columns: auto minmax(0, 1fr); } .taurus-voice-pick .muted { grid-column: 2; } }
 
 /* ---------- Ask, November 6, 2026: Taurus large and quiet in the middle, then a plain chat ---------- */
-main.ask.ask-empty { position: relative; z-index: 1; display: grid; place-items: center; min-height: calc(100dvh - 220px); background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+main.ask.ask-empty { position: relative; z-index: 1; display: grid; place-items: center; min-height: calc(100dvh - 220px); background: none; border: 0; box-shadow: none; }
 .ask-hero { display: grid; justify-items: center; gap: 14px; padding: 48px 16px 120px; text-align: center; }
 /* Room above the horns, so a breath or a blink never touches anything. */
 .ask-taurus { display: grid; place-items: center; width: 260px; height: 230px; padding-top: 30px; margin-bottom: 4px; border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--ink) 9%, transparent), transparent); color: var(--ink); }
 .ask-taurus .taurus { opacity: .92; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .35)); }
-.ask-hero h1 { font-size: clamp(26px, 3.2vw, 34px); font-weight: 700; letter-spacing: -.02em; }
+.ask-hero h1 { font-size: var(--display-page, clamp(26px, 3.2vw, 34px)); }
 .ask-hero p { max-width: 46ch; font-size: 15px; }
 main.ask .page-head { justify-content: flex-end; padding-bottom: 0; border-bottom: 0; }
 main.ask .transcript { gap: 22px; margin-top: 4px; padding-bottom: 120px; }
@@ -736,7 +727,7 @@ main.ask .transcript { gap: 22px; margin-top: 4px; padding-bottom: 120px; }
 /* The plus is drawn, not typed: a typed "+" sits on the font's maths line, a little high and to one side. */
 .attach-plus, .attach-plus::after { position: absolute; top: 50%; left: 50%; width: 14px; height: 2px; border-radius: 1px; background: currentColor; transform: translate(-50%, -50%); }
 .attach-plus::after { content: ""; transform: translate(-50%, -50%) rotate(90deg); }
-.attach-menu { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 5; display: grid; min-width: 230px; padding: 6px; border-radius: 16px; background: var(--glass-strong); box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-edge), var(--shadow); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); animation: rise .2s cubic-bezier(.2, .7, .2, 1); }
+.attach-menu { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 5; display: grid; min-width: 230px; padding: 6px; border-radius: 16px; background: var(--glass-strong); box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-edge), var(--shadow); animation: rise .16s cubic-bezier(.2, .7, .2, 1); }
 .attach-menu button { justify-content: flex-start; min-height: 38px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-weight: 500; text-align: left; }
 .attach-menu button:hover { background: var(--wash); }
 .composer-bar.drop-over { box-shadow: inset 0 0 0 2px var(--ink), var(--shadow); }

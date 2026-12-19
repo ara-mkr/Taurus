@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Board, type Prefs, type Profile, type Tone, type WidgetSize, type WidgetType } from '../api';
 import { Catalog, newWidget, Sheet, sizeNames, WidgetSettings } from './Board';
 import { canListen, inDesktop, type VoiceSettings } from './Voice';
@@ -22,16 +22,26 @@ export type Appearance = 'auto' | 'light' | 'dark';
 export const settingsPages = { look: 'Personalize', connections: 'Connections', ai: 'AI', skills: 'Skills', schedule: 'Scheduled', scans: 'Scans', actions: 'Actions', phone: 'Phone', notch: 'Notch' } as const;
 
 // Settings' categories run down the side, grouped (owner, November 23, 2026: "having the categories ontop doesnt look good").
+// A plain list, not a card (December 18, 2026). On a narrow screen it is one row that scrolls sideways, so the open page
+// is brought into view in that row.
 const settingsGroups: [string, (keyof typeof settingsPages)[]][] = [
   ['You', ['look']], ['Apps and AI', ['connections', 'ai', 'skills']], ['Automation', ['schedule', 'scans', 'actions']], ['Devices', ['phone', 'notch']],
 ];
 export function SettingsNav({ page }: { page: string }) {
-  return <nav className="deck-win settings-nav" aria-label="Settings">
-    <header className="deck-bar"><h2>Settings</h2></header>
-    {settingsGroups.map(([name, keys]) => <section key={name} aria-label={name}>
-      <h3>{name}</h3>
-      <ul>{keys.map(key => <li key={key}><a href={`#${key}`} aria-current={page === key ? 'page' : undefined}>{settingsPages[key]}</a></li>)}</ul>
-    </section>)}
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = row.current, current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current || list.scrollWidth <= list.clientWidth) return;
+    list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  }, [page]);
+  return <nav className="settings-nav" aria-label="Settings">
+    <h2 className="settings-nav-title">Settings</h2>
+    <div className="settings-nav-groups" ref={row}>
+      {settingsGroups.map(([name, keys]) => <section key={name}>
+        <h3>{name}</h3>
+        <ul>{keys.map(key => <li key={key}><a href={`#${key}`} aria-current={page === key ? 'page' : undefined}>{settingsPages[key]}</a></li>)}</ul>
+      </section>)}
+    </div>
   </nav>;
 }
 
@@ -108,7 +118,7 @@ export function Look({ uiVersion, setUiVersion, prefs, setPrefs, appearance, set
 
     <fieldset className="choice">
       <legend>Appearance</legend>
-      {(['dark', 'light', 'auto'] as Appearance[]).map(a => <label key={a} className="check"><input type="radio" name="appearance" checked={appearance === a} onChange={() => setAppearance(a)} />{a === 'auto' ? 'Follow the system' : a === 'dark' ? 'Dark' : 'Light'}</label>)}
+      <div className="choice-row">{(['dark', 'light', 'auto'] as Appearance[]).map(a => <label key={a} className="check"><input type="radio" name="appearance" checked={appearance === a} onChange={() => setAppearance(a)} />{a === 'auto' ? 'Follow the system' : a === 'dark' ? 'Dark' : 'Light'}</label>)}</div>
       <label className="check"><input type="checkbox" checked={profile.large} onChange={e => setProfile({ large: e.target.checked })} />Larger text</label>
     </fieldset>
     <fieldset className="choice">
@@ -119,7 +129,7 @@ export function Look({ uiVersion, setUiVersion, prefs, setPrefs, appearance, set
     <fieldset className="choice">
       <legend>Voice</legend>
       <label className="check"><input type="checkbox" checked={voice.wake} disabled={!hears} onChange={e => setVoice({ ...voice, wake: e.target.checked })} />Listen for “Hey Taurus” while Taurus is open</label>
-      {hears && voice.wake && <p className="muted">“Yo Taurus”, “Hi Taurus”, “Taurus” and “Taurus” work too.</p>}
+      {hears && voice.wake && <p className="muted">“Yo Taurus”, “Hi Taurus” and plain “Taurus” work too.</p>}
       <label className="check"><input type="checkbox" checked={voice.clap === true} disabled={!hears} onChange={e => setVoice({ ...voice, clap: e.target.checked })} />Clap or snap twice to talk</label>
       {hears && voice.clap && <p className="muted">Only how loud the room is gets measured, here in the browser, while this tab is showing. No sound is recorded or sent.</p>}
       {hears && inDesktop() && (voice.wake || voice.clap) && <p className="muted">In the desktop app these keep listening while Taurus is hidden or behind other apps, on this Mac only, and Taurus comes to the app you’re in. Esc sends him away. Nothing is recorded or saved.</p>}

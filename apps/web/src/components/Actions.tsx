@@ -36,7 +36,7 @@ export function Actions({ onChange }: { onChange: (p: Proposal) => void }) {
     </section>}
     {info && <section aria-labelledby="a-log">
       <h2 id="a-log">What it did</h2>
-      {past.length === 0 ? <p className="muted">Nothing yet. Ask Taurus to reply, text, call or order, and it shows here.</p>
+      {past.length === 0 ? <p className="muted">Actions you approve show here with what happened. Ask Taurus to reply, text, call or order to start.</p>
         : <ul className="action-log">{past.map(p => <li key={p.id}>
           <span className="action-log-title">{p.title}</span>
           <span className={p.state === 'failed' || p.state === 'unknown' ? 'problem' : 'muted'}>{states[p.state]}{p.via && p.state !== 'expired' ? `, ${p.via === 'voice' ? 'by voice' : `on the ${p.via === 'board' ? 'board' : p.via === 'ring' ? 'ring screen' : 'phone'}`}` : ''} · {ago(p.decidedAt ?? p.createdAt)}</span>

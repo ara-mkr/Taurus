@@ -84,8 +84,8 @@ test('the Brain draws every note as a dot, opens a note with its files, finds, a
   await expect(page.locator('.brain-graph canvas').first()).toBeVisible();
   const legend = page.getByRole('list', { name: 'Note groups' });
   await expect(legend.getByRole('button')).toHaveCount(8);
-  const colors = await legend.locator('button > span').evaluateAll(marks => marks.map(mark => getComputedStyle(mark).backgroundColor));
-  expect(new Set(colors).size).toBe(8);
+  // The groups are plain words (December 18, 2026): no coloured dot beside each name.
+  await expect(legend.locator('button > span')).toHaveCount(0);
   await expect(page.getByText('21 notes, 3 files in ~/.taurus/brain.', { exact: false })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Taurus learned one thing. Add it to your Brain?' })).toBeVisible();
 

@@ -51,7 +51,7 @@ export function NotchPage() {
     <div className="page-head"><h1>Notch</h1></div>
     <p className="muted">Taurus’s notch is part of Taurus’s desktop app on your Mac. Open Taurus there to change it.</p>
   </main>;
-  if (!s) return <main id="main" tabIndex={-1} className="settings-page"><div className="page-head"><h1>Notch</h1></div><p className="muted">Loading</p></main>;
+  if (!s) return <main id="main" tabIndex={-1} className="settings-page"><div className="page-head"><h1>Notch</h1></div><p className="muted">Loading the notch settings…</p></main>;
 
   const save = (partial: Partial<Settings>) => { setS({ ...s, ...partial }); void bridge.set(partial).then(next => { if (next) setS(next); }); };
   const n: Native = { ...nativeDefaults, ...(s.native ?? {}) };

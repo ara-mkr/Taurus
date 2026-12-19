@@ -341,7 +341,7 @@ function InboxW({ widget, ctx }: Props) {
       {data && <Bars items={data.inbox.map(i => ({ label: i.source, value: i.unread, href: i.url, note: i.label }))} />}
       {data && data.sections.inbox.live && (mail.length === 0 ? <p className="empty">No mail in the last two weeks.</p> : <ol className="needs mail-list">
         {mail.slice(0, max).map(m => <li key={m.id} className={m.unread ? 'unread' : undefined}>
-          <p className="need-meta"><span>{m.unread && <span className="mail-dot" aria-label="Unread" />}{m.who || m.from}</span><span>{ago(m.at)}</span></p>
+          <p className="need-meta"><span>{m.unread && <span className="sr-only">Unread: </span>}{m.who || m.from}</span><span>{ago(m.at)}</span></p>
           <p className="need-title">{m.url ? <a href={m.url} target="_blank" rel="noreferrer">{m.subject}</a> : m.subject}</p>
           {m.snippet && <p className="need-detail">{m.snippet}</p>}
         </li>)}
@@ -380,7 +380,7 @@ function StocksW({ widget }: Props) {
     <Head title={widget.title ?? 'Watchlist'} note="Day change" />
     <div className="card-body">
       {error && !value && <p className="problem">{error}</p>}
-      {!value ? <p className="empty">Loading prices.</p> : <ul className="quotes">
+      {!value ? <p className="empty">Loading prices.</p> : !value.quotes.length ? <p className="empty">No prices came back for {symbols.join(', ')}.</p> : <ul className="quotes">
         {value.quotes.map(q => <li key={q.symbol}>
           <span className="q-name"><strong>{label(q)}</strong><span className="muted">{label(q) === q.symbol ? q.name ?? '' : q.symbol.replace('^', '')}</span></span>
           {q.error ? <span className="muted q-error">{q.error}</span> : <>
@@ -451,7 +451,7 @@ function UpdatesW({ widget, ctx }: Props) {
     <Head title={widget.title ?? catalog.updates.name} note={data?.sections.updates?.live ? data.sections.updates.sources.join(', ') : undefined} />
     <div className="card-body">
       <Problems data={data} section="updates" />
-      {!data ? <p className="empty">Loading.</p> : !items.length ? <p className="empty">{ctx.liveOnly ? 'Nothing yet.' : <><a href="#connections">Connect</a> weather, feeds or music.</>}</p> : <ol className="news">
+      {!data ? <p className="empty">Loading.</p> : !items.length ? <p className="empty">{ctx.liveOnly ? 'Recent files, music, feeds and today’s weather show here as your apps send them.' : <><a href="#connections">Connect</a> weather, feeds or music.</>}</p> : <ol className="news">
         {items.map(i => <li key={i.id}>
           {i.url ? <a href={i.url} target="_blank" rel="noreferrer">{i.title}</a> : <span>{i.title}</span>}
           <p className="muted">{[i.source, i.detail, i.at && i.source !== 'Weather' && `${ago(i.at)}${ago(i.at).length < 4 ? ' ago' : ''}`].filter(Boolean).join(' · ')}</p>

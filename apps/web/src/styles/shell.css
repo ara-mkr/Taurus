@@ -1,4 +1,4 @@
-/* The shell (owner, November 1, 2026): tabs on the left, a top bar that greets you and shows Taurus at work, your
+/* The shell (owner, November 1, 2026): tabs on the left, a top bar with the date and Taurus's one line, your
    profile at the top right, a chat bar pinned to the bottom, Taurus's browser and activity in a panel on the right,
    and any background you like. On the phone the tabs slide in from the left and the panel covers the screen. */
 
@@ -18,7 +18,7 @@ body, #root { overflow-x: clip; }
 .rail-panel { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 18px 10px 12px; border-radius: var(--r-panel); overflow: hidden auto; scrollbar-width: none; }
 .rail .brand { padding: 2px 12px 10px; }
 .rail-list { display: grid; gap: 2px; }
-.rail-list a, .rail-list button { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 38px; padding: 0 12px; border: 0; border-radius: 11px; background: none; color: var(--ink-2); font-weight: 500; text-align: left; text-decoration: none; transition: background-color .2s, color .2s, transform .2s; }
+.rail-list a, .rail-list button { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 38px; padding: 0 12px; border: 0; border-radius: 11px; background: none; color: var(--ink-2); font-weight: 500; text-align: left; text-decoration: none; transition: background-color .14s, color .14s, transform .14s; }
 .rail-list a:hover, .rail-list button:hover:not(:disabled) { color: var(--ink); background: var(--wash); }
 .rail-list a:active, .rail-list button:active { transform: scale(.98); }
 .rail-list [aria-current="page"], .rail-list [aria-pressed="true"] { color: var(--ink); background: var(--wash); box-shadow: inset 0 0 0 1px var(--glass-border); font-weight: 600; }
@@ -34,11 +34,10 @@ body, #root { overflow-x: clip; }
 /* Stage: everything between the rail and the panel */
 .stage { display: flex; flex-direction: column; min-width: 0; padding-bottom: calc(var(--bar-bottom) + 100px); }
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 16px 20px 12px; }
-.topbar::before { content: ""; position: absolute; inset: 0 0 -20px; z-index: -1; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); pointer-events: none; }
 .tabs-button { display: none; }
-.hello { flex: 1; min-width: 0; animation: rise .6s cubic-bezier(.2, .7, .2, 1) both; }
-.hello-line { overflow: hidden; font-size: 24px; font-weight: 650; line-height: 1.2; letter-spacing: -.022em; white-space: nowrap; text-overflow: ellipsis; }
-.hello-date { overflow: hidden; color: var(--ink-2); font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+/* The date and time, small: the page's own title is the first big text (December 18, 2026). */
+.top-when { flex: 1; min-width: 0; overflow: hidden; color: var(--ink-2); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.top-when-short { display: none; }
 
 .top-line { flex: none; max-width: min(380px, 34vw); overflow: hidden; color: var(--ink-2); font-size: 14px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
 
@@ -53,8 +52,7 @@ body, #root { overflow-x: clip; }
 /* The background popup: double-click, right-click or two-finger click on empty background. */
 .bg-menu { position: fixed; z-index: 80; display: grid; gap: 8px; width: 272px; max-height: min(70vh, 520px); overflow: auto; padding: 10px; border-radius: 18px; color: var(--ink); text-align: left;
   background: color-mix(in srgb, var(--glass-strong) 92%, transparent); border: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: blur(36px) saturate(180%); backdrop-filter: blur(36px) saturate(180%);
-  box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-edge), var(--shadow); animation: bg-menu-in .22s cubic-bezier(.2, .9, .25, 1.1) both; transform-origin: 0 0; }
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--glass-edge), var(--shadow); animation: bg-menu-in .16s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 0 0; }
 @keyframes bg-menu-in { from { opacity: 0; transform: scale(.94); } }
 .bg-menu-actions, .bg-menu-list { display: grid; gap: 2px; }
 .bg-menu-list { max-height: 300px; overflow: auto; scrollbar-width: thin; }
@@ -74,7 +72,7 @@ body, #root { overflow-x: clip; }
 .profile-button:hover:not(:disabled) { transform: scale(1.05); }
 .avatar { display: inline-grid; flex: none; place-items: center; width: var(--size); height: var(--size); overflow: hidden; border-radius: 50%; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-border), var(--shadow); color: var(--ink); font-size: max(13px, calc(var(--size) * .36)); font-weight: 650; letter-spacing: .02em; line-height: 1; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.profile-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 50; width: 268px; padding: 14px; border-radius: 18px; background: var(--glass-strong); animation: rise .25s cubic-bezier(.2, .7, .2, 1); }
+.profile-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 50; width: 268px; padding: 14px; border-radius: 18px; background: var(--glass-strong); animation: rise .16s cubic-bezier(.2, .8, .2, 1); }
 .profile-who { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; padding: 2px 4px 12px; border-bottom: 1px solid var(--rule); }
 .profile-who { color: var(--ink); text-decoration: none; border-radius: 12px; }
 .profile-who:hover { background: var(--wash); }
@@ -134,7 +132,7 @@ main.board { width: 100%; max-width: 1480px; margin: 0; padding: 4px 20px 24px; 
 .shell.with-dock + .chatbar { right: calc(var(--dock-w) + 24px); }
 .chatbar-inner, .chatbar > dialog { pointer-events: auto; }
 .chatbar-inner { display: grid; gap: 10px; width: min(800px, 100%); }
-.composer-bar { display: flex; gap: 8px; align-items: flex-end; padding: 8px; border-radius: var(--r-panel); background: var(--glass-strong); transition: box-shadow .25s; }
+.composer-bar { display: flex; gap: 8px; align-items: flex-end; padding: 8px; border-radius: var(--r-panel); background: var(--glass-strong); }
 .composer-bar:focus-within { box-shadow: inset 0 1px 0 var(--glass-shine), 0 0 0 1px var(--rule-strong), var(--shadow); }
 .composer-bar textarea { flex: 1; min-width: 0; min-height: 40px; max-height: 168px; margin: 0; padding: 9px 6px; border: 0; background: transparent; font-size: 16px; line-height: 1.4; resize: none; field-sizing: content; }
 .composer-bar textarea:focus { border: 0; }
@@ -142,7 +140,7 @@ main.board { width: 100%; max-width: 1480px; margin: 0; padding: 4px 20px 24px; 
 .composer-bar .fn-talk { min-height: 40px; border-radius: 13px; }
 .composer-bar .chat-show { align-self: center; padding: 0 4px; white-space: nowrap; }
 :root[data-insecure] .composer-bar :is(.fn-talk, .look-button) { display: none; }
-.chat-panel { display: flex; flex-direction: column; max-height: min(58vh, 640px); overflow: hidden; border-radius: var(--r-panel); background: var(--glass-strong); animation: rise .3s cubic-bezier(.2, .7, .2, 1); }
+.chat-panel { display: flex; flex-direction: column; max-height: min(58vh, 640px); overflow: hidden; border-radius: var(--r-panel); background: var(--glass-strong); animation: rise .2s cubic-bezier(.2, .8, .2, 1); }
 .chat-panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 18px 10px; border-bottom: 1px solid var(--rule); }
 .chat-panel-head h2 { font-size: 15px; }
 .chat-panel-tools { display: flex; gap: 16px; }
@@ -151,8 +149,8 @@ main.board { width: 100%; max-width: 1480px; margin: 0; padding: 4px 20px 24px; 
 .approval-tray { bottom: calc(var(--bar-bottom) + 78px); }
 
 /* The panel on the right: Taurus's browser and his activity */
-.dock { position: sticky; top: 12px; z-index: 30; display: flex; flex-direction: column; height: calc(100dvh - var(--gap) * 2); margin: var(--gap) var(--gap) var(--gap) 0; overflow: hidden; border-radius: var(--r-panel); background: var(--glass-strong); animation: dock-in .35s cubic-bezier(.2, .7, .2, 1); }
-@keyframes dock-in { from { opacity: 0; transform: translateX(24px); } }
+.dock { position: sticky; top: 12px; z-index: 30; display: flex; flex-direction: column; height: calc(100dvh - var(--gap) * 2); margin: var(--gap) var(--gap) var(--gap) 0; overflow: hidden; border-radius: var(--r-panel); background: var(--glass-strong); animation: dock-in .2s cubic-bezier(.2, .8, .2, 1); }
+@keyframes dock-in { from { opacity: 0; transform: translateX(12px); } }
 .dock-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
 .dock-tabs { display: flex; gap: 4px; }
 .dock-tabs .text-button { padding: 6px 12px; border-radius: 10px; text-decoration: none; }
@@ -227,15 +225,16 @@ main.board { width: 100%; max-width: 1480px; margin: 0; padding: 4px 20px 24px; 
 @media (max-width: 700px) {
   :root { --bar-bottom: max(10px, calc(env(safe-area-inset-bottom) - 4px)); }
   .shell { display: block; }
-  .rail { position: fixed; top: 0; bottom: 0; left: 0; z-index: 60; width: min(300px, 84vw); height: 100dvh; padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)) 10px; transform: translateX(-108%); transition: transform .34s cubic-bezier(.2, .7, .2, 1); }
+  .rail { position: fixed; top: 0; bottom: 0; left: 0; z-index: 60; width: min(300px, 84vw); height: 100dvh; padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)) 10px; transform: translateX(-108%); transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
   .rail.open { transform: none; }
-  .rail:not(.open) { visibility: hidden; transition: transform .34s cubic-bezier(.2, .7, .2, 1), visibility 0s .34s; }
+  .rail:not(.open) { visibility: hidden; transition: transform .22s cubic-bezier(.2, .8, .2, 1), visibility 0s .22s; }
   .rail .rail-list a, .rail .rail-list button { min-height: 44px; }
-  .scrim { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: fade-in .2s; }
+  .scrim { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .4); animation: fade-in .16s; }
   @keyframes fade-in { from { opacity: 0; } }
   .topbar { gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px 8px; }
-  .tabs-button { display: inline-flex; flex: none; min-height: 42px; padding: 0 12px; border-radius: 14px; background: var(--glass); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); color: var(--ink); }
-  .hello-line { font-size: 17px; }
+  .tabs-button { display: inline-flex; flex: none; min-height: 42px; padding: 0 12px; border-radius: 14px; background: var(--glass); color: var(--ink); }
+  .top-when-long { display: none; }
+  .top-when-short { display: inline; }
   .top-line { display: none; }
   .people-strip { padding: 0 10px 2px; }
   .people-strip button { max-width: 240px; }
@@ -253,7 +252,7 @@ main.board { width: 100%; max-width: 1480px; margin: 0; padding: 4px 20px 24px; 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hello, .people-strip li, .dock, .chat-panel, .profile-menu, .line, .rail-doing-text, .cursor, .browser-loading, .bg-menu { animation: none; }
+  .people-strip li, .dock, .chat-panel, .profile-menu, .line, .rail-doing-text, .cursor, .browser-loading, .bg-menu { animation: none; }
   .rail, .backdrop-light { transition: none; }
   .card::after { display: none; }
 }

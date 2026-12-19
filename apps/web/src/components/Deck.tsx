@@ -125,12 +125,12 @@ function Agents({ bots, picked, onPick, open, setOpen }: { bots: Bot[]; picked: 
       <button type="button" className="deck-arrow" onClick={() => go(1)} disabled={n < 2} aria-label="Next agent">→</button>
     </div>
     <div className="deck-thoughts-bar">
-      <button type="button" className="deck-chip" aria-expanded={open} aria-controls="deck-thoughts" onClick={() => setOpen(!open)}>{open ? 'Hide thoughts' : 'Thoughts'}</button>
-      <a className="deck-chip" href={`#bots/${encodeURIComponent(a.id)}`}>Expand</a>
+      <button type="button" className="text-button" aria-expanded={open} aria-controls="deck-thoughts" onClick={() => setOpen(!open)}>{open ? 'Hide thoughts' : 'Thoughts'}</button>
+      <a className="text-button" href={`#bots/${encodeURIComponent(a.id)}`}>Expand</a>
     </div>
     {open && <ol id="deck-thoughts" className="deck-thoughts" aria-label={`What ${a.name} is thinking`} tabIndex={0}>
       {feed.length ? feed.map((l, i) => <li key={`${l.ref ?? i}-${i}`} data-kind={l.kind}><time dateTime={l.at}>{timeOf(l.at)}</time><span>{l.text}</span></li>)
-        : <li className="deck-quiet">Nothing yet. Its thoughts show here as it works.</li>}
+        : <li className="deck-quiet">Its thoughts show here, with their times, as it works.</li>}
     </ol>}
   </section>;
 }
@@ -151,11 +151,11 @@ function TeamMap({ bots, onPick }: { bots: Bot[]; onPick: (id: string) => void }
   }
   const select = (id: string) => { onPick(id); dialog.current?.close(); };
   return <>
-    <button type="button" className="deck-chip" aria-haspopup="dialog" onClick={() => { setOpen(true); setQuery(''); dialog.current?.showModal(); search.current?.focus(); }}>Team map</button>
+    <button type="button" className="text-button deck-team" aria-haspopup="dialog" onClick={() => { setOpen(true); setQuery(''); dialog.current?.showModal(); search.current?.focus(); }}>Team map</button>
     <dialog ref={dialog} className="team-map" aria-labelledby="team-map-title" onClose={() => setOpen(false)}>
       <header className="team-map-head">
         <h2 id="team-map-title">Team map</h2>
-        <button type="button" className="deck-chip" onClick={() => dialog.current?.close()}>Close</button>
+        <button type="button" className="text-button" onClick={() => dialog.current?.close()}>Close</button>
       </header>
       <label className="team-map-search">Find a bot<input ref={search} type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
       {open && <div className="team-map-body">
@@ -301,8 +301,11 @@ function Side({ ctx }: { ctx: Ctx }) {
 // ---------- The page ----------
 
 const hello = (h: number) => h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Up late';
-const kinds: Record<Activity['kind'], string> = { read: 'read', ai: 'think', tool: 'tool', browser: 'web', action: 'act', ring: 'ring', feed: 'watch', voice: 'voice', home: 'home', mac: 'mac' };
-const at = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+// Each line of Status says what kind of step it was, as a word.
+const kinds: Record<Activity['kind'], string> = { read: 'Read', ai: 'Thought', tool: 'Tool', browser: 'Web', action: 'Action', ring: 'Ring', feed: 'Watch', voice: 'Voice', home: 'House', mac: 'Mac' };
+// One formatter for every Status line (making one per call was a hot spot while answers stream in).
+const stamp = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const at = (iso: string) => stamp.format(new Date(iso));
 
 interface Props {
   uiVersion: UiVersion; ctx: Ctx; voice: Voice; profile: Profile; log: Activity[];
@@ -340,10 +343,11 @@ export function Deck({ uiVersion, ctx, voice, profile, log, appearance, setAppea
   // The headline is what Taurus is doing this moment; with nothing going on it greets you.
   const who = called?.name ?? 'Taurus';
   const mode = phase === 'listening' ? 'Listening' : phase === 'thinking' ? 'Thinking' : talking ? 'Speaking' : phase === 'error' ? 'Problem' : running ? 'Working' : 'Standing by';
+  const greet = `${hello(today.getHours())}${first ? `, ${first}` : ''}.`;
   const headline = phase === 'listening' ? (voice.view.text || 'Listening.')
     : phase === 'thinking' ? `“${voice.view.text}”`
     : (phase === 'answer' || phase === 'error') && voice.view.text ? voice.view.text
-    : running ? running.text : `${hello(today.getHours())}${first ? `, ${first}` : ''}.`;
+    : running ? running.text : greet;
   const facts = [
     data ? (needs ? `${needs} ${needs === 1 ? 'thing needs' : 'things need'} you` : 'Nothing needs you') : '',
     next ? (Date.parse(next.start) <= now ? `${next.title}, now` : `${next.title} at ${clock(next.start)}`) : '',
@@ -360,7 +364,6 @@ export function Deck({ uiVersion, ctx, voice, profile, log, appearance, setAppea
       {uiVersion === 'v1' && <PixelSky />}
       <div className="deck-top">
         <div className="deck-tools">
-          <span className="deck-date">{today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · {clock(today.toISOString())}</span>
           <TeamMap bots={bots} onPick={pickBox} />
           <div className="deck-theme" role="radiogroup" aria-label="Appearance">
             <button type="button" role="radio" aria-checked={!dark} onClick={() => setAppearance('light')}>Light</button>
@@ -384,9 +387,10 @@ export function Deck({ uiVersion, ctx, voice, profile, log, appearance, setAppea
         </div>
         </BotRing>
         <h1 className="deck-headline" id="taurus-says" aria-live="polite" data-kind={phase === 'idle' && running ? 'doing' : undefined}>{headline}</h1>
-        {(phase === 'answer' || phase === 'error') && <button type="button" className="deck-chip" onClick={voice.view.dismiss}>Done</button>}
+        {(phase === 'answer' || phase === 'error') && <button type="button" onClick={voice.view.dismiss}>Done</button>}
         {widget ? <CenterLine center={widget} data={data} live={live} back={() => onBack(widget.key)} closeWin={closeWin} />
-          : uiVersion === 'v1' && phase === 'idle' && !running && facts.length > 0 && <p className="deck-facts">{facts.join('  ·  ')}</p>}
+          : headline === greet && <p className="deck-date">{today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, <time dateTime={today.toISOString()}>{clock(today.toISOString())}</time></p>}
+        {!widget && uiVersion === 'v1' && phase === 'idle' && !running && facts.length > 0 && <p className="deck-facts">{facts.join('  ·  ')}</p>}
       </div>
 
       <section className="deck-win deck-status" aria-labelledby="deck-status-name">
@@ -394,7 +398,7 @@ export function Deck({ uiVersion, ctx, voice, profile, log, appearance, setAppea
         <ol className="deck-log" aria-label="What Taurus did last">
           {lines.length ? lines.map(e => <li key={e.id} data-state={e.state}>
             <time dateTime={e.at}>{at(e.at)}</time><span className="deck-kind">{kinds[e.kind]}</span><span className="deck-text">{e.text}</span>
-          </li>) : <li className="deck-quiet">{uiVersion === 'v2' ? 'Nothing yet.' : 'Nothing yet. Every time Taurus reads, thinks, browses or acts, a line appears here.'}</li>}
+          </li>) : <li className="deck-quiet">Every step Taurus takes shows here with its time. Ask him something below.</li>}
         </ol>
       </section>
     </section>

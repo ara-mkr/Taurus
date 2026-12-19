@@ -5,7 +5,7 @@ import { EYES, faceFor, HORNS, inkOn, Mascot, type Face } from './Mascot';
 
 // Bots (owner, November 23, 2026: "a new tab on the left called Bots, and then u see a list of all the bots and like the
 // openmaus ui of the entire chat with each bot"). Left, every bot working for you this session, live ones first, each
-// with its last line and a status light; right, one bot's whole history the way the owner's OpenMausBot shows a chat:
+// with its last line and its status in a word; right, one bot's whole history the way the owner's OpenMausBot shows a chat:
 // compact rows for each step ("✓ did this"), long runs of steps folded under "Worked for 3 min", answers and findings as
 // cards, your own messages on the right, and a message box at the bottom. Messages go to Taurus; about a helper, they ask
 // Taurus about that helper (helpers take their jobs only from him). History comes from bots.ts and lasts this session.
@@ -44,7 +44,7 @@ function Work({ lines, last }: { lines: BotLine[]; last: boolean }) {
   if (lines.length <= 3) return <Steps lines={lines} />;
   // A long run folds away, like OpenMausBot's "Worked for 9m 44s"; the latest run stays open.
   return <details className="bots-worked" open={last}>
-    <summary>Worked for {took(lines[0].at, lines.at(-1)!.at)} · {lines.length} steps</summary>
+    <summary>Worked for {took(lines[0].at, lines.at(-1)!.at)}, {lines.length} steps</summary>
     <Steps lines={lines} />
   </details>;
 }
@@ -124,39 +124,42 @@ export function BotsPage({ onAsk, pending }: { onAsk: (question: string) => void
     location.hash = `#bots/${encodeURIComponent(id)}`;
   };
   const inUse = bots.reduce((t, b) => t + (isMadeBot(b.id) ? b.cursors ?? 0 : 0), 0);
+  const working = bots.filter(b => b.live && b.state === 'working').length;
   const profile = mine ? profileOf(bot.id) : undefined;
   const enter = (e: KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
 
   return <main id="main" tabIndex={-1} className="bots deck-look" data-thread={location.hash.startsWith('#bots/') || undefined}>
     <nav className="deck-win bots-list" aria-label="Bots">
-      <header className="deck-bar"><h2>Bots</h2><span className="deck-count">{bots.filter(b => b.live && b.state === 'working').length} working</span></header>
-      <div className="bots-new">
-        {!making ? <button type="button" className="primary" onClick={() => setMaking(true)}>New bot</button>
-          : <ProfileForm start={blank(mineCount)} label="New bot" submit="Make bot" onSubmit={create} onCancel={() => setMaking(false)} />}
-        <div className="bot-pool" role="group" aria-label="Helper cursors">
-          <div className="bot-pool-row"><span>{mineCount} {mineCount === 1 ? 'bot' : 'bots'}</span><span>{inUse} cursors allocated</span></div>
-          <div className="bot-pool-bar" aria-hidden="true">{bots.filter(b => isMadeBot(b.id) && (b.cursors ?? 0) > 0).map(b => <span key={b.id} style={{ width: `${((b.cursors ?? 0) / inUse) * 100}%`, background: b.colour }} />)}</div>
-          <p className="muted">The cursor pool grows with active bots. Each run can request up to {MAX_CURSORS} helpers.</p>
+      <header className="bots-list-head">
+        <div className="bots-list-top">
+          <h2>Bots</h2>
+          {!making && <button type="button" className="primary" onClick={() => setMaking(true)}>New bot</button>}
         </div>
-      </div>
+        <p className="bots-tally">{bots.length} {bots.length === 1 ? 'bot' : 'bots'}, {working} working</p>
+      </header>
+      {making && <div className="bots-new"><ProfileForm start={blank(mineCount)} label="New bot" submit="Make bot" onSubmit={create} onCancel={() => setMaking(false)} /></div>}
       <ul>
         {bots.map(b => { const last = b.lines.at(-1); return <li key={b.id}>
           <a className="bots-item" href={`#bots/${encodeURIComponent(b.id)}`} aria-current={b.id === bot.id ? 'page' : undefined}>
             <Avatar bot={b} />
-            <span className="bots-item-text"><strong>{b.name}</strong><span>{isMadeBot(b.id) ? `${b.role}${b.cursors ? ` · ${b.cursors} cursors` : ''} · ` : ''}{last?.text ?? b.doing}</span></span>
-            <span className="bots-item-meta">{last && <time dateTime={last.at}>{timeOf(last.at)}</time>}
-              <span className="bot-light" data-state={b.state} role="img" aria-label={stateNames[b.state]} /></span>
+            <span className="bots-item-text"><strong>{b.name}</strong><span>{last?.text ?? b.doing}</span></span>
+            <span className="bots-item-meta"><span className="bots-state" data-state={b.state}>{stateNames[b.state]}</span>{last && <time dateTime={last.at}>{timeOf(last.at)}</time>}</span>
           </a>
         </li>; })}
       </ul>
+      <footer className="bot-pool" role="group" aria-label="Helper cursors">
+        {inUse > 0 && <div className="bot-pool-bar" aria-hidden="true">{bots.filter(b => isMadeBot(b.id) && (b.cursors ?? 0) > 0).map(b => <span key={b.id} style={{ width: `${((b.cursors ?? 0) / inUse) * 100}%`, background: b.colour }} />)}</div>}
+        <p>{inUse > 0 ? `${inUse} helper cursors in use. ` : ''}Bots you make share helper cursors while they work, up to {MAX_CURSORS} each.</p>
+      </footer>
     </nav>
 
     <section className="deck-win bots-chat" aria-labelledby="bots-name">
       <a className="button bots-back" href="#bots">All bots</a>
       <header className="bots-head">
-        <Avatar bot={bot} size={40} />
-        <div><h1 id="bots-name">{bot.name}</h1><p><span className="bots-role">{bot.role}</span> · {stateNames[bot.state]}{bot.where ? ` · ${bot.where}` : ''}{mine && bot.cursors ? ` · ${bot.cursors} cursors allocated` : ''}</p>
-          {mine && bot.job && <p className="muted bots-job">{bot.job}</p>}</div>
+        <Avatar bot={bot} size={44} />
+        <div><h1 id="bots-name" className="display">{bot.name}</h1>
+          <p className="bots-sub"><span className="bots-role">{bot.role}</span>. <span className="bots-state" data-state={bot.state}>{stateNames[bot.state]}</span>{bot.where ? ` on ${bot.where}` : ''}{mine && bot.cursors ? `, with ${bot.cursors} helper cursors` : ''}.</p>
+          {mine && bot.job && <p className="bots-job">{bot.job}</p>}</div>
         {mine && !editing && <button type="button" className="bots-edit" onClick={() => setEditing(true)}>Edit profile</button>}
       </header>
       {mine && editing && profile && <div className="bots-editor"><ProfileForm key={bot.id} start={profile} label={`Edit ${bot.name}`} submit="Save" onSubmit={d => { updateBot(bot.id, d); setEditing(false); }} onCancel={() => setEditing(false)}
@@ -168,7 +171,8 @@ export function BotsPage({ onAsk, pending }: { onAsk: (question: string) => void
           : <article key={`s${i}`} className={`bots-say is-${g.line.kind}`} aria-label={g.line.kind === 'you' ? 'You' : bot.name}>
             <p>{g.line.text}</p><time dateTime={g.line.at}>{g.line.kind === 'you' ? 'You' : g.line.kind === 'result' ? 'Found' : bot.name} · {timeOf(g.line.at)}</time>
           </article>)
-          : <p className="bots-empty">Nothing yet. Every step {bot.name} takes shows here as it happens.</p>}
+          : <p className="bots-empty">{bot.id === 'taurus' ? 'Ask Taurus anything below. Every step he takes shows here as it happens.'
+            : mine ? `Give ${bot.name} a job below. Every step it takes shows here as it happens.` : `Every step ${bot.name} takes shows here as it happens.`}</p>}
       </div>
       <form className="bots-composer" onSubmit={send}>
         <label className="sr-only" htmlFor="bots-message">{bot.id === 'taurus' ? 'Message Taurus' : mine ? `Message ${bot.name}` : `Ask Taurus about ${bot.name}`}</label>

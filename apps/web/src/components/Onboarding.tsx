@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../api';
+import { Taurus } from './Taurus';
 import '../styles/onboarding.css';
 
 export const ONBOARDED_KEY = 'taurus-onboarded';
@@ -33,8 +34,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   return <main id="main" className="welcome" aria-labelledby="welcome-title">
     <div className="welcome-titlebar" aria-hidden="true" />
     <section className="welcome-content">
-      <img className="welcome-mark" src="/icons/icon-192.png" width={72} height={72} alt="" />
-      <h1 id="welcome-title">Welcome to Taurus</h1>
+      <div className="welcome-mark" aria-hidden="true"><Taurus size={88} mood="idle" /></div>
+      <h1 id="welcome-title" className="display">Welcome to Taurus</h1>
+      <p className="welcome-lede">Taurus never sends, posts, calls or buys anything until you approve it.</p>
       <form className="welcome-form" onSubmit={finish}>
         <label htmlFor="welcome-name">What should I call you?</label>
         <input id="welcome-name" type="text" autoComplete="given-name" maxLength={60}

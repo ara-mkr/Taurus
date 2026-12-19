@@ -392,7 +392,7 @@ export function FindAccounts({ list, onFound, onOpen, onClose }: { list: Connect
 function Tile({ c, onOpen, suggested = false }: { c: ConnectorInfo; onOpen: (id: string) => void; suggested?: boolean }) {
   const state = c.lastError ? 'Needs attention' : c.connected ? 'Connected' : suggested ? `You use this · ${how(c)}` : how(c);
   return <button type="button" className={`app-tile${c.connected ? ' on' : ''}`} onClick={() => onOpen(c.id)}>
-    <AppLogo id={c.id} name={c.name} />
+    <AppLogo id={c.id} name={c.name} size={36} />
     <span className="app-tile-text">
       <span className="app-name">{c.name}</span>
       <span className="app-blurb">{blurb(c)}</span>
@@ -481,7 +481,7 @@ export function Connections() {
       </div>
     </div>}
 
-    {list && shown.length === 0 && <p className="muted empty-find">{query ? `Nothing matches “${query}”.` : filter === 'connected' ? 'Nothing connected yet. Pick an app under All, or let Find my apps suggest the ones you use.' : 'Nothing here.'}</p>}
+    {list && shown.length === 0 && <p className="muted empty-find">{query ? `Nothing matches “${query}”.` : filter === 'connected' ? 'Nothing connected yet. Pick an app under All, or let Find my apps suggest the ones you use.' : filter === 'suggested' ? 'Every app from your password export is connected.' : 'No apps in this group match.'}</p>}
     {list && (grouped ? groups.map(([group, label]) => {
       const inGroup = shown.filter(c => c.group === group);
       return inGroup.length > 0 && <section key={group} aria-labelledby={`g-${group}`}>

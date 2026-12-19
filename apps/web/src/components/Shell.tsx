@@ -164,16 +164,23 @@ export function dayLine(data: Dashboard | null, now: number, liveOnly: boolean) 
 
 interface TopProps { profile: Profile; now: number; line: string; onTabs: () => void; tabsOpen: boolean; onLanguage?: (code: string) => void }
 
+// Built once: a formatter made on every render (the bar renders every second) was one of the top costs while an answer
+// streamed (perf audit, December 18, 2026).
+const longWhen = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const shortWhen = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+// A quiet strip on every page (December 18, 2026): the date and time, small; Taurus's one line; you. The greeting is
+// Home's (the Deck says it), so the page's own title is the first big text on every other page. On a phone the strip
+// holds the menu button, the short date and your avatar.
 export function TopBar({ profile, now, line, onTabs, tabsOpen, onLanguage }: TopProps) {
-  const date = new Date(now).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  const time = new Date(now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const at = new Date(now);
   return <header className="topbar">
     <button type="button" className="tabs-button" aria-expanded={tabsOpen} aria-controls="rail" onClick={onTabs} style={brandStyle(profile)}><BrandMark profile={profile} height={18} /><span className="sr-only">Tabs</span></button>
-    <div className="hello">
-      <p className="hello-line">{profile.greet ? greeting(now, profile.name) : date}</p>
-      <p className="hello-date">{profile.greet ? `${date} · ${time}` : time}</p>
-    </div>
-    {line && <p className="top-line">{line}</p>}
+    <p className="top-when"><time dateTime={at.toISOString()}>
+      <span className="top-when-long">{longWhen.format(at)}</span>
+      <span className="top-when-short">{shortWhen.format(at)}</span>
+    </time></p>
+    {line && <p className="top-line" data-needs={/^\d/.test(line) || undefined}>{line}</p>}
     <ProfileMenu profile={profile} onLanguage={onLanguage} />
   </header>;
 }

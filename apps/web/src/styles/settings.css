@@ -1,12 +1,239 @@
 /* UI V2, Settings: the category list and every settings page (Personalize, Connections, AI, Skills, Scheduled, Scans,
-   Actions, Phone, Notch). Loaded last. */
-:root[data-ui="v2"] .settings-nav :is(a, .deck-bar) { border-radius: 12px; }
-:root[data-ui="v2"] .settings-nav { padding: 6px; }
-:root[data-ui="v2"] .settings-nav a { min-height: 38px; padding: 9px 10px; border: 1px solid var(--rule); }
-:root[data-ui="v2"] .settings-nav ul { gap: 4px; }
-:root[data-ui="v2"] .settings-page .choice { min-inline-size: 0; }
-:root[data-ui="v2"] .palette { border-radius: 14px; border-color: var(--rule); }
+   Actions, Phone, Notch). Loaded last, so these win over the older rules in app.css, glass.css and deck.css.
+   One card holds the page; inside it, sections are separated by space and one hairline, lists are rows on hairlines,
+   and nothing is boxed twice. The open page wears the accent's tint, like the rail (foundation.css has the tokens). */
 
+:root[data-ui="v2"] .settings-layout {
+  grid-template-columns: 200px minmax(0, 880px);
+  gap: var(--space-8);
+  padding: var(--space-3) var(--space-6) var(--space-4);
+}
+
+/* ---------- The category list: plain grouped rows, no card ---------- */
+:root[data-ui="v2"] .settings-nav { position: sticky; top: 76px; display: grid; gap: var(--space-5); padding: 0; }
+:root[data-ui="v2"] .settings-nav-title { padding: 6px 12px 0; font-size: var(--text-lead); font-weight: 600; line-height: 1.3; letter-spacing: 0; }
+:root[data-ui="v2"] .settings-nav-groups { position: relative; display: grid; gap: var(--space-5); }
+:root[data-ui="v2"] .settings-nav section { margin: 0; padding: 0; border: 0; }
+:root[data-ui="v2"] .settings-nav h3 { margin: 0 0 var(--space-1); padding: 0 12px; color: var(--ink-2); font: 500 var(--text-meta)/1.4 var(--font); }
+:root[data-ui="v2"] .settings-nav ul { display: grid; gap: 1px; margin: 0; padding: 0; }
+:root[data-ui="v2"] .settings-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  corner-shape: squircle;
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out), scale var(--dur-press) var(--ease-out);
+}
+:root[data-ui="v2"] .settings-nav a:hover { background: var(--wash); }
+:root[data-ui="v2"] .settings-nav a:active { scale: .98; }
+:root[data-ui="v2"] .settings-nav a[aria-current="page"] { background: var(--accent-tint); color: var(--ink); font-weight: 600; }
+
+/* ---------- The page: one card ---------- */
+:root[data-ui="v2"] .settings-body > main { padding: var(--space-8) var(--space-10) var(--space-10); }
+:root[data-ui="v2"] .settings-body .page-head { flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding-bottom: 0; border-bottom: 0; }
+:root[data-ui="v2"] .settings-body .page-title { align-items: baseline; gap: var(--space-2) var(--space-4); }
+:root[data-ui="v2"] .settings-body :is(.page-title > .muted, .page-head > .muted, .ai-using) { font-size: var(--text-body); }
+:root[data-ui="v2"] .settings-body p { max-width: 70ch; }
+:root[data-ui="v2"] .settings-body main > :is(.lede, p.muted) { max-width: 70ch; margin: var(--space-3) 0 0; color: var(--ink-2); }
+
+/* Sections: space, then one hairline between neighbours. */
+:root[data-ui="v2"] .settings-body main > section { margin-top: var(--space-10); }
+:root[data-ui="v2"] .settings-body main > section + section { padding-top: var(--space-8); border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .settings-body :is(main > section > h2, main > h2, .section-row > h2, .ai-panel > section > h2, .plan-usage > h2, .choice > legend) {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+}
+:root[data-ui="v2"] .settings-body main > h2 { margin-top: var(--space-10); padding-top: var(--space-8); border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .settings-body main > h2 + .muted { margin: 0 0 var(--space-2); }
+:root[data-ui="v2"] .settings-body .section-row { align-items: center; margin-bottom: var(--space-3); padding-bottom: 0; border-bottom: 0; }
+:root[data-ui="v2"] .settings-body .section-row > h2 { margin: 0; }
+:root[data-ui="v2"] .settings-body :is(.phone-step, .composio h3, .app-sheet h3) { margin-top: var(--space-6); font-size: var(--text-body); font-weight: 600; }
+:root[data-ui="v2"] .settings-body section > h2 + :is(p, .muted) { margin-top: 0; }
+:root[data-ui="v2"] .settings-body section > :is(.muted, p) + :is(.muted, p) { margin-top: var(--space-2); }
+
+/* ---------- Personalize, Notch: groups of choices ---------- */
+/* A floated legend is an ordinary first row of the fieldset, so the hairline above a group runs unbroken. */
+:root[data-ui="v2"] .settings-body .choice { gap: var(--space-3); min-inline-size: 0; margin: var(--space-8) 0 0; padding: 0; border: 0; }
+:root[data-ui="v2"] .settings-body .choice > legend { float: left; width: 100%; margin-bottom: var(--space-1); }
+:root[data-ui="v2"] .settings-body .choice + .choice { padding-top: var(--space-8); border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .settings-body .choice > .muted { margin-top: calc(var(--space-1) * -1); font-size: var(--text-small); }
+:root[data-ui="v2"] .settings-body .check { align-items: flex-start; gap: var(--space-3); }
+:root[data-ui="v2"] .settings-body .check > input { flex: none; margin-top: 2px; }
+:root[data-ui="v2"] .settings-body .check > span:has(> strong) { display: grid; gap: 1px; }
+:root[data-ui="v2"] .settings-body .check > span > strong { font-weight: 600; }
+:root[data-ui="v2"] .settings-body .check > span > .muted { font-size: var(--text-small); }
+:root[data-ui="v2"] .settings-body :is(.choice-row, .bg-kinds) { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); }
+:root[data-ui="v2"] .settings-body .range { max-width: 440px; font-weight: 500; }
+:root[data-ui="v2"] .settings-body .range .muted { font-weight: 400; }
+
+/* Accent colours: the three colours are the choice; the chosen one gets a ring. */
+:root[data-ui="v2"] .settings-body .palettes { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: var(--space-2); margin: 0; }
+:root[data-ui="v2"] .settings-body .palette {
+  align-content: start;
+  gap: 2px;
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 16px;
+  corner-shape: squircle;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+:root[data-ui="v2"] .settings-body .palette:hover { background: var(--wash); }
+:root[data-ui="v2"] .settings-body .palette:has(input:checked) { outline: 0; box-shadow: none; }
+:root[data-ui="v2"] .settings-body .palette:has(input:focus-visible) { outline: 2px solid var(--focus-ring, var(--ink)); outline-offset: 2px; }
+:root[data-ui="v2"] .settings-body .palette-swatches { height: 40px; margin-bottom: var(--space-2); overflow: hidden; border: 0; border-radius: 10px; corner-shape: squircle; outline: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); outline-offset: -1px; }
+:root[data-ui="v2"] .settings-body .palette:has(input:checked) .palette-swatches { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+:root[data-ui="v2"] .settings-body .palette strong { font-size: var(--text-body); font-weight: 600; }
+:root[data-ui="v2"] .settings-body .palette .muted { font-size: var(--text-meta); line-height: 1.4; }
+
+/* Taurus's voice: the voices are rows on hairlines; the radio shows which one is chosen. */
+:root[data-ui="v2"] .settings-body .taurus-voice-head .muted { margin-left: var(--space-2); }
+:root[data-ui="v2"] .settings-body .taurus-voices { margin-top: 0; }
+:root[data-ui="v2"] .settings-body .taurus-voices li { padding: var(--space-2) 0; border-bottom: 0; border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .settings-body .taurus-voices li[data-on="true"] .taurus-voice-name { text-decoration: none; }
+:root[data-ui="v2"] .settings-body .taurus-voice-name { font-weight: 600; }
+:root[data-ui="v2"] .settings-body .taurus-voice-pace { margin-top: var(--space-2); }
+
+/* ---------- Connections and the AI providers: a calm directory of rows with the brand's mark ---------- */
+:root[data-ui="v2"] .settings-body .directory-tools { gap: var(--space-3); margin-top: var(--space-6); }
+:root[data-ui="v2"] .settings-body .directory-tools .find { margin: 0; }
+:root[data-ui="v2"] .settings-body .directory-tools .find input { min-height: 44px; margin: 0; }
+:root[data-ui="v2"] .settings-body .app-filters { gap: 2px var(--space-1); margin: 0 calc(var(--space-2) * -1); }
+:root[data-ui="v2"] .settings-body .app-filters button {
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 10px;
+  corner-shape: squircle;
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 500;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), scale var(--dur-press) var(--ease-out);
+}
+:root[data-ui="v2"] .settings-body .app-filters button:hover:not(:disabled, [aria-pressed="true"]) { background: var(--wash); color: var(--ink); }
+/* Picked: the accent, as foundation.css draws every filter chip. */
+:root[data-ui="v2"] .settings-body .app-filters button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+:root[data-ui="v2"] .settings-body .app-filters .n { margin-left: 2px; color: inherit; opacity: 1; font-weight: 400; }
+:root[data-ui="v2"] .settings-body .empty-find { margin-top: var(--space-6); }
+
+:root[data-ui="v2"] .settings-body .app-grid { grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 2px var(--space-2); margin: 0 calc(var(--space-2) * -1); }
+:root[data-ui="v2"] .settings-body .app-tile {
+  gap: var(--space-3);
+  padding: 10px var(--space-2);
+  border: 0;
+  border-radius: 14px;
+  corner-shape: squircle;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color var(--dur-fast) var(--ease-out), scale var(--dur-press) var(--ease-out);
+}
+:root[data-ui="v2"] .settings-body .app-tile:hover:not(:disabled) { transform: none; border: 0; background: var(--wash); }
+:root[data-ui="v2"] .settings-body .app-tile:active { transform: none; scale: .98; }
+:root[data-ui="v2"] .settings-body .app-tile .app-logo { border-radius: 10px; }
+:root[data-ui="v2"] .settings-body .app-tile-text { gap: 1px; }
+:root[data-ui="v2"] .settings-body .app-name { font-weight: 600; line-height: 1.35; }
+:root[data-ui="v2"] .settings-body .app-blurb { font-size: var(--text-meta); line-height: 1.4; }
+:root[data-ui="v2"] .settings-body .app-state { margin-top: 2px; font-size: var(--text-meta); }
+:root[data-ui="v2"] .settings-body .ai .ai-panel { margin-top: var(--space-6); }
+
+/* App and AI sheets (foundation.css draws the dialog, its rise and its dim). */
+:root[data-ui="v2"] .setup-signin { padding: var(--space-3) 0 0; border: 0; border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .file-load.big { border-color: var(--v2-outline); border-radius: 16px; corner-shape: squircle; font-size: var(--text-body); letter-spacing: 0; line-height: 1.4; }
+:root[data-ui="v2"] .accounts h3 { padding-bottom: var(--space-1); color: var(--ink); font-size: var(--text-body); font-weight: 600; }
+
+/* ---------- Rows: Skills, MCP servers, Scheduled, Scans, Actions, Phone ---------- */
+:root[data-ui="v2"] .settings-body :is(.skill-edit, .mcp-add, .schedule-add) { gap: var(--space-3) var(--space-4); margin: var(--space-4) 0 var(--space-6); padding: 0; border-radius: 0; background: none; box-shadow: none; }
+:root[data-ui="v2"] .settings-body .skill-edit { padding: var(--space-5) 0; border-block: 1px solid var(--rule); }
+:root[data-ui="v2"] .settings-body :is(.skill-edit, .mcp-add, .schedule-add) label { font-size: var(--text-small); font-weight: 600; }
+:root[data-ui="v2"] .settings-body :is(.skill-edit, .mcp-add, .schedule-add) :is(input, textarea, select) { font-size: var(--text-body); font-weight: 400; }
+:root[data-ui="v2"] .settings-body .row-list .row { gap: var(--space-2) var(--space-4); padding: var(--space-3) 0; border-bottom: 0; border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .settings-body .row-list .row:first-child { border-top: 0; padding-top: var(--space-1); }
+:root[data-ui="v2"] .settings-body .row-main .muted { margin-top: 2px; font-size: var(--text-small); }
+/* Every row has the same four parts (what it is, its switch, two actions), so on a wide screen they share columns and
+   the switches and buttons line up from row to row. */
+@media (min-width: 761px) {
+  :root[data-ui="v2"] .settings-body .row-list:not(.feed-list) { grid-template-columns: minmax(0, 1fr) repeat(3, auto); column-gap: var(--space-4); }
+  :root[data-ui="v2"] .settings-body .row-list:not(.feed-list) > .row { grid-column: 1 / -1; grid-template-columns: subgrid; }
+}
+:root[data-ui="v2"] .settings-body .row-main summary { margin-top: var(--space-1); }
+:root[data-ui="v2"] .settings-body .empty-line { padding: var(--space-1) 0; }
+:root[data-ui="v2"] .settings-body .schedule-ideas ul { gap: 0; margin-top: var(--space-2); }
+:root[data-ui="v2"] .settings-body .schedule-ideas .text-button { text-align: left; }
+
+/* What Taurus may do: rows that open in place, with a turn of the arrow to say so. */
+:root[data-ui="v2"] .settings-body .connector { border-bottom: 0; }
+:root[data-ui="v2"] .settings-body .connector + .connector { border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .settings-body section > p + .connector { margin-top: var(--space-2); }
+:root[data-ui="v2"] .settings-body .connector summary { align-items: center; justify-content: flex-start; gap: var(--space-3); padding: var(--space-3) 0; }
+:root[data-ui="v2"] .settings-body .connector-status { margin-left: auto; }
+:root[data-ui="v2"] .settings-body .connector summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 0 2px;
+  border-right: 1.5px solid var(--ink-2);
+  border-bottom: 1.5px solid var(--ink-2);
+  transform: rotate(-45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+:root[data-ui="v2"] .settings-body .connector[open] > summary::after { transform: rotate(45deg); }
+:root[data-ui="v2"] .settings-body .connector-body { max-width: 70ch; padding-bottom: var(--space-5); }
+:root[data-ui="v2"] .settings-body .action-log li { padding: var(--space-3) 0; }
+:root[data-ui="v2"] .settings-body .action-log li:first-child { border-top: 0; }
+
+:root[data-ui="v2"] .settings-body .ladder li { padding: var(--space-3) 0; border-bottom: 0; }
+:root[data-ui="v2"] .settings-body .ladder li + li { border-top: 1px solid var(--rule); }
+:root[data-ui="v2"] .settings-body .phone section h2 + p { margin-top: 0; }
+:root[data-ui="v2"] .settings-body .settings { margin-top: var(--space-2); }
+
+@media (max-width: 980px) {
+  /* One row of categories that scrolls sideways, above the page. */
+  :root[data-ui="v2"] .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: 0 var(--space-3) var(--space-4); }
+  :root[data-ui="v2"] .settings-nav { position: static; display: block; }
+  :root[data-ui="v2"] :is(.settings-nav-title, .settings-nav h3) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :root[data-ui="v2"] .settings-nav-groups { display: flex; align-items: center; gap: 0; margin: -4px; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  :root[data-ui="v2"] .settings-nav-groups::-webkit-scrollbar { display: none; }
+  :root[data-ui="v2"] .settings-nav section { display: flex; flex: none; align-items: center; }
+  :root[data-ui="v2"] .settings-nav section + section::before { content: ""; flex: none; width: 1px; height: 18px; margin: 0 var(--space-2); background: var(--rule); }
+  :root[data-ui="v2"] .settings-nav ul { display: flex; gap: 2px; }
+  :root[data-ui="v2"] .settings-nav a { min-height: 40px; white-space: nowrap; }
+}
+@media (max-width: 760px) {
+  :root[data-ui="v2"] .settings-body .page-head { align-items: flex-start; }
+  :root[data-ui="v2"] .settings-body .section-row { flex-wrap: wrap; row-gap: var(--space-2); }
+  :root[data-ui="v2"] .settings-body .section-row .actions { justify-content: flex-start; }
+  /* A row on a phone: what it is beside its switch, then its actions on one line underneath. */
+  :root[data-ui="v2"] .settings-body .row-list .row:not(.feed-row) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  :root[data-ui="v2"] .settings-body .row-list .row:not(.feed-row) > .row-main { flex: 1 0 calc(100% - 56px); }
+  :root[data-ui="v2"] .settings-body .row-list .row:not(.feed-row) > .switch-label { align-self: flex-start; margin-top: 2px; }
+  :root[data-ui="v2"] .settings-body .row-list .row:not(.feed-row) > :is(button, .row-actions) { flex: none; }
+}
 @media (max-width: 700px) {
-  :root[data-ui="v2"] .settings-layout { gap: 12px; }
+  :root[data-ui="v2"] .settings-layout { padding-inline: var(--space-2); }
+  :root[data-ui="v2"] .settings-body > main { padding: var(--space-6) var(--space-4) var(--space-8); border-radius: 24px; }
+  :root[data-ui="v2"] .settings-body main > section { margin-top: var(--space-8); }
+  :root[data-ui="v2"] .settings-body main > section + section { padding-top: var(--space-6); }
+  :root[data-ui="v2"] .settings-body .app-grid { grid-template-columns: minmax(0, 1fr); }
+  :root[data-ui="v2"] .settings-body .app-blurb { -webkit-line-clamp: 1; }
+  :root[data-ui="v2"] .settings-body .palettes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (pointer: coarse) {
+  :root[data-ui="v2"] :is(.settings-nav a, .settings-body .app-filters button) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui="v2"] :is(.settings-nav a, .settings-body .app-tile, .settings-body .app-filters button, .settings-body .connector summary::after) { transition: none; }
 }

@@ -25,6 +25,8 @@ export function ApprovalCard({ p, via = 'board', onChange, level = 3 }: { p: Pro
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 15_000); return () => window.clearInterval(t); }, []);
   useEffect(() => { if (editing) box.current?.focus(); }, [editing]);
   const open = p.state === 'pending' && Date.parse(p.expiresAt) > now;
+  // The last two minutes read in the signal colour: this needs you now.
+  const soon = open && Date.parse(p.expiresAt) - now <= 2 * 60_000;
 
   async function decide(approve: boolean) {
     setBusy(true); setProblem('');
@@ -38,7 +40,7 @@ export function ApprovalCard({ p, via = 'board', onChange, level = 3 }: { p: Pro
   }
 
   return <article className={`approval approval-${p.state}`} aria-labelledby={`ap-${p.id}`}>
-    <p className="approval-meta"><span>{p.app}</span><span>{open ? left(p.expiresAt, now) : p.state === 'pending' ? 'Expired' : outcome[p.state] ?? p.state}</span></p>
+    <p className="approval-meta"><span>{p.app}</span><span className="approval-left" data-soon={soon || undefined}>{open ? left(p.expiresAt, now) : p.state === 'pending' ? 'Expired' : outcome[p.state] ?? p.state}</span></p>
     <Title id={`ap-${p.id}`} className="approval-title">{p.title}</Title>
     {p.purchase && <dl className="approval-lines purchase">
       <div><dt>Item</dt><dd>{p.purchase.item}</dd></div>

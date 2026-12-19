@@ -19,9 +19,11 @@ const paths: Record<IconName | 'voice' | 'send' | 'sidebar', string> = {
   send: 'M10 16V4.5 M5 9.5l5-5 5 5',
 };
 
+// One stroke weight at every size (December 18, 2026): the rail draws these at 24 and 28 px, where a scaled 1.65 stroke
+// thickened to 2.3 px and read heavier than the words beside it.
 export function SoftIcon({ name, size = 20 }: { name: keyof typeof paths; size?: number }) {
   return <svg className="soft-icon" width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor"
-    strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <path d={paths[name]} />
+    strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d={paths[name]} vectorEffect="non-scaling-stroke" />
   </svg>;
 }

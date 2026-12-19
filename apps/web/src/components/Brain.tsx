@@ -211,9 +211,7 @@ function Graph({ graph, selected, query, onPick }: { graph: BrainGraph; selected
   return <div className="brain-graph-wrap">
     <ul className="brain-legend" aria-label="Note groups">
       {graph.nodes.filter(n => n.kind === 'hub' && namedHub(n.title)).map(n => <li key={n.id}>
-        <button type="button" className="text-button" aria-current={selected === n.id ? 'true' : undefined} onClick={() => onPick(n)}>
-          <span aria-hidden="true" style={{ background: hubPalette[n.title as Hub][dark ? 1 : 0] }} />{n.title}
-        </button>
+        <button type="button" className="text-button" aria-current={selected === n.id ? 'true' : undefined} onClick={() => onPick(n)}>{n.title}</button>
       </li>)}
     </ul>
     <div className="brain-viewport">
@@ -323,7 +321,7 @@ export function BrainPage({ onAsk }: { onAsk: (question: string, frame?: string,
         <label className="sr-only" htmlFor="brain-find">Find a note</label>
         <input id="brain-find" type="search" placeholder="Find a note" value={query} autoComplete="off"
           onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && found[0]) open(found[0].title); }} />
-        <button type="button" className="glass-button" onClick={() => { setProblem(''); setEditing({ title: '', body: '', up: note ? (note.hub ? note.title : note.up ?? 'Me') : 'Me' }); }}>New note</button>
+        <button type="button" onClick={() => { setProblem(''); setEditing({ title: '', body: '', up: note ? (note.hub ? note.title : note.up ?? 'Me') : 'Me' }); }}>New note</button>
       </div>
     </div>
     {suggestions.length > 0 && <section className="brain-suggest glass" aria-labelledby="brain-suggest-h">

@@ -258,7 +258,8 @@
 :is(.bot-box[data-state="working"] .bot-light, .bot-light[data-state="working"]) { background: var(--accent); animation: bot-pulse 1.2s ease-in-out infinite; }
 :is(.bot-box[data-state="done"] .bot-light, .bot-light[data-state="done"]) { background: var(--ink-2); }
 :is(.bot-box[data-state="failed"] .bot-light, .bot-light[data-state="failed"]) { background: var(--signal); }
-@keyframes bot-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent); } }
+/* Opacity and scale only: an animated shadow repainted every working box every frame. */
+@keyframes bot-pulse { 50% { opacity: .45; transform: scale(.78); } }
 :root[data-resting] .bot-light { animation-play-state: paused; }
 /* A bot called by name (November 24, 2026): its box pops in, a thin line in its colour draws to Taurus's window, and the
    window takes its colour while the orb wears its face. Hard edges, a few stepped frames, nothing at all with reduced motion. */
@@ -267,7 +268,7 @@
 .bot-link { position: absolute; left: 50%; top: 50%; overflow: visible; pointer-events: none; }
 .bot-link line { stroke: var(--c); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; shape-rendering: crispEdges; animation: bot-link-draw .3s .2s steps(6, end) forwards; }
 @keyframes bot-link-draw { to { stroke-dashoffset: 0; } }
-.deck-logo-win[data-called] { border-color: var(--call); box-shadow: 4px 4px 0 var(--call); transition: box-shadow .2s steps(3, end); }
+.deck-logo-win[data-called] { border-color: var(--call); box-shadow: 4px 4px 0 var(--call); }
 .deck-logo-win[data-called] .deck-bar { background: var(--call); color: var(--call-ink); }
 @media (prefers-reduced-motion: reduce) { .bot-box[data-called], .bot-link line, .deck-logo-win[data-called] { animation: none; transition: none; } .bot-link line { stroke-dashoffset: 0; } }
 @media (max-width: 700px) { .bot-ring:not([data-bots="0"]) { padding: calc(var(--box) + 30px) calc(var(--box) + 14px); } }

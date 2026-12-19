@@ -1,3 +1,5 @@
+/* The first-run welcome (Onboarding.tsx): Taurus, his name in the display face, one promise, one question. Onboarding.tsx
+   imports this sheet ahead of the shared ones, so rules that must beat them carry :root[data-ui="v2"]. */
 .welcome {
   display: grid;
   place-items: center;
@@ -8,12 +10,13 @@
 }
 
 .welcome-titlebar { position: fixed; inset: 0 0 auto; height: 42px; -webkit-app-region: drag; }
-.welcome-content { display: grid; justify-items: center; gap: 20px; width: min(100%, 360px); }
-.welcome-mark { display: block; margin-bottom: 3px; }
-.welcome-content h1 { font-size: clamp(30px, 6vw, 40px); line-height: 1.05; letter-spacing: -.045em; text-align: center; }
-.welcome-form { display: grid; gap: 10px; width: 100%; }
-.welcome-form label { font-size: 14px; font-weight: 550; }
-.welcome-form input { width: 100%; min-height: 46px; margin: 0; }
-.welcome-form .primary { min-height: 46px; margin-top: 4px; }
-.welcome-form .text-button { justify-self: center; min-height: 40px; }
-.welcome-problem { color: var(--signal); font-size: 14px; }
+.welcome-content { display: grid; justify-items: center; gap: 16px; width: min(100%, 400px); text-align: center; }
+.welcome-mark { display: grid; place-items: center; margin-bottom: 8px; color: var(--ink); }
+:root[data-ui="v2"] .welcome-content h1 { font-size: var(--display-page); font-weight: var(--display-weight); line-height: 1.05; text-wrap: balance; }
+.welcome-lede { max-width: 32ch; margin: 0 0 12px; color: var(--ink-2); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+.welcome-form { display: grid; gap: 8px; width: 100%; text-align: left; }
+.welcome-form label { font-size: 15px; font-weight: 600; }
+:root[data-ui="v2"] .welcome-form input { width: 100%; min-height: 48px; margin: 0; font-size: 16px; }
+:root[data-ui="v2"] .welcome-form .primary { min-height: 48px; margin-top: 8px; font-weight: 650; }
+:root[data-ui="v2"] .welcome-form .text-button { justify-self: center; min-height: 40px; margin-top: 4px; color: var(--ink-2); }
+.welcome-problem { margin: 0; color: var(--signal); font-size: 14px; }

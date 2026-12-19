@@ -36,8 +36,8 @@ export function Ask({ provider, onClear, ...rest }: TranscriptProps & { provider
   const empty = rest.turns.length === 0 && !rest.pending && !rest.error;
   return <main id="main" tabIndex={-1} className={`ask ${empty ? 'ask-empty' : ''}`}>
     {empty ? <div className="ask-hero">
-      <div className="ask-taurus" aria-hidden="true"><Taurus size={150} mood="idle" /></div>
-      <h1>What can I take off your plate?</h1>
+      <div className="ask-taurus" aria-hidden="true"><Taurus size={112} mood="idle" /></div>
+      <h1 className="display">What can I take off your plate?</h1>
       <p className="muted">{provider ? `Thinking with ${provider}. ` : ''}Attach a picture or file, share your screen, or ask me to find something in your Downloads.</p>
     </div> : <>
       <div className="page-head"><h1 className="sr-only">Ask Taurus</h1><button className="text-button" onClick={onClear}>New chat</button></div>

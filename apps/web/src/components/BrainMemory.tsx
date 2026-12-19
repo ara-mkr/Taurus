@@ -106,27 +106,32 @@ export function BrainMemory({ open }: { open: (title: string) => void }) {
           <p className="muted">{tried.facts.length ? `For “${tried.q}”, Taurus would send ${tried.facts.length} of ${fmt(tried.pool)} facts, ${fmt(tried.sentChars)} characters.` : `Nothing saved fits “${tried.q}”. Only core memory would go.`}</p>
           {tried.facts.length > 0 && <Facts facts={tried.facts} open={open} />}
         </div>}
-        {m && <label className="brain-mem-switch switch-label">
-          <span><strong>Sharper recall</strong><span className="muted">When lots of saved facts fit, your fastest AI picks the few that help. Say “turn off sharper recall” to stop.</span></span>
-          <input type="checkbox" role="switch" checked={m.picker} onChange={e => void toggle('picker', e.target.checked)} />
-        </label>}
+      </div>
+    </div>
+    <div className="brain-mem-more">
+      {m && <label className="brain-mem-switch switch-label">
+        <span><strong>Sharper recall</strong><span className="muted">When lots of saved facts fit, your fastest AI picks the few that help. Say “turn off sharper recall” to stop.</span></span>
+        <input type="checkbox" role="switch" checked={m.picker} onChange={e => void toggle('picker', e.target.checked)} />
+      </label>}
+      {sh && <div className="brain-mem-share">
+        <label className="brain-mem-switch switch-label">
+          <span><strong>Use this memory in your other AI apps</strong><span className="muted">Claude Code, Claude Desktop, Cursor and other apps on this Mac can search it and suggest additions, which wait for your Add. Nothing on your network or the internet can reach it. Or say “let Claude use my memory”.</span></span>
+          <input type="checkbox" role="switch" checked={sh.on} onChange={e => void toggle('sharing', e.target.checked)} />
+        </label>
+        {sh.on && sh.key && <dl className="brain-mem-conn">
+          <dt>Address</dt><dd><code>{sh.url}</code></dd>
+          <dt>Key</dt><dd><code>{showKey ? sh.key : `${sh.key.slice(0, 6)}…`}</code> <button type="button" className="text-button" onClick={() => setShowKey(!showKey)}>{showKey ? 'Hide' : 'Show'}</button></dd>
+          <dt>Claude Code</dt><dd><button type="button" onClick={() => void copyText(claudeCommand, 'Copied. Paste it in Terminal; Claude Code then has your memory in every chat.')}>Copy the command</button></dd>
+          <dt>Used</dt><dd>{sh.uses ? `${fmt(sh.uses)} time${sh.uses === 1 ? '' : 's'}${sh.lastUse ? `, last by ${sh.lastUse.app}` : ''}` : 'Not yet'}</dd>
+        </dl>}
+      </div>}
+      <div className="brain-mem-copy">
+        <p className="muted">Or copy it as text, for an AI app’s custom instructions.</p>
         <div className="brain-actions">
-          <button type="button" className="glass-button" onClick={() => void copy()}>Copy for other AIs</button>
+          <button type="button" onClick={() => void copy()}>Copy for other AIs</button>
           {said && <span className="muted" role="status">{said}</span>}
         </div>
       </div>
     </div>
-    {sh && <div className="brain-mem-share">
-      <label className="brain-mem-switch switch-label">
-        <span><strong>Use this memory in your other AI apps</strong><span className="muted">Claude Code, Claude Desktop, Cursor and other apps on this Mac can search it and suggest additions, which wait for your Add. Nothing on your network or the internet can reach it. Or say “let Claude use my memory”.</span></span>
-        <input type="checkbox" role="switch" checked={sh.on} onChange={e => void toggle('sharing', e.target.checked)} />
-      </label>
-      {sh.on && sh.key && <dl className="brain-mem-conn">
-        <dt>Address</dt><dd><code>{sh.url}</code></dd>
-        <dt>Key</dt><dd><code>{showKey ? sh.key : `${sh.key.slice(0, 6)}…`}</code> <button type="button" className="text-button" onClick={() => setShowKey(!showKey)}>{showKey ? 'Hide' : 'Show'}</button></dd>
-        <dt>Claude Code</dt><dd><button type="button" className="glass-button" onClick={() => void copyText(claudeCommand, 'Copied. Paste it in Terminal; Claude Code then has your memory in every chat.')}>Copy the command</button></dd>
-        <dt>Used</dt><dd>{sh.uses ? `${fmt(sh.uses)} time${sh.uses === 1 ? '' : 's'}${sh.lastUse ? `, last by ${sh.lastUse.app}` : ''}` : 'Not yet'}</dd>
-      </dl>}
-    </div>}
   </section>;
 }
