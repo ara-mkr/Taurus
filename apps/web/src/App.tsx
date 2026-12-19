@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, type Dashboard, type History, type Prefs } from './api';
 import { Actions } from './components/Actions';
 import { ApprovalTray } from './components/Approval';
@@ -27,13 +27,18 @@ import { NotchPage } from './components/NotchSettings';
 import { Backdrop, daypart, dayLine, nowDoing, Rail, TopBar } from './components/Shell';
 import { readVoice, saveVoice, useVoice, VoiceStrip, type VoiceSettings } from './components/Voice';
 import { unlockAudio } from './speech';
+import { lensMode, type LensMode } from './lens/modes';
+// Lens (December 18, 2026) loads only when its page opens.
+const Lens = lazy(() => import('./components/Lens').then(m => ({ default: m.Lens })));
 
-type Page = { kind: 'ask' | 'ring' | 'profile' | 'brain' | 'legal' | 'bots' } | { kind: 'hud' } | { kind: 'settings'; page: keyof typeof settingsPages };
+type Page = { kind: 'ask' | 'ring' | 'profile' | 'brain' | 'legal' | 'bots' } | { kind: 'lens'; mode: LensMode } | { kind: 'hud' } | { kind: 'settings'; page: keyof typeof settingsPages };
 function readPage(): Page {
   const hash = location.hash.slice(1);
   if (hash === 'ask' || hash === 'ring' || hash === 'profile' || hash === 'legal') return { kind: hash };
   // House is out of the UI for now (owner, November 24, 2026: "js remove house for now"); an old #house link lands on Home.
   if (hash === 'house') return { kind: 'hud' };
+  // Lens (December 18, 2026): #lens, or #lens/<mode> for Colour, Pulse or Scan.
+  if (hash === 'lens' || hash.startsWith('lens/')) return { kind: 'lens', mode: lensMode(hash) };
   // Bots (November 23, 2026): #bots, or #bots/<id> to open one bot's chat.
   if (hash === 'bots' || hash.startsWith('bots/')) return { kind: 'bots' };
   // The Brain (November 16, 2026): #brain, or #brain/<note> to open one note.
@@ -226,7 +231,7 @@ function Workspace() {
   }, [prefs]);
 
   useEffect(() => {
-    const title = page.kind === 'ask' ? 'Ask' : page.kind === 'profile' ? 'Profile' : page.kind === 'brain' ? 'Brain' : page.kind === 'legal' ? 'Legal' : page.kind === 'bots' ? 'Bots' : page.kind === 'hud' ? 'Home' : page.kind === 'settings' ? settingsPages[page.page] : '';
+    const title = page.kind === 'ask' ? 'Ask' : page.kind === 'profile' ? 'Profile' : page.kind === 'brain' ? 'Brain' : page.kind === 'legal' ? 'Legal' : page.kind === 'bots' ? 'Bots' : page.kind === 'lens' ? 'Lens' : page.kind === 'hud' ? 'Home' : page.kind === 'settings' ? settingsPages[page.page] : '';
     document.title = title ? `${title} · Taurus` : 'Taurus';
   }, [page]);
 
@@ -304,6 +309,7 @@ function Workspace() {
         {(error || saveError) && <p className="banner-problem" role="status">{[error, saveError].filter(Boolean).join(' ')}</p>}
         {page.kind === 'brain' && <BrainPage onAsk={ask} />}
         {page.kind === 'legal' && <LegalPage />}
+        {page.kind === 'lens' && <Suspense fallback={null}><Lens mode={page.mode} onAsk={q => void ask(q)} /></Suspense>}
         {page.kind === 'bots' && <BotsPage onAsk={q => void ask(q)} pending={pending} />}
         {page.kind === 'profile' && prefs && <ProfilePage prefs={prefs} setPrefs={setPrefs} />}
         {/* Home (November 22, 2026): the Deck's route stays #hud for saved links. */}
