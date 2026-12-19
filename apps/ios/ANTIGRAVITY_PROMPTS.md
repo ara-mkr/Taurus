@@ -68,7 +68,7 @@ Run the tests, deploy, then curl https://taurus-cloud.<subdomain>.workers.dev/v1
 
 ## Prompt 2: Google sign-in client for iOS (the owner does part of this)
 
-This one needs your Google account in a browser, so do the console part yourself (takes 2 minutes), then paste the prompt.
+Done on 2026-12-19: the iOS client "Taurus iPhone" exists in project oxbot-513223. Just paste the prompt (after Prompt 1 has deployed the backend).
 
 1. Open https://console.cloud.google.com/apis/credentials?project=oxbot-513223 (signed in as akhil.ramudhan@gmail.com).
 2. Create credentials -> OAuth client ID -> Application type **iOS**. Name: `Taurus iPhone`. Bundle ID: `com.akhil.taurus`. Create.
@@ -78,7 +78,7 @@ This one needs your Google account in a browser, so do the console part yourself
 Then paste this, with the two values filled in:
 
 ```
-The Google iOS OAuth client for Taurus exists. Client ID: <PASTE CLIENT ID>. iOS URL scheme: <PASTE URL SCHEME>.
+The Google iOS OAuth client for Taurus exists. Client ID: 565678492608-bv6fv14edts5pd0649h834erufbmkm2d.apps.googleusercontent.com. iOS URL scheme: com.googleusercontent.apps.565678492608-bv6fv14edts5pd0649h834erufbmkm2d.
 1. In apps/cloud/wrangler.toml set GOOGLE_CLIENT_IDS to that client ID, deploy again with `cd apps/cloud && npx wrangler@4 deploy`.
 2. In apps/ios/project.yml, under the Taurus target's info properties, add GIDClientID: <client id>, TaurusCloudURL: <the deployed taurus-cloud URL>, and CFBundleURLTypes with one entry whose CFBundleURLSchemes is [<the iOS URL scheme>]. Run xcodegen generate.
 Commit "Taurus iPhone: Google client and cloud URL" and push. Follow the hard rules from before.
