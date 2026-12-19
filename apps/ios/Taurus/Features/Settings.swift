@@ -116,9 +116,14 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Toggle("Notify me with the brief", isOn: $model.settings.briefOn)
                     .font(Typeface.body).foregroundStyle(p.ink).tint(p.accent)
-                DatePicker("At", selection: briefTime, displayedComponents: .hourAndMinute)
-                    .font(Typeface.body).foregroundStyle(p.ink).tint(p.accent)
-                    .disabled(!model.settings.briefOn)
+                if let hour = model.brief?.hour, let minute = model.brief?.minute {
+                    Text("At \(String(format: "%d:%02d", hour, minute)), the time set on your Mac. Change it there, in Settings.")
+                        .font(Typeface.small).foregroundStyle(p.ink2)
+                } else {
+                    DatePicker("At", selection: briefTime, displayedComponents: .hourAndMinute)
+                        .font(Typeface.body).foregroundStyle(p.ink).tint(p.accent)
+                        .disabled(!model.settings.briefOn)
+                }
             }
             .panel()
             .onChange(of: model.settings) { _, _ in model.rescheduleBrief() }

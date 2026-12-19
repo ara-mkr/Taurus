@@ -96,11 +96,19 @@ final class TaurusClient {
     func dashboard(refresh: Bool = false) async throws -> Dashboard { try await get(refresh ? "/api/dashboard?refresh" : "/api/dashboard") }
     func reminders() async throws -> [Reminder] { (try await get("/api/windows", as: WindowsState.self)).reminders ?? [] }
 
-    // The morning brief, when the Mac has the /api/brief route (being added in parallel). nil when it doesn't yet.
-    func brief() async throws -> Brief? {
-        do { return try await get("/api/brief", as: Brief.self) }
+    // The morning brief. nil on an older Mac without the route.
+    func morning() async throws -> MorningResponse? {
+        do { return try await get("/api/morning", as: MorningResponse.self) }
         catch TaurusError.server(let message) where message == "Not found" { return nil }
-        catch TaurusError.badResponse { return nil }
+    }
+
+    func todos() async throws -> [TodoItem] { (try await get("/api/todos", as: TodosResponse.self)).todos }
+
+    // Ticking off your own to-do: changes only the list on your Mac, nothing goes out.
+    func setTodo(_ id: String, done: Bool) async throws -> [TodoItem] {
+        let data = try await send(request("/api/todos/\(id)", method: "PATCH", body: ["done": done]))
+        let response: TodosResponse = try decode(data)
+        return response.todos
     }
 
     func approvals() async throws -> [Proposal] {

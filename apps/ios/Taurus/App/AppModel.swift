@@ -42,6 +42,7 @@ final class AppModel: ObservableObject {
     @Published var dashboard: Dashboard?
     @Published var brief: BriefSource.Result?
     @Published var reminders: [Reminder] = []
+    @Published var todos: [TodoItem] = []
     @Published var lastRefresh: Date?
     @Published var notice: String?
     @Published var settings: AppSettings { didSet { settings.save() } }
@@ -86,6 +87,7 @@ final class AppModel: ObservableObject {
         dashboard = nil
         brief = nil
         reminders = []
+        todos = []
         ring = nil
         ask.clear()
         RingAlert.shared.stop()
@@ -223,14 +225,20 @@ final class AppModel: ObservableObject {
             reminders = list.sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
             Notifier.syncReminders(list)
         }
+        if let list = try? await client.todos() { todos = list }
         brief = await BriefSource.load(client, dashboard: dashboard)
-        Notifier.scheduleBrief(brief?.text, writtenAt: brief?.at, hour: settings.briefHour, minute: settings.briefMinute, on: settings.briefOn)
+        rescheduleBrief()
         if let r = try? await client.activeRing(), r.isRinging { received(r) }
         lastRefresh = Date()
     }
 
-    func rescheduleBrief() {
-        Notifier.scheduleBrief(brief?.text, writtenAt: brief?.at, hour: settings.briefHour, minute: settings.briefMinute, on: settings.briefOn)
+    func rescheduleBrief() { BriefSource.schedule(brief, settings) }
+
+    // Ticking off one of your own to-dos on the Mac's shared list. Nothing leaves the Mac.
+    func toggle(_ todo: TodoItem) async {
+        guard let client else { return }
+        do { todos = try await client.setTodo(todo.id, done: !todo.done) }
+        catch { notice = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
     }
 
     // MARK: App life

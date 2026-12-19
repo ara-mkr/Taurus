@@ -103,15 +103,27 @@ struct SpeechState: Codable { let status: String; let on: Bool? }
 
 struct HealthInfo: Codable { let app: String; let version: String? }
 
-// The morning brief (December 19, 2026). The main session is adding GET /api/brief with a to-do list; until it lands on
-// this branch the phone falls back to the dashboard's brief line. TODO(brief): confirm the final shape once
-// /api/brief is merged (expected: { text, todos: [{ id, text, done }], at }).
-struct Brief: Codable {
-    struct Todo: Codable, Identifiable, Hashable { let id: String; let text: String; let done: Bool? }
-    let text: String
-    let todos: [Todo]?
+// The morning brief (apps/server/src/morning.ts, December 19, 2026): GET /api/morning answers
+// { brief: MorningBrief | null, first, settings: { on, time: "08:00", push, headsUp } }.
+struct MorningBrief: Codable {
+    struct Section: Codable, Hashable { let title: String; let items: [String] }
+    let date: String?
     let at: String?
+    let greeting: String?
+    let summary: String
+    let sections: [Section]?
 }
+
+struct MorningSettings: Codable { let on: Bool?; let time: String?; let push: Bool? }
+
+struct MorningResponse: Codable { let brief: MorningBrief?; let settings: MorningSettings? }
+
+// The one shared to-do list (apps/server/src/todos.ts): GET /api/todos, PATCH /api/todos/:id { done }.
+struct TodoItem: Codable, Identifiable, Hashable {
+    let id: String; let text: String; let why: String?; let due: String?; let done: Bool; let by: String?
+}
+
+struct TodosResponse: Codable { let todos: [TodoItem] }
 
 struct ServerError: Codable { let error: String }
 

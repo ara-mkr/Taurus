@@ -70,18 +70,15 @@ struct TodayView: View {
             SectionLabel(text: "Brief", note: model.brief?.at.map { "Written \($0.formatted(date: .omitted, time: .shortened))" })
             VStack(alignment: .leading, spacing: 14) {
                 if let brief = model.brief {
+                    if let greeting = brief.greeting, !greeting.isEmpty {
+                        Text(greeting).font(Typeface.title).foregroundStyle(p.ink)
+                    }
                     Text(brief.text).font(Typeface.lead).foregroundStyle(p.ink).fixedSize(horizontal: false, vertical: true)
-                    if !brief.todos.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            ForEach(brief.todos) { todo in
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Rectangle()
-                                        .fill(todo.done == true ? p.ink : Color.clear)
-                                        .frame(width: 12, height: 12)
-                                        .overlay(Rectangle().stroke(p.ink, lineWidth: 1))
-                                    Text(todo.text).font(Typeface.body).foregroundStyle(todo.done == true ? p.ink2 : p.ink)
-                                        .strikethrough(todo.done == true)
-                                }
+                    ForEach(brief.sections, id: \.self) { section in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(section.title).font(Typeface.label).foregroundStyle(p.ink2)
+                            ForEach(section.items, id: \.self) { item in
+                                Text(item).font(Typeface.body).foregroundStyle(p.ink).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -91,6 +88,41 @@ struct TodayView: View {
                 }
             }
             .panel()
+            todoList
+        }
+    }
+
+    // The one to-do list the Mac, the brief and you share (GET /api/todos). Ticking one off changes only that list.
+    @ViewBuilder private var todoList: some View {
+        let open = model.todos.filter { !$0.done }
+        let doneToday = model.todos.filter { $0.done }.prefix(3)
+        if !model.todos.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array((open + doneToday).enumerated()), id: \.element.id) { index, todo in
+                    Button { Task { await model.toggle(todo) } } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Rectangle()
+                                .fill(todo.done ? p.ink : Color.clear)
+                                .frame(width: 14, height: 14)
+                                .overlay(Rectangle().stroke(p.ink, lineWidth: 1))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(todo.text).font(Typeface.body).foregroundStyle(todo.done ? p.ink2 : p.ink)
+                                    .strikethrough(todo.done).multilineTextAlignment(.leading)
+                                if let why = todo.why, !why.isEmpty, !todo.done {
+                                    Text(why).font(Typeface.meta).foregroundStyle(p.ink2).multilineTextAlignment(.leading)
+                                }
+                            }
+                            Spacer()
+                        }
+                        .padding(16)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(todo.done ? .isSelected : [])
+                    if index < open.count + doneToday.count - 1 { Rectangle().fill(p.rule).frame(height: 1) }
+                }
+            }
+            .panel(padding: 0)
         }
     }
 

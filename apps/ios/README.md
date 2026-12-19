@@ -77,7 +77,7 @@ What works with no cloud pieces:
 - **Just left the app:** iOS keeps the stream open for about 30 seconds. A ring in that window becomes a time-sensitive notification plus the iPhone call screen (CallKit).
 - **App in the background, or closed:** Background App Refresh checks `GET /api/ring/active` and `GET /api/approvals` when iOS allows, which is every 15 minutes at best and often less. That makes it a backstop, not real-time.
 - **Phone locked, app closed:** the Mac's existing ladder covers this. An **ntfy** push goes out at once (install the ntfy app and subscribe to your topic), and if nobody answers, the **Twilio** call follows after `escalateAfterSeconds`. Save the Twilio number as a Favorite contact so it rings through Focus.
-- **Reminders** from the Mac become local notifications on the phone at their time, so they fire even offline. The **morning brief** is a local notification at the time you pick, holding the newest brief the phone has. If that brief is older than the morning it lands on, the notification says only that a brief is waiting.
+- **Reminders** from the Mac become local notifications on the phone at their time, so they fire even offline. The **morning brief** is a local notification at the brief time set on your Mac (8:00 unless changed), holding the newest brief the phone has. The Mac also pushes it through ntfy if that's set up. If that brief is older than the morning it lands on, the notification says only that a brief is waiting.
 
 What real "Taurus is calling" (a VoIP call while the app is closed) would need:
 
@@ -92,7 +92,7 @@ AlarmKit (iOS 26) could ring scheduled meetings through Silent and Focus even wi
 
 ## Requests for the server (not built; `apps/server` wasn't changed)
 
-- `GET /api/brief`: the morning brief and to-do list, which the main session is adding. The app already calls it and falls back to the dashboard's brief line on 404. **To confirm once it lands:** the app expects `{ text, todos: [{ id, text, done }], at }` (`Taurus/Net/Models.swift`, `Brief`).
+- Already used, no request needed: `GET /api/morning` (the morning brief and the Mac's brief time) and `GET` / `PATCH /api/todos` (the shared to-do list, ticked off from Today). On an older Mac without them, Today falls back to the dashboard's brief line.
 - `POST /api/devices` `{ name, platform: "ios", voipToken? }`: register the phone, for VoIP push later.
 - APNs VoIP sender, used by `ring()` alongside ntfy.
 - `POST /api/body` (or similar) for a short daily health summary, if you want Taurus to know your sleep and recovery without asking. Until then, health numbers stay on the phone. "Ask Taurus about today" sends them only when you tap it, and says so (`Taurus/Features/Health.swift`, `TODO(health-sync)`).

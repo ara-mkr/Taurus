@@ -154,24 +154,38 @@ enum BackgroundRefresh {
     }
 }
 
-// The brief the phone shows and notifies: /api/brief when the Mac has it, else the dashboard's brief line.
+// The brief the phone shows and notifies: the Mac's morning brief (GET /api/morning), else the dashboard's brief line.
+// The time comes from the Mac (Settings there, 8:00 unless changed) so the phone and the Mac agree.
 enum BriefSource {
-    struct Result { let text: String; let todos: [Brief.Todo]; let at: Date? }
+    struct Result {
+        let greeting: String?
+        let text: String
+        let sections: [MorningBrief.Section]
+        let at: Date?
+        let hour: Int?
+        let minute: Int?
+    }
 
     static func load(_ client: TaurusClient, dashboard: Dashboard? = nil) async -> Result? {
-        if let brief = try? await client.brief(), !brief.text.isEmpty {
-            return Result(text: brief.text, todos: brief.todos ?? [], at: brief.at.flatMap(ISO.date))
+        let morning = try? await client.morning()
+        let time = morning?.settings?.time?.split(separator: ":").compactMap { Int($0) }
+        let hour = time?.count == 2 ? time?[0] : nil, minute = time?.count == 2 ? time?[1] : nil
+        if let brief = morning?.brief, !brief.summary.isEmpty {
+            return Result(greeting: brief.greeting, text: brief.summary, sections: brief.sections ?? [], at: brief.at.flatMap(ISO.date), hour: hour, minute: minute)
         }
         let d: Dashboard?
         if let dashboard { d = dashboard } else { d = try? await client.dashboard() }
         guard let d, let text = d.brief, !text.isEmpty else { return nil }
-        return Result(text: text, todos: [], at: d.generatedAt.flatMap(ISO.date))
+        return Result(greeting: nil, text: text, sections: [], at: d.generatedAt.flatMap(ISO.date), hour: hour, minute: minute)
+    }
+
+    static func schedule(_ brief: Result?, _ settings: AppSettings) {
+        Notifier.scheduleBrief(brief?.text, writtenAt: brief?.at, hour: brief?.hour ?? settings.briefHour,
+                               minute: brief?.minute ?? settings.briefMinute, on: settings.briefOn)
     }
 
     static func refreshNotification(_ client: TaurusClient, dashboard: Dashboard? = nil) async {
-        let settings = AppSettings.load()
-        let brief = await load(client, dashboard: dashboard)
-        Notifier.scheduleBrief(brief?.text, writtenAt: brief?.at, hour: settings.briefHour, minute: settings.briefMinute, on: settings.briefOn)
+        schedule(await load(client, dashboard: dashboard), AppSettings.load())
     }
 }
 
