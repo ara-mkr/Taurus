@@ -53,7 +53,9 @@ SOFTWARE.
 Mona Sans
 Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with Reserved Font Name "Mona"
 Licensed under the SIL Open Font License, Version 1.1 (licenses/MonaSans-OFL-1.1.txt)
-https://github.com/github/mona-sans at commit 4bc6ba8b354c36b4fb66d32cd67b4c1f2beb0a06 (release v2.0.27)
+Source: https://github.com/github/mona-sans, release v2.0.27 (commit 0f7dc66ddd766605eb0e75c3f47bf9d1dd38ceca)
 
-apps/web/public/fonts/MonaSansVF.woff2 is fonts/webfonts/variable/MonaSansVF[wdth,opsz,wght].woff2 from that commit,
-unmodified (not subset or renamed). The app uses it for display type only (styles/tokens.css, --display).
+apps/web/public/fonts/MonaSansVF.woff2 and apps/site/fonts/MonaSansVF.woff2 are both
+fonts/webfonts/variable/MonaSansVF[wdth,opsz,wght].woff2 from that release, unmodified (not subset, names untouched; only
+the file is renamed). The app uses it for display type only (styles/tokens.css, --display); the website uses it for all
+text and serves it itself instead of loading it from Google Fonts.
