@@ -25,6 +25,11 @@ export const speakingNow = () => now.active || Date.now() < quietAt;
 const emit = (next: Partial<Speaking>) => { if (now.active && next.active === false) quietAt = Date.now() + 700; now = { ...now, ...next }; listeners.forEach(l => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const useSpeaking = () => useSyncExternalStore(subscribe, () => now, () => now);
+// The level changes every frame while he talks. A component that only needs "is he talking" re-renders on that alone;
+// something drawing the level (ParticleOrb) reads it through onSpeech without a React render.
+export const useSpeakingActive = () => useSyncExternalStore(subscribe, () => now.active, () => false);
+export const speechNow = () => now;
+export const onSpeech = subscribe;
 
 // ---------- Audio ----------
 

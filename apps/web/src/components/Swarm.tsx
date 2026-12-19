@@ -60,7 +60,9 @@ function openSwarm() {
     try { const { id: helper, frame } = JSON.parse((e as MessageEvent).data) as { id: string; frame: string }; setSnapshot({ ...snapshot, frames: { ...snapshot.frames, [helper]: frame } }); } catch { /* skip */ }
   });
 }
-function subscribeSwarm(listener: () => void) {
+// For code outside React (bots.ts records every helper's steps without re-rendering the app).
+export const swarmSnapshot = () => snapshot;
+export function subscribeSwarm(listener: () => void) {
   swarmListeners.add(listener);
   openSwarm();
   return () => {
