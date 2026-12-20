@@ -10,6 +10,7 @@ import { approve, decline, log as actionLog, pending as pendingActions, propose 
 import { converse } from './agent.ts';
 import { stream as activityStream, recent as recentActivity } from './activity.ts';
 import { browserState, drive, watch as watchBrowser } from './browser.ts';
+import { isStopFrom, stopWork, workState } from './work.ts';
 import { prices, research, runSwarm, stopSwarm, swarmBusy, swarmState, tasks, watch as watchSwarm, type Job } from './swarm.ts';
 import { connect as handsConnect, handsReady, handsSettings, result as handsResult, stopped as handsStopped, trusted as handsTrusted } from './hands.ts';
 import { imageParts, seesImages, current as currentAi } from './ai.ts';
@@ -636,6 +637,12 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return send(res, 200, { settings: store.saveSettings(Object.fromEntries(Object.entries(next).filter(([k]) => allowed.includes(k as keyof PhoneSettings)))) });
   }
 
+  // What Taurus is doing on this computer now, and Stop from any screen (work.ts). The same state rides the ring stream.
+  if (method === 'GET' && path === '/api/work') return send(res, 200, { work: workState() });
+  if (method === 'POST' && path === '/api/work/stop') {
+    const { from } = await json<{ from?: unknown }>(req, 1_000);
+    return send(res, 200, { work: stopWork(isStopFrom(from) ? from : 'app') });
+  }
   if (method === 'GET' && path === '/api/ring/stream') return listen(res);
   if (method === 'GET' && path === '/api/ring/active') return send(res, 200, { ring: activeRing() ?? null });
   if (method === 'POST' && path === '/api/ring') {

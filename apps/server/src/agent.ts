@@ -27,6 +27,7 @@ import { store } from './store.ts';
 import { consequential, doStep, handsReady, handsSettings, lookAtScreen, lookPhrase, readApp, treeText, turn, type Step, type Who } from './hands.ts';
 import { prices, research, runSwarm, showPhrase, showSwarm, stopPhrase, stopSwarm, swarmBusy, swarmPhrase, swarmReply, tasks, type Job } from './swarm.ts';
 import { duration, remind, startTimer, when } from './timers.ts';
+import { few, startWork, stopWork, stopWorkPhrase, working, type Work } from './work.ts';
 import type { Proposal, Section } from './types.ts';
 import { codeToolLines, runCode, saveNew } from './sandbox.ts';
 import { addTodo, doneByWords, open as openTodos, todoToolLines } from './todos.ts';
@@ -225,6 +226,15 @@ function describe(call: Call): string {
     case 'propose': return `Drafting ${String(a.action ?? 'an action')} for your OK`;
     default: return `Using ${call.name}`;
   }
+}
+
+// Tools that act in Taurus's browser or another app, and so show the "Taurus is working" bar, cursor and notch.
+const drives = new Set(['browse', 'browse_click', 'browse_type', 'app_look', 'app_do']);
+const TAURUS: Who = { name: 'Taurus', colour: '#ECEBE6' };
+function placeOf(call: Call) {
+  const raw = String(call.args.url ?? '');
+  if (!raw) return call.name === 'browse' && call.args.query ? 'the web' : '';
+  try { return new URL(/^https?:/.test(raw) ? raw : `https://${raw}`).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
 
 async function runTool(call: Call, via: Via, made: Proposal[], asked = '', cursors?: number, who?: Who): Promise<unknown> {
@@ -511,7 +521,9 @@ export async function converse(turns: Turn[], via: Via, options: ConverseOptions
       return converse([...turns.slice(0, -1), { ...last, text: `${last.text}\n\n(${shot.note})`, image: shot.image }], via, options);
     }
     // The swarm (November 5, 2026): "research X across 10 sites", "compare prices for Y", "stop the helpers".
-    if (stopPhrase(last.text)) return { provider: '', text: swarmBusy() ? (stopSwarm(), 'Calling them back.') : 'No helpers are out.', proposals: [] };
+    if (stopPhrase(last.text)) return { provider: '', text: swarmBusy() ? (stopSwarm('voice'), 'Calling them back.') : working() ? (stopWork('voice'), 'Stopped.') : 'No helpers are out.', proposals: [] };
+    // "Stop", "stop Taurus", "cancel that" while Taurus works on the computer: the same Stop as the notch's or the phone's.
+    if (stopWorkPhrase(last.text) && working()) { stopWork('voice'); return { provider: '', text: 'Stopped.', proposals: [] }; }
     // "Show me the swarm", "send out 12 cursors for fun": helpers fly around for a bit and nothing is read.
     const show = showPhrase(last.text);
     if (show) {
@@ -561,7 +573,13 @@ export async function converse(turns: Turn[], via: Via, options: ConverseOptions
   let limit = MAX_ROUNDS, calls = 0, nudges = 0, callsAtNudge = -1, corrective = 0, failedLast = false, failStreak = 0, warnedStuck = false, emptyRetried = false;
   const startedAt = Date.now();
   const trace: JobStep[] = [];
+  // Working in Taurus's browser or another app makes this turn the job every surface shows (work.ts); Stop on any of
+  // them ends it before the next step.
+  let work: Work | undefined;
+  const STOPPED = 'Stopped. Anything already done stays done.';
+  try {
   for (let step = 0; step < limit; step++) {
+    if (work?.stopped) { text = STOPPED; break; }
     const hold = new Holdback(options.onText);
     // A job that runs past its time is asked to answer with what it has.
     const late = Date.now() - startedAt > JOB_MINUTES * 60_000;
@@ -607,8 +625,15 @@ export async function converse(turns: Turn[], via: Via, options: ConverseOptions
     // Working in an app is a big job: more rounds, and the model that thinks hardest.
     if (found.some(c => c.name.startsWith('app_'))) { limit = Math.max(limit, MAX_ROUNDS_APPS); tier = 'hard'; }
     for (const c of found) options.onStep?.(describe(c));
+    const driving = found.find(c => drives.has(c.name));
+    if (driving) {
+      const kind = driving.name.startsWith('app_') ? 'app' as const : 'browser' as const;
+      const where = kind === 'app' ? String(driving.args.app ?? '') : placeOf(driving);
+      if (!work) work = startWork({ job: few(asked) || describe(driving), kind, where, helper: options.who ?? TAURUS });
+      else work.set({ kind, ...(where ? { where } : {}) });
+    }
     const results = await Promise.all(found.map(async c => {
-      const refused = c.args.__invalid ? 'The arguments weren’t a JSON object. Call it again with valid arguments.' : guard.refuses(c.name, c.args);
+      const refused = work?.stopped ? 'Stopped by the owner.' : c.args.__invalid ? 'The arguments weren’t a JSON object. Call it again with valid arguments.' : guard.refuses(c.name, c.args);
       const result = refused ? { error: refused } : await run(c, via, made, asked, options.cursors, options.who);
       const ok = !(result && typeof result === 'object' && 'error' in result);
       const image = Boolean(result && typeof result === 'object' && 'image' in result);
@@ -635,7 +660,9 @@ export async function converse(turns: Turn[], via: Via, options: ConverseOptions
         ...(tail ? { note: tail } : {}), ...(image ? { image, imageFor } : {}) },
     );
     if (guard.stopped) { text = guard.stopped; break; }
+    if (work?.stopped) { text = STOPPED; break; }
   }
+  } finally { work?.end(); }
   const job: DoneJob = { asked, trace, answer: text, proposals: made.length };
   options.onDone?.(job);
   afterTurn(turns, job);

@@ -8,6 +8,7 @@ import { propose } from './actions/approvals.ts';
 import { consequential, doStep, onStopped, readApp, treeText, turn, type Step, type Tree } from './hands.ts';
 import { HttpError } from './store.ts';
 import { show } from './windows.ts';
+import { startWork, stopWork, type StopFrom, type Work } from './work.ts';
 import type { HelperAct, Swarm, SwarmHelper } from './types.ts';
 
 // The swarm (owner, November 5, 2026): "an agent swarm thing where u can see like a bunch of different colored
@@ -114,6 +115,10 @@ const lastFrame = new Map<string, number>();
 let now: Swarm | undefined;
 let stopper: AbortController | undefined;
 let stoppedByOwner = false;
+// The swarm's entry in what Taurus is doing now (work.ts), so the notch, dashboard and phone show it and can stop it.
+let work: Work | undefined;
+// Each helper's page, so its bar and cursor in Taurus's Chrome windows follow it.
+const pages = new Map<string, HelperPage>();
 
 const iso = () => new Date().toISOString();
 const copy = (s: Swarm): Swarm => ({ ...s, helpers: s.helpers.map(h => ({ ...h, point: h.point && { ...h.point } })) });
@@ -125,6 +130,8 @@ function update(h: SwarmHelper, patch: Partial<SwarmHelper>) {
   Object.assign(h, patch, { at: iso() });
   if (patch.point) h.moves++;
   send('helper', h);
+  if (patch.point || patch.state) pages.get(h.id)?.mark?.({ name: h.name, colour: h.colour, ...(h.point && h.state === 'working' ? { point: h.point } : {}) });
+  if (h.state === 'working' && (patch.point || patch.doing)) work?.set({ helper: { name: h.name, colour: h.colour }, ...(h.host ? { where: h.host } : {}) });
 }
 function setState(state: Swarm['state']) {
   if (!now) return;
@@ -145,10 +152,12 @@ export function watch(res: ServerResponse) {
   res.on('close', () => { clearInterval(keep); watchers.delete(res); });
 }
 
-// "Stop all": every helper closes its page where it is and comes home.
-export function stopSwarm() {
+// "Stop all": every helper closes its page where it is and comes home. Stopping here stops everything Taurus is doing
+// on this computer, the same as Stop on the notch or the phone.
+export function stopSwarm(from: StopFrom = 'app') {
   if (!swarmBusy()) return swarmState();
   stoppedByOwner = true;
+  if (work && !work.stopped) stopWork(from);
   stopper?.abort();
   return swarmState();
 }
@@ -421,6 +430,8 @@ async function runHelper(h: SwarmHelper, part: Part | null, job: Job, leads: Lea
     await room.take(signal);
     taken = true;
     p = await race(makePage(), signal);
+    pages.set(h.id, p);
+    p.mark?.({ name: h.name, colour: h.colour });
     if (target.search) {
       await visit(h, p, target.url, signal);
       update(h, { act: 'search', doing: `searching ${h.host}` });
@@ -475,6 +486,7 @@ async function runHelper(h: SwarmHelper, part: Part | null, job: Job, leads: Lea
   } finally {
     if (part?.search && !searched) leads?.searchDone();
     frames.delete(h.id);
+    pages.delete(h.id);
     await p?.close().catch(() => undefined);
     if (taken) room.give();
   }
@@ -528,6 +540,9 @@ export async function runSwarm(job: Job, options: { merge?: 'ai' | 'rules' } = {
   now = swarm;
   send('swarm', copy(swarm));
   const step = begin('tool', `Sending ${count} helpers: ${job.job}`, { by: 'taurus' });
+  const mine = startWork({ job: job.job, kind: job.parts?.some(p => p.app) ? 'app' : 'swarm', helpers: count, helper: { name: helpers[0].name, colour: helpers[0].colour } });
+  work = mine;
+  mine.signal.addEventListener('abort', () => { stoppedByOwner = true; stopper?.abort(); }, { once: true });
 
   // Research: the first few helpers search, each a different results page; the rest read the sites they find.
   let parts: (Part | null)[] = job.parts ?? [];
@@ -545,7 +560,7 @@ export async function runSwarm(job: Job, options: { merge?: 'ai' | 'rules' } = {
   const off = onStopped(() => { stoppedByOwner = true; stopper?.abort(); });
   try {
     await Promise.all(helpers.map((h, i) => runHelper(h, parts[i] ?? null, job, leads, room, signal)));
-  } finally { clearTimeout(limit); off(); }
+  } finally { clearTimeout(limit); off(); mine.end(); if (work === mine) work = undefined; }
   const ended: Swarm['state'] = signal.aborted ? 'stopped' : 'done';
   // Taurus merges while they fly home.
   setState('merging');

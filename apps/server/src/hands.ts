@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { note } from './activity.ts';
 import { register, type Spec } from './actions/approvals.ts';
 import { HttpError, store } from './store.ts';
+import { stopWork } from './work.ts';
 
 // Helpers in other apps (owner, November 5, 2026: "Yes, plan it", then "just do everything in sequential order";
 // docs/19-computer-use.md). The server never touches the screen itself. The desktop app runs the fixed-verb
@@ -61,6 +62,8 @@ export function result(body: { id?: string; ok?: boolean; data?: unknown; error?
 export function stopped(reason: string) {
   note('mac', `Helpers stopped: ${reason}`, { by: 'you' });
   for (const fn of stopListeners) fn(reason);
+  // Taking the mouse back stops everything Taurus is doing on this computer, and clears every surface.
+  stopWork('mouse');
 }
 export function onStopped(fn: (reason: string) => void) { stopListeners.add(fn); return () => { stopListeners.delete(fn); }; }
 

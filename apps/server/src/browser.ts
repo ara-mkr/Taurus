@@ -6,6 +6,7 @@ import { register, type Spec } from './actions/approvals.ts';
 import { join } from 'node:path';
 import { handsSettings } from './hands.ts';
 import { HttpError, store } from './store.ts';
+import { onWork, stopWork, working } from './work.ts';
 import type { BrowserState } from './types.ts';
 
 // Taurus's own browser (owner, November 1, 2026: "Live browser Taurus drives"). One headless Chromium page on this Mac
@@ -348,6 +349,9 @@ async function helperRoom(): Promise<BrowserContext> {
         const text = String((error as Error).message);
         throw new Error(/ProcessSingleton|in use|lock/i.test(text) ? 'The Taurus Chrome profile is open for signing in. Close that Chrome window first.' : 'Taurus couldn’t open Google Chrome for the helpers. Is Chrome installed?');
       });
+      // The "Taurus is working here" bar and cursor inside each of its windows, and the bar's Stop (work.ts).
+      await c.addInitScript(barScript);
+      await c.exposeBinding('__taurusStop', () => { stopWork('bar'); });
       // Its first, empty window closes once a helper has a page.
       c.once('page', () => { for (const blank of c.pages()) if (blank.url() === 'about:blank' && !helpers.has(blank)) void blank.close().catch(() => undefined); });
     } else c = await (await startBrowser()).newContext({ viewport: { width: HELPER_WIDTH, height: HELPER_HEIGHT }, acceptDownloads: false, serviceWorkers: 'block', locale: 'en-US' });
@@ -403,7 +407,10 @@ export const spotsScript = (words: string[]) => {
 };
 
 export interface Spot { x: number; y: number; text: string; href?: string; heading?: boolean }
+export interface Mark { name: string; colour: string; point?: { x: number; y: number } }
 export interface HelperPage {
+  // Which helper works in this page and where it points, for the bar and cursor drawn in Taurus's Chrome windows.
+  mark?(m: Mark): void;
   goto(url: string): Promise<{ url: string; title: string }>;
   read(): Promise<{ url: string; title: string; text: string; links: { text: string; href: string }[] }>;
   spots(words: string[]): Promise<Spot[]>;
@@ -421,7 +428,9 @@ export async function helperPage(): Promise<HelperPage> {
   p.on('dialog', d => void d.dismiss().catch(() => undefined));
   p.on('popup', w => void w.close().catch(() => undefined));
   const alive = () => { if (p.isClosed()) throw new Error('This helper’s page was closed.'); lastUse = Date.now(); };
+  if (helperInChrome) p.on('domcontentloaded', () => paint(p));
   return {
+    mark(m) { marks.set(p, m); paint(p); },
     async goto(raw) {
       alive();
       const url = toUrl(raw);
@@ -451,11 +460,67 @@ export async function helperPage(): Promise<HelperPage> {
       try { return `data:image/jpeg;base64,${(await p.screenshot({ type: 'jpeg', quality: 38, timeout: 4000 })).toString('base64')}`; }
       catch { return undefined; }
     },
-    async close() { helpers.delete(p); await p.close().catch(() => undefined); helperDone(); },
+    async close() { helpers.delete(p); marks.delete(p); await p.close().catch(() => undefined); helperDone(); },
   };
 }
 
 export const helpersOpen = () => helpers.size;
+
+// ---------- "Taurus is working here" (December 20, 2026) ----------
+// Like Chrome's own "is being debugged" bar, in Taurus's style: across the top of every window Taurus drives in its
+// Chrome profile, a bar that says Taurus is working here, which helper, and Stop; a thin frame in the helper's colour;
+// and the helper's own cursor where it points. It goes the moment the work stops anywhere. It lives in a closed shadow
+// root on <html>, outside <body>, so what helpers read of the page never includes it. The page learns only that
+// Taurus is working and the helper's name, never the job. A page calling Stop itself only stops Taurus, the safe way.
+const marks = new Map<Page, Mark>();
+function paint(p: Page) {
+  if (!helperInChrome || p.isClosed()) return;
+  const m = marks.get(p);
+  const state = { on: working() && Boolean(m), name: m?.name ?? 'Taurus', colour: /^#[0-9a-f]{6}$/i.test(m?.colour ?? '') ? m!.colour : '#ECEBE6', point: m?.point ?? null };
+  void p.evaluate(`window.__taurusBar && window.__taurusBar(${JSON.stringify(state)})`).catch(() => undefined);
+}
+onWork(() => { for (const p of helpers) paint(p); });
+
+export const barScript = `(() => {
+  if (window.top !== window || window.__taurusBar) return;
+  let host = null, root = null;
+  const arrow = 'M3.4 2.3C2.4 1.9 1.6 2.8 2 3.8L7.1 20.6C7.5 21.9 9.2 22 9.7 20.8L10.6 14.8C10.8 13.9 11.3 13.4 12.2 13.2L19 12.6C20.3 12.2 20.4 10.5 19.2 9.9Z';
+  const css = ':host{all:initial}*{box-sizing:border-box}' +
+    '.bar{position:fixed;left:0;right:0;top:0;height:36px;z-index:2147483647;display:flex;align-items:center;gap:10px;padding:0 8px 0 14px;background:rgba(11,12,14,.96);color:#F2F1EC;font:500 13px/18px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;border-bottom:2px solid var(--c);box-shadow:0 8px 24px -16px rgba(0,0,0,.7)}' +
+    '.bar b{font-weight:650}.who{color:#C9C8C2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who i{font-style:normal;color:var(--c)}' +
+    '.sp{flex:1}button{all:unset;cursor:default;font:600 13px/18px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#0B0C0E;background:#F2F1EC;padding:4px 14px;border-radius:7px}button:hover{background:#fff}button:focus-visible{outline:2px solid var(--c);outline-offset:2px}' +
+    '.frame{position:fixed;inset:0;z-index:2147483646;pointer-events:none;box-shadow:inset 0 0 0 2px var(--c)}' +
+    '.cur{position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;transition:transform .32s cubic-bezier(.2,.8,.2,1)}@media (prefers-reduced-motion:reduce){.cur{transition:none}}' +
+    '.cur svg{display:block;width:22px;height:24px;fill:var(--c);stroke:#fff;stroke-width:1.5;stroke-linejoin:round;filter:drop-shadow(0 3px 5px rgba(0,0,0,.38))}' +
+    '.cur span{position:absolute;left:13px;top:19px;padding:2px 8px 3px;border-radius:7px;background:var(--c);color:#0B0C0E;font:600 13px/18px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:nowrap}';
+  // Built from DOM calls and a constructed stylesheet, so a page's own CSP or Trusted Types can't block it.
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  function build() {
+    host = document.createElement('taurus-working');
+    root = host.attachShadow({ mode: 'closed' });
+    const sheet = new CSSStyleSheet(); sheet.replaceSync(css); root.adoptedStyleSheets = [sheet];
+    const bar = el('div', 'bar'); bar.setAttribute('role', 'status');
+    const title = el('span'); title.append(el('b', '', 'Taurus is working here'));
+    const stop = el('button', '', 'Stop'); stop.type = 'button';
+    stop.addEventListener('click', e => { if (e.isTrusted && window.__taurusStop) window.__taurusStop(); });
+    bar.append(title, el('span', 'who'), el('span', 'sp'), stop);
+    const cur = el('div', 'cur'); cur.hidden = true;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 22 24');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', arrow); svg.append(path);
+    cur.append(svg, el('span'));
+    root.append(el('div', 'frame'), bar, cur);
+  }
+  window.__taurusBar = s => {
+    if (!s || !s.on) { if (host) host.remove(); return; }
+    if (!host) build();
+    if (!host.isConnected) document.documentElement.appendChild(host);
+    host.style.setProperty('--c', s.colour);
+    root.querySelector('.who').replaceChildren('· ', el('i', '', s.name));
+    const cur = root.querySelector('.cur');
+    cur.hidden = !s.point;
+    if (s.point) { cur.style.transform = 'translate3d(' + Math.round(s.point.x) + 'px,' + Math.round(s.point.y) + 'px,0)'; cur.querySelector('span').textContent = s.name; }
+  };
+})()`;
 
 // While someone is watching, send a fresh picture every second or so, so loading pages and video show live.
 // With nobody watching for ten minutes and no helper out, the browser shuts down.
