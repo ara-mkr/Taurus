@@ -63,7 +63,7 @@ final class TaurusClient {
 
     private func send(_ r: URLRequest) async throws -> Data {
         let data: Data, response: URLResponse
-        do { (data, response) = try await session.data(for: r) }
+        do { (data, response) = try await session.data(for: r, delegate: trust) }
         catch { throw TaurusError.unreachable((error as NSError).localizedDescription) }
         try check(response, data)
         return data
@@ -159,11 +159,12 @@ final class TaurusClient {
         if let image { body["image"] = image }
         let r = request("/api/ask", method: "POST", body: body, accept: "application/x-ndjson")
         let session = longSession
+        let trust = self.trust
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
                     let (bytes, response): (URLSession.AsyncBytes, URLResponse)
-                    do { (bytes, response) = try await session.bytes(for: r) }
+                    do { (bytes, response) = try await session.bytes(for: r, delegate: trust) }
                     catch { throw TaurusError.unreachable((error as NSError).localizedDescription) }
                     if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                         var data = Data()
@@ -203,11 +204,12 @@ final class TaurusClient {
     func events() -> AsyncThrowingStream<(event: String, data: Data), Error> {
         let r = request("/api/ring/stream", accept: "text/event-stream")
         let session = longSession
+        let trust = self.trust
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
                     let (bytes, response): (URLSession.AsyncBytes, URLResponse)
-                    do { (bytes, response) = try await session.bytes(for: r) }
+                    do { (bytes, response) = try await session.bytes(for: r, delegate: trust) }
                     catch { throw TaurusError.unreachable((error as NSError).localizedDescription) }
                     try self.check(response, nil)
                     var event = "message"

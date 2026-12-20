@@ -91,12 +91,6 @@ enum PairingStore {
 // Trusts the paired Mac's own certificate authority for the paired address and nothing else. Every other host gets
 // the system's normal checks.
 final class PinnedTrust: NSObject, URLSessionTaskDelegate {
-    // Streaming tasks (bytes(for:)) get the trust challenge at task level; answer it the same way.
-    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
-                    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-        urlSession(session, didReceive: challenge, completionHandler: completionHandler)
-    }
-
     private let host: String
     private let anchor: SecCertificate?
 
@@ -105,8 +99,18 @@ final class PinnedTrust: NSObject, URLSessionTaskDelegate {
         anchor = pairing.caDER.flatMap { SecCertificateCreateWithData(nil, $0 as CFData) }
     }
 
+    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
+                    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        evaluate(challenge, completionHandler: completionHandler)
+    }
+
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
                     completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        evaluate(challenge, completionHandler: completionHandler)
+    }
+
+    private func evaluate(_ challenge: URLAuthenticationChallenge,
+                          completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
               let trust = challenge.protectionSpace.serverTrust else { return completionHandler(.performDefaultHandling, nil) }
         guard challenge.protectionSpace.host == host, let anchor else { return completionHandler(.performDefaultHandling, nil) }
