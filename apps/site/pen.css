@@ -751,32 +751,40 @@ p, ul, ol, dl, figure, blockquote {
 
 /* ---------- iPhone screenshots: device shape with the Dynamic Island ---------- */
 
+/* An even black bezel; the screen runs right to the top and the island floats on it, like the real phone.
+   The status-bar strip above each screenshot is filled with that screenshot's own top colour. */
 .shot-frame:has(img[width="1170"]) {
   position: relative;
   margin: 0;
-  padding: 11% 3.6% 3.6%;
+  padding: 3%;
   border: 0;
   outline: 0;
-  border-radius: 15% / 7%;
-  background: #121214;
-  box-shadow: inset 0 0 0 1.5px #3A3A40, 0 0 0 1.5px var(--ink);
+  border-radius: 14% / 6.4%;
+  background: #0E0E10;
+  box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1px #3A3A40;
 }
 
 .shot-frame:has(img[width="1170"])::before {
   content: "";
   position: absolute;
-  top: 3.6%;
+  z-index: 1;
+  top: 2.6%;
   left: 50%;
   width: 30%;
-  height: 3.4%;
+  aspect-ratio: 3.4;
   transform: translateX(-50%);
   border-radius: 999px;
   background: #000;
-  box-shadow: inset 0 0 0 1px #26262B;
 }
 
 .shot-frame:has(img[width="1170"]) img {
-  border-radius: 0 0 11% 11% / 0 0 5% 5%;
+  padding-top: 13%;
+  background: #1A1A1A;
+  border-radius: 11.5% / 5.3%;
+}
+
+.shot-frame:has(img[width="1170"]) img[src*="phone-ring"] {
+  background: #C2341A;
 }
 
 .phone-trio {
