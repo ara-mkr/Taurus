@@ -7,12 +7,15 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var notifications: UNAuthorizationStatus = .notDetermined
     @State private var ringProblem: String?
+    @State private var accountProblem: String?
+    @State private var signingIn = false
     @State private var confirmUnpair = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 Text("Settings").font(Typeface.display(34)).foregroundStyle(p.ink)
+                accountSection
                 macSection
                 colours
                 ringSection
@@ -30,6 +33,60 @@ struct SettingsView: View {
             Button("Unpair", role: .destructive) { model.unpair() }
         } message: {
             Text("The key is removed from this phone. Pair again from the Phone page on your Mac.")
+        }
+    }
+
+    private var accountSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionLabel(text: "Account")
+            VStack(alignment: .leading, spacing: 12) {
+                if let account = model.account {
+                    HStack(spacing: 14) {
+                        AsyncImage(url: account.picture.flatMap(URL.init(string:))) { phase in
+                            switch phase {
+                            case .success(let image):
+                                image.resizable().scaledToFill()
+                            default:
+                                Circle()
+                                    .fill(p.wash)
+                                    .overlay {
+                                        Text(String((account.name ?? account.email).prefix(1)).uppercased())
+                                            .font(Typeface.title)
+                                            .foregroundStyle(p.ink)
+                                    }
+                            }
+                        }
+                        .frame(width: 44, height: 44)
+                        .clipShape(Circle())
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            if let name = account.name, !name.isEmpty {
+                                Text(name).font(Typeface.body.weight(.semibold)).foregroundStyle(p.ink)
+                            }
+                            Text(account.email).font(Typeface.small).foregroundStyle(p.ink2)
+                        }
+                    }
+                    Button("Sign out") { model.signOut() }.buttonStyle(.hard(.secondary))
+                } else {
+                    Text("Not signed in").font(Typeface.body).foregroundStyle(p.ink2)
+                    Button(signingIn ? "Signing in…" : "Continue with Google") {
+                        Task {
+                            accountProblem = nil
+                            signingIn = true
+                            defer { signingIn = false }
+                            do { try await model.signInWithGoogle() }
+                            catch CloudError.cancelled { return }
+                            catch { accountProblem = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+                        }
+                    }
+                    .buttonStyle(.hard(.secondary))
+                    .disabled(signingIn)
+                    if let accountProblem {
+                        Text(accountProblem).font(Typeface.meta).foregroundStyle(p.signal)
+                    }
+                }
+            }
+            .panel()
         }
     }
 

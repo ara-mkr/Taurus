@@ -15,6 +15,7 @@
 		226517FC1A7F28814AF0A11F /* Alerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7D34BF5BF5F1B3AE1F71E44 /* Alerts.swift */; };
 		263D27B40C9EA0002DC86956 /* ScreenTimeContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB1C17889C5E870C116E69E9 /* ScreenTimeContext.swift */; };
 		3340569F58997E4F7458533D /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4E191157F73E534E017360C9 /* HealthKit.framework */; };
+		476F44D36423384574AA946F /* Welcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 170F6D4408EBBC3E2DDBA931 /* Welcome.swift */; };
 		4978CCE479ECAE07371591ED /* ScreenTimeContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB1C17889C5E870C116E69E9 /* ScreenTimeContext.swift */; };
 		4B8745B8C94A21B267797589 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58041F30A1F54D9B0682275F /* Settings.swift */; };
 		4F60BF1129D6D6515C605D36 /* TaurusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA8024092DBDC39455EA5669 /* TaurusApp.swift */; };
@@ -29,6 +30,7 @@
 		7DC5D1D77607983528464094 /* MonaSansVF.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 83DB44A90F21925ABB2BC143 /* MonaSansVF.ttf */; };
 		8603C5118C5364D957BEDF4A /* MonaSansVF.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 83DB44A90F21925ABB2BC143 /* MonaSansVF.ttf */; };
 		93FFF36FEBAA8FAA5CEF29A9 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 411C8DB51FC845301139B6E6 /* FamilyControls.framework */; };
+		A443B11521B71DC3C85CF63B /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842508FBF0B095BA08BA740B /* Account.swift */; };
 		A57E8A1542B27DB6D91D3D53 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A07629EF9E3B5F722A5B3ED4 /* DeviceActivity.framework */; };
 		AB8DE5A86937C66C371AEABC /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F58752B3220C36E52B14DA9 /* Camera.swift */; };
 		B1EF862C547F16A96779B048 /* Today.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29CB935BBB5A3B7B4629694A /* Today.swift */; };
@@ -72,6 +74,7 @@
 		0BB01950F76E8D1C0A340992 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		0D1C6F33BC35F20F88A88BC8 /* Taurus.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Taurus.entitlements; sourceTree = "<group>"; };
 		0F58752B3220C36E52B14DA9 /* Camera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
+		170F6D4408EBBC3E2DDBA931 /* Welcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Welcome.swift; sourceTree = "<group>"; };
 		29CB935BBB5A3B7B4629694A /* Today.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Today.swift; sourceTree = "<group>"; };
 		3C72E0FC6126D1169E7D18E7 /* TaurusClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaurusClient.swift; sourceTree = "<group>"; };
 		3E5BB827271E0B014047F0F1 /* Pair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pair.swift; sourceTree = "<group>"; };
@@ -84,6 +87,7 @@
 		6A4DCD5557D44576920B0C97 /* TaurusScreenTimeReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaurusScreenTimeReport.swift; sourceTree = "<group>"; };
 		6F17CBF5F9DB76C35FAB95D3 /* Health.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health.swift; sourceTree = "<group>"; };
 		83DB44A90F21925ABB2BC143 /* MonaSansVF.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = MonaSansVF.ttf; sourceTree = "<group>"; };
+		842508FBF0B095BA08BA740B /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		87D179941B10B93E6478C581 /* CallKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CallKit.framework; path = System/Library/Frameworks/CallKit.framework; sourceTree = SDKROOT; };
 		882374701A927C866D49E272 /* Speech.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Speech.framework; path = System/Library/Frameworks/Speech.framework; sourceTree = SDKROOT; };
 		8A2D9519D138DB441EF677DF /* Mark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mark.swift; sourceTree = "<group>"; };
@@ -143,6 +147,7 @@
 		38F40E61355CF377B2753A40 /* Net */ = {
 			isa = PBXGroup;
 			children = (
+				842508FBF0B095BA08BA740B /* Account.swift */,
 				0BB01950F76E8D1C0A340992 /* Models.swift */,
 				D37D6B3534E9FD273848E601 /* Pairing.swift */,
 				3C72E0FC6126D1169E7D18E7 /* TaurusClient.swift */,
@@ -234,6 +239,7 @@
 				D3E4DEDFFC906C98E952F461 /* ScreenTime.swift */,
 				58041F30A1F54D9B0682275F /* Settings.swift */,
 				29CB935BBB5A3B7B4629694A /* Today.swift */,
+				170F6D4408EBBC3E2DDBA931 /* Welcome.swift */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -365,6 +371,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A443B11521B71DC3C85CF63B /* Account.swift in Sources */,
 				226517FC1A7F28814AF0A11F /* Alerts.swift in Sources */,
 				E25AB8DBEB3F59E3389BF654 /* AppModel.swift in Sources */,
 				C24116B2A09916C9D2B30252 /* Ask.swift in Sources */,
@@ -383,6 +390,7 @@
 				D758CEBB3C83D02B9091E499 /* Theme.swift in Sources */,
 				B1EF862C547F16A96779B048 /* Today.swift in Sources */,
 				5F8912E9EE20FF64702F1102 /* Voice.swift in Sources */,
+				476F44D36423384574AA946F /* Welcome.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

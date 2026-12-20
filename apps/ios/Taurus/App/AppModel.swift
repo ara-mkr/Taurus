@@ -33,6 +33,9 @@ final class AppModel: ObservableObject {
     }
 
     @Published private(set) var pairing: Pairing?
+    @Published private(set) var session: AccountSession?
+    @Published private(set) var account: CloudAccount?
+    @Published var skippedAccount = false
     @Published private(set) var client: TaurusClient?
     @Published var link: Link
     @Published var tab: Tab = .today
@@ -55,12 +58,83 @@ final class AppModel: ObservableObject {
     var palette: Palette { Palette.named(settings.palette) }
 
     init() {
+        if CommandLine.arguments.contains("--reset-pairing") {
+            PairingStore.clear()
+            AccountStore.clear()
+        }
         let saved = PairingStore.load()
         pairing = saved
         client = saved.map(TaurusClient.init)
+        let savedAccount = AccountStore.load()
+        session = savedAccount
+        account = savedAccount?.account
         link = saved == nil ? .unpaired : .connecting
         settings = AppSettings.load()
         ask.app = self
+    }
+
+    // MARK: Cloud Account
+
+    func signInWithGoogle() async throws {
+        let idToken = try await GoogleSignIn.signIn()
+        let cloud = try CloudClient()
+        let newSession = try await cloud.authenticate(idToken: idToken)
+        AccountStore.save(newSession)
+        session = newSession
+        account = newSession.account
+        skippedAccount = false
+
+        _ = try? await cloud.registerPhone(
+            token: newSession.token,
+            id: AccountStore.deviceID(),
+            name: UIDevice.current.name
+        )
+
+        guard let me = try? await cloud.me(token: newSession.token) else { return }
+        account = me.account
+        AccountStore.save(AccountSession(token: newSession.token, account: me.account))
+
+        if pairing == nil {
+            await autoPairMac(from: me.devices)
+        }
+    }
+
+    func useWithoutAccount() {
+        skippedAccount = true
+    }
+
+    func signOut() {
+        AccountStore.clear()
+        session = nil
+        account = nil
+    }
+
+    private func autoPairMac(from devices: [CloudDevice]) async {
+        guard let mac = devices.first(where: {
+            $0.kind == "mac" &&
+            !($0.lan ?? []).isEmpty &&
+            !($0.pairingKey ?? "").isEmpty &&
+            !($0.fingerprint ?? "").isEmpty
+        }),
+        let lan = mac.lan,
+        let pairingKey = mac.pairingKey,
+        let expectedFingerprint = mac.fingerprint else {
+            return
+        }
+
+        for raw in lan {
+            guard let parsed = PairingLink.parse(raw), parsed.base.scheme == "https" else { continue }
+            guard let authority = try? await TaurusClient.fetchAuthority(for: parsed.base) else { continue }
+            let actualFingerprint = Fingerprint.sha256(authority)
+            if actualFingerprint.caseInsensitiveCompare(expectedFingerprint) != .orderedSame {
+                // Fingerprint mismatch: stop immediately and fall back to manual pairing.
+                notice = "Your Mac’s certificate fingerprint didn’t match the one in your account. Pair manually to verify it."
+                return
+            }
+            if (try? await pair(Pairing(base: parsed.base, key: pairingKey, caDER: authority))) != nil {
+                return
+            }
+        }
     }
 
     // MARK: Pairing

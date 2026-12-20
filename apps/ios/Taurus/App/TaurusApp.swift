@@ -53,10 +53,12 @@ struct RootView: View {
     var body: some View {
         ZStack {
             p.bg.ignoresSafeArea()
-            if model.pairing == nil {
+            if model.pairing != nil {
+                MainView()
+            } else if model.session != nil || model.skippedAccount {
                 PairView()
             } else {
-                MainView()
+                WelcomeView()
             }
         }
         .fullScreenCover(item: $model.ring) { ring in
