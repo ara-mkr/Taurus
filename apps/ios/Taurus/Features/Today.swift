@@ -77,6 +77,7 @@ struct TodayView: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
+        .statusBarFade()
         .background(p.bg.ignoresSafeArea())
         .refreshable { await model.refresh(full: true) }
     }
@@ -160,9 +161,10 @@ struct TodayView: View {
                 ForEach(Array(upcomingEvents.enumerated()), id: \.element.id) { index, event in
                     HStack(spacing: 12) {
                         Text(event.allDay == true ? "All day" : (event.startDate?.formatted(date: .omitted, time: .shortened) ?? ""))
-                            .font(Typeface.mono)
+                            .font(.system(size: 15, weight: .medium))
+                            .monospacedDigit()
                             .foregroundStyle(p.ink2)
-                            .frame(width: 72, alignment: .leading)
+                            .frame(width: 80, alignment: .leading)
                         Text(event.title)
                             .font(Typeface.body)
                             .foregroundStyle(p.ink)
@@ -244,9 +246,10 @@ struct TodayView: View {
                 ForEach(Array(upcomingReminders.enumerated()), id: \.element.id) { index, reminder in
                     HStack(spacing: 12) {
                         Text(reminder.due.map(Self.when) ?? "")
-                            .font(Typeface.mono)
+                            .font(.system(size: 15, weight: .medium))
+                            .monospacedDigit()
                             .foregroundStyle(p.ink2)
-                            .frame(width: 84, alignment: .leading)
+                            .frame(width: 80, alignment: .leading)
                         Text(reminder.text)
                             .font(Typeface.body)
                             .foregroundStyle(p.ink)

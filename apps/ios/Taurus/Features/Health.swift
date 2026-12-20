@@ -254,6 +254,7 @@ struct HealthView: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
+        .statusBarFade()
         .background(p.bg.ignoresSafeArea())
         .refreshable { await health.load() }
         .task { if health.state == .loading { await health.load() } }

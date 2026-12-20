@@ -299,6 +299,25 @@ private struct OptionalGlass: ViewModifier {
     }
 }
 
+// Fades scrolling content out under the status bar (tabs without a navigation bar get no edge effect).
+struct StatusBarFade: ViewModifier {
+    @Environment(\.palette) private var p
+    func body(content: Content) -> some View {
+        GeometryReader { geo in
+            content.overlay(alignment: .top) {
+                LinearGradient(colors: [p.bg, p.bg.opacity(0.9), p.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: geo.safeAreaInsets.top + 12)
+                    .offset(y: -geo.safeAreaInsets.top)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+extension View {
+    func statusBarFade() -> some View { modifier(StatusBarFade()) }
+}
+
 // A labelled section: small symbol plus a word, then content. No paragraph of explanation.
 struct SectionHead: View {
     @Environment(\.palette) private var p
