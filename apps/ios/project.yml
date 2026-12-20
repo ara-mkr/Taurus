@@ -50,6 +50,8 @@ targets:
         NSCameraUsageDescription: Take a photo to ask Taurus about, or scan the pairing code on your Mac.
         NSMicrophoneUsageDescription: Hold to talk to Taurus. Your voice is turned into words on this iPhone.
         NSSpeechRecognitionUsageDescription: Hold to talk turns what you say into words on this iPhone, then sends the words to Taurus on your Mac.
+        # "Taurus is working" in the Dynamic Island and on the Lock Screen (TaurusLive, Shared/WorkActivity.swift).
+        NSSupportsLiveActivities: true
         NSHealthShareUsageDescription: Taurus shows your heart rate, HRV, sleep, steps, energy and workouts. It only reads, and the numbers stay on this iPhone unless you ask Taurus about them.
         GIDClientID: 565678492608-bv6fv14edts5pd0649h834erufbmkm2d.apps.googleusercontent.com
         TaurusCloudURL: https://taurus-cloud.taurus-signin.workers.dev
@@ -76,6 +78,8 @@ targets:
     dependencies:
       - target: TaurusScreenTime
         embed: true
+      - target: TaurusLive
+        embed: true
       - sdk: HealthKit.framework
       - sdk: FamilyControls.framework
       - sdk: DeviceActivity.framework
@@ -88,6 +92,7 @@ targets:
     sources:
       - path: ScreenTimeReport
       - path: Shared
+        excludes: [WorkActivity.swift]
     info:
       path: ScreenTimeReport/Info.plist
       properties:
@@ -109,3 +114,29 @@ targets:
     dependencies:
       - sdk: DeviceActivity.framework
       - sdk: FamilyControls.framework
+
+  # "Taurus is working" (December 20, 2026): the Live Activity's Dynamic Island and Lock Screen views.
+  TaurusLive:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TaurusLive
+      - path: Shared/WorkActivity.swift
+    info:
+      path: TaurusLive/Info.plist
+      properties:
+        CFBundleDisplayName: Taurus Live
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(TAURUS_BUNDLE_ID).live
+        PRODUCT_NAME: TaurusLive
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework

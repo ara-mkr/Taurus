@@ -54,6 +54,8 @@
 	<string>Hold to talk to Taurus. Your voice is turned into words on this iPhone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Hold to talk turns what you say into words on this iPhone, then sends the words to Taurus on your Mac.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>TaurusCloudURL</key>
 	<string>https://taurus-cloud.taurus-signin.workers.dev</string>
 	<key>UIApplicationSceneManifest</key>

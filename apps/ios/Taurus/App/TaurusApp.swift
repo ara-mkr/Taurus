@@ -24,6 +24,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Notifier.setUp()
         UNUserNotificationCenter.current().delegate = self
         BackgroundRefresh.register()
+        // Stop on the Dynamic Island or the Lock Screen runs here, in the app.
+        WorkStop.handler = { await LiveWork.shared.stop() }
         return true
     }
 
@@ -101,6 +103,8 @@ struct MainView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if case .offline(let why) = model.link {
                 StatusStrip(text: why)
+            } else {
+                WorkingStrip()
             }
         }
         .alert("Taurus", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {

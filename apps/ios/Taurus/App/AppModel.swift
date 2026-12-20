@@ -182,6 +182,7 @@ final class AppModel: ObservableObject {
         while !Task.isCancelled {
             guard let client else { return }
             do {
+                LiveWork.shared.reconnected()
                 for try await (event, data) in client.events() {
                     if link != .online { link = .online }
                     wait = 1
@@ -200,6 +201,8 @@ final class AppModel: ObservableObject {
         switch event {
         case "ring": if let r = try? JSONDecoder().decode(Ring.self, from: data) { received(r) }
         case "approval": if let p = try? JSONDecoder().decode(Proposal.self, from: data) { upsert(p) }
+        // What Taurus is doing on the Mac now: the Live Activity and the strip (Services/LiveWork.swift).
+        case "work": LiveWork.shared.apply(data)
         default: break
         }
     }

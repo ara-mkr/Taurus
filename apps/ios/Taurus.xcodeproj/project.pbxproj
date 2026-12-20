@@ -15,11 +15,15 @@
 		226517FC1A7F28814AF0A11F /* Alerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7D34BF5BF5F1B3AE1F71E44 /* Alerts.swift */; };
 		263D27B40C9EA0002DC86956 /* ScreenTimeContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB1C17889C5E870C116E69E9 /* ScreenTimeContext.swift */; };
 		3340569F58997E4F7458533D /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4E191157F73E534E017360C9 /* HealthKit.framework */; };
+		344DB1BA2B076FD0B790BE62 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 91DF2DB0F3CBCDB8C514768C /* SwiftUI.framework */; };
+		3D7F5238A41D7F82DF6E542E /* WorkActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9495D7257C727DDAF6C038B9 /* WorkActivity.swift */; };
+		42BA26165E24CBCFE993E3A1 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 333B120CD50E47513593163A /* WidgetKit.framework */; };
 		476F44D36423384574AA946F /* Welcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 170F6D4408EBBC3E2DDBA931 /* Welcome.swift */; };
 		4978CCE479ECAE07371591ED /* ScreenTimeContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB1C17889C5E870C116E69E9 /* ScreenTimeContext.swift */; };
 		4B8745B8C94A21B267797589 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58041F30A1F54D9B0682275F /* Settings.swift */; };
 		4F60BF1129D6D6515C605D36 /* TaurusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA8024092DBDC39455EA5669 /* TaurusApp.swift */; };
 		5084D2379507CBC5CBD9BE0C /* Health.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F17CBF5F9DB76C35FAB95D3 /* Health.swift */; };
+		515D1482B1834A4F9297D348 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7D99507DC9B46E9A10094E0 /* ActivityKit.framework */; };
 		521821EFB826653A7C3C5EAD /* Mark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A2D9519D138DB441EF677DF /* Mark.swift */; };
 		59520DB084745605EBBEA447 /* Speech.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 882374701A927C866D49E272 /* Speech.framework */; };
 		5F8912E9EE20FF64702F1102 /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD8E06514992DF95A9286828 /* Voice.swift */; };
@@ -27,6 +31,8 @@
 		65D72054A4251230CA133DF7 /* Pair.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E5BB827271E0B014047F0F1 /* Pair.swift */; };
 		6AFE8E82586E1CA06CB71C9B /* MonaSans-OFL-1.1.txt in Resources */ = {isa = PBXBuildFile; fileRef = 956FAFCD909C02C0AE1DE9F8 /* MonaSans-OFL-1.1.txt */; };
 		6BD3EA7B2509FB9B62F9D663 /* ScreenTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E4DEDFFC906C98E952F461 /* ScreenTime.swift */; };
+		74AA30E5B4BEBC3838F1C18A /* WorkActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9495D7257C727DDAF6C038B9 /* WorkActivity.swift */; };
+		77A20467074259471826F808 /* LiveWork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B41512D5C42D55358B1A31 /* LiveWork.swift */; };
 		7DC5D1D77607983528464094 /* MonaSansVF.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 83DB44A90F21925ABB2BC143 /* MonaSansVF.ttf */; };
 		8603C5118C5364D957BEDF4A /* MonaSansVF.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 83DB44A90F21925ABB2BC143 /* MonaSansVF.ttf */; };
 		93FFF36FEBAA8FAA5CEF29A9 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 411C8DB51FC845301139B6E6 /* FamilyControls.framework */; };
@@ -37,6 +43,7 @@
 		B44D50B1E8A2FAB52DD91BDF /* MonaSans-OFL-1.1.txt in Resources */ = {isa = PBXBuildFile; fileRef = 956FAFCD909C02C0AE1DE9F8 /* MonaSans-OFL-1.1.txt */; };
 		B59CB5587CF3560AD6951D77 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 411C8DB51FC845301139B6E6 /* FamilyControls.framework */; };
 		B6506402C61753CBF1DA8D87 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BB01950F76E8D1C0A340992 /* Models.swift */; };
+		BDB31A91769850AEEDF7C063 /* TaurusLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8919AB92AE4EC19D5AF2F88D /* TaurusLive.swift */; };
 		C24116B2A09916C9D2B30252 /* Ask.swift in Sources */ = {isa = PBXBuildFile; fileRef = D97A4960805930E3472919D1 /* Ask.swift */; };
 		C487ACE9CF00E022E672F74D /* TaurusClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C72E0FC6126D1169E7D18E7 /* TaurusClient.swift */; };
 		D758CEBB3C83D02B9091E499 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 423F95AC808A4F4E3A9DDE95 /* Theme.swift */; };
@@ -44,6 +51,7 @@
 		E5D208989565EDFB4D26A70F /* CallKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 87D179941B10B93E6478C581 /* CallKit.framework */; };
 		E63919DEF0308AFC006959F0 /* TaurusScreenTimeReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4DCD5557D44576920B0C97 /* TaurusScreenTimeReport.swift */; };
 		ECAE72617E7D78DF58EDB6A5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 630A3C23A6CDACB93EC06E92 /* Assets.xcassets */; };
+		F3D7333D28B00FA5DF5F4378 /* TaurusLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9A78C7C192FA5361CD3B5018 /* TaurusLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -53,6 +61,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = B972EBEF9BB34E0E926E1587;
 			remoteInfo = TaurusScreenTime;
+		};
+		E58314F005A04C35FA0680E3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6EFF6EEB25CAB4951EB723B0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB2B60EAF1756715C1466D36;
+			remoteInfo = TaurusLive;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -64,6 +79,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				16AC93582D5FA74B0BE8C5A0 /* TaurusScreenTime.appex in Embed Foundation Extensions */,
+				F3D7333D28B00FA5DF5F4378 /* TaurusLive.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -76,6 +92,7 @@
 		0F58752B3220C36E52B14DA9 /* Camera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
 		170F6D4408EBBC3E2DDBA931 /* Welcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Welcome.swift; sourceTree = "<group>"; };
 		29CB935BBB5A3B7B4629694A /* Today.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Today.swift; sourceTree = "<group>"; };
+		333B120CD50E47513593163A /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		3C72E0FC6126D1169E7D18E7 /* TaurusClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaurusClient.swift; sourceTree = "<group>"; };
 		3E5BB827271E0B014047F0F1 /* Pair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pair.swift; sourceTree = "<group>"; };
 		411C8DB51FC845301139B6E6 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
@@ -84,14 +101,19 @@
 		58041F30A1F54D9B0682275F /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		630A3C23A6CDACB93EC06E92 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6455318B3A3665EF6A29176F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		69B41512D5C42D55358B1A31 /* LiveWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveWork.swift; sourceTree = "<group>"; };
 		6A4DCD5557D44576920B0C97 /* TaurusScreenTimeReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaurusScreenTimeReport.swift; sourceTree = "<group>"; };
 		6F17CBF5F9DB76C35FAB95D3 /* Health.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health.swift; sourceTree = "<group>"; };
 		83DB44A90F21925ABB2BC143 /* MonaSansVF.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = MonaSansVF.ttf; sourceTree = "<group>"; };
 		842508FBF0B095BA08BA740B /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		87D179941B10B93E6478C581 /* CallKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CallKit.framework; path = System/Library/Frameworks/CallKit.framework; sourceTree = SDKROOT; };
 		882374701A927C866D49E272 /* Speech.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Speech.framework; path = System/Library/Frameworks/Speech.framework; sourceTree = SDKROOT; };
+		8919AB92AE4EC19D5AF2F88D /* TaurusLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaurusLive.swift; sourceTree = "<group>"; };
 		8A2D9519D138DB441EF677DF /* Mark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mark.swift; sourceTree = "<group>"; };
+		91DF2DB0F3CBCDB8C514768C /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		9495D7257C727DDAF6C038B9 /* WorkActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkActivity.swift; sourceTree = "<group>"; };
 		956FAFCD909C02C0AE1DE9F8 /* MonaSans-OFL-1.1.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MonaSans-OFL-1.1.txt"; sourceTree = "<group>"; };
+		9A78C7C192FA5361CD3B5018 /* TaurusLive.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TaurusLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A07629EF9E3B5F722A5B3ED4 /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
 		A39C108A6E1FEF8E5EA67B36 /* Taurus.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Taurus.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6FD2EE552A6BF9E9D3F446A /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -100,15 +122,27 @@
 		D1538E2471AE60660EDC0F9B /* Ring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ring.swift; sourceTree = "<group>"; };
 		D37D6B3534E9FD273848E601 /* Pairing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pairing.swift; sourceTree = "<group>"; };
 		D3E4DEDFFC906C98E952F461 /* ScreenTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTime.swift; sourceTree = "<group>"; };
+		D4B4A58A2C770787A2C3A9F7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D7D34BF5BF5F1B3AE1F71E44 /* Alerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Alerts.swift; sourceTree = "<group>"; };
 		D97A4960805930E3472919D1 /* Ask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ask.swift; sourceTree = "<group>"; };
 		DB1C17889C5E870C116E69E9 /* ScreenTimeContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeContext.swift; sourceTree = "<group>"; };
 		E42B105FD81A12C3EB99895F /* TaurusScreenTime.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TaurusScreenTime.entitlements; sourceTree = "<group>"; };
 		EA8024092DBDC39455EA5669 /* TaurusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaurusApp.swift; sourceTree = "<group>"; };
 		F0030A0A54DB95D036533886 /* TaurusScreenTime.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TaurusScreenTime.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F7D99507DC9B46E9A10094E0 /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = System/Library/Frameworks/ActivityKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		1FAC3849D785F4231A71D31D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				42BA26165E24CBCFE993E3A1 /* WidgetKit.framework in Frameworks */,
+				344DB1BA2B076FD0B790BE62 /* SwiftUI.framework in Frameworks */,
+				515D1482B1834A4F9297D348 /* ActivityKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		BA29878242C1B628C8F954A5 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -139,6 +173,7 @@
 				BBBBB245DAE5040BFD5CF36A /* ScreenTimeReport */,
 				A84B0CC1768C8DF4B74BFBCD /* Shared */,
 				CC7C8284CBC806F3CE4D6D5C /* Taurus */,
+				74236E64CC0FFEBCBF8D282E /* TaurusLive */,
 				8A106065A2B894DD64C7DDBA /* Frameworks */,
 				6D46720634F4877C41FD08F2 /* Products */,
 			);
@@ -159,19 +194,32 @@
 			isa = PBXGroup;
 			children = (
 				A39C108A6E1FEF8E5EA67B36 /* Taurus.app */,
+				9A78C7C192FA5361CD3B5018 /* TaurusLive.appex */,
 				F0030A0A54DB95D036533886 /* TaurusScreenTime.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
+		74236E64CC0FFEBCBF8D282E /* TaurusLive */ = {
+			isa = PBXGroup;
+			children = (
+				D4B4A58A2C770787A2C3A9F7 /* Info.plist */,
+				8919AB92AE4EC19D5AF2F88D /* TaurusLive.swift */,
+			);
+			path = TaurusLive;
+			sourceTree = "<group>";
+		};
 		8A106065A2B894DD64C7DDBA /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				F7D99507DC9B46E9A10094E0 /* ActivityKit.framework */,
 				87D179941B10B93E6478C581 /* CallKit.framework */,
 				A07629EF9E3B5F722A5B3ED4 /* DeviceActivity.framework */,
 				411C8DB51FC845301139B6E6 /* FamilyControls.framework */,
 				4E191157F73E534E017360C9 /* HealthKit.framework */,
 				882374701A927C866D49E272 /* Speech.framework */,
+				91DF2DB0F3CBCDB8C514768C /* SwiftUI.framework */,
+				333B120CD50E47513593163A /* WidgetKit.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -190,6 +238,7 @@
 				8A2D9519D138DB441EF677DF /* Mark.swift */,
 				DB1C17889C5E870C116E69E9 /* ScreenTimeContext.swift */,
 				423F95AC808A4F4E3A9DDE95 /* Theme.swift */,
+				9495D7257C727DDAF6C038B9 /* WorkActivity.swift */,
 				EC79FA39A7FDE336073133A0 /* Fonts */,
 			);
 			path = Shared;
@@ -257,6 +306,7 @@
 			isa = PBXGroup;
 			children = (
 				D7D34BF5BF5F1B3AE1F71E44 /* Alerts.swift */,
+				69B41512D5C42D55358B1A31 /* LiveWork.swift */,
 				BD8E06514992DF95A9286828 /* Voice.swift */,
 			);
 			path = Services;
@@ -278,6 +328,7 @@
 			);
 			dependencies = (
 				BD5A9FECA48B782B6DDBD2F8 /* PBXTargetDependency */,
+				41676F9D31CAC29196674FEE /* PBXTargetDependency */,
 			);
 			name = Taurus;
 			packageProductDependencies = (
@@ -285,6 +336,24 @@
 			productName = Taurus;
 			productReference = A39C108A6E1FEF8E5EA67B36 /* Taurus.app */;
 			productType = "com.apple.product-type.application";
+		};
+		AB2B60EAF1756715C1466D36 /* TaurusLive */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3A347EEDC9EF9093421F1652 /* Build configuration list for PBXNativeTarget "TaurusLive" */;
+			buildPhases = (
+				7F253669599F226E2BDBB77D /* Sources */,
+				1FAC3849D785F4231A71D31D /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TaurusLive;
+			packageProductDependencies = (
+			);
+			productName = TaurusLive;
+			productReference = 9A78C7C192FA5361CD3B5018 /* TaurusLive.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		B972EBEF9BB34E0E926E1587 /* TaurusScreenTime */ = {
 			isa = PBXNativeTarget;
@@ -318,6 +387,10 @@
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
+					AB2B60EAF1756715C1466D36 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
 					B972EBEF9BB34E0E926E1587 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
@@ -340,6 +413,7 @@
 			targets = (
 				0C4A137C1BFC8D84A5844268 /* Taurus */,
 				B972EBEF9BB34E0E926E1587 /* TaurusScreenTime */,
+				AB2B60EAF1756715C1466D36 /* TaurusLive */,
 			);
 		};
 /* End PBXProject section */
@@ -377,6 +451,7 @@
 				C24116B2A09916C9D2B30252 /* Ask.swift in Sources */,
 				AB8DE5A86937C66C371AEABC /* Camera.swift in Sources */,
 				5084D2379507CBC5CBD9BE0C /* Health.swift in Sources */,
+				77A20467074259471826F808 /* LiveWork.swift in Sources */,
 				63AD6EF09603988B417BFF83 /* Mark.swift in Sources */,
 				B6506402C61753CBF1DA8D87 /* Models.swift in Sources */,
 				65D72054A4251230CA133DF7 /* Pair.swift in Sources */,
@@ -391,6 +466,7 @@
 				B1EF862C547F16A96779B048 /* Today.swift in Sources */,
 				5F8912E9EE20FF64702F1102 /* Voice.swift in Sources */,
 				476F44D36423384574AA946F /* Welcome.swift in Sources */,
+				74AA30E5B4BEBC3838F1C18A /* WorkActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -405,9 +481,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7F253669599F226E2BDBB77D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BDB31A91769850AEEDF7C063 /* TaurusLive.swift in Sources */,
+				3D7F5238A41D7F82DF6E542E /* WorkActivity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		41676F9D31CAC29196674FEE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB2B60EAF1756715C1466D36 /* TaurusLive */;
+			targetProxy = E58314F005A04C35FA0680E3 /* PBXContainerItemProxy */;
+		};
 		BD5A9FECA48B782B6DDBD2F8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = B972EBEF9BB34E0E926E1587 /* TaurusScreenTime */;
@@ -416,6 +506,40 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		2006E7F094E7559CDA6989C0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = TaurusLive/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TAURUS_BUNDLE_ID).live";
+				PRODUCT_NAME = TaurusLive;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		806535ACAE6E5BDE6E443C0C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = TaurusLive/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TAURUS_BUNDLE_ID).live";
+				PRODUCT_NAME = TaurusLive;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 		91793B67283BBB8666A86C50 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -624,6 +748,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		3A347EEDC9EF9093421F1652 /* Build configuration list for PBXNativeTarget "TaurusLive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2006E7F094E7559CDA6989C0 /* Debug */,
+				806535ACAE6E5BDE6E443C0C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		84860FC7996C8B17D2D3E9B8 /* Build configuration list for PBXProject "Taurus" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
