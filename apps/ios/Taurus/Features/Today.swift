@@ -25,14 +25,18 @@ struct TodayView: View {
         Array(model.reminders.filter { ($0.due ?? .distantPast) > Date() }.prefix(5))
     }
 
+    private var nothing: Bool {
+        model.approvals.isEmpty && model.brief == nil && visibleTodos.isEmpty && upcomingEvents.isEmpty && inboxNeeds.isEmpty && upcomingReminders.isEmpty
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                header
+            VStack(alignment: .leading, spacing: 28) {
+                ScreenHeader(title: greeting, subtitle: Date().formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
 
                 if !model.approvals.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        SectionLabel(text: "Needs your OK", note: "\(model.approvals.count)")
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionHead(symbol: "hand.raised.fill", text: "Needs you", count: model.approvals.count, tint: p.signal)
                         ForEach(model.approvals) { proposal in
                             ApprovalCard(proposal: proposal)
                                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -57,56 +61,46 @@ struct TodayView: View {
                     remindersCard
                 }
 
-                if model.approvals.isEmpty && model.brief == nil && visibleTodos.isEmpty && upcomingEvents.isEmpty && inboxNeeds.isEmpty && upcomingReminders.isEmpty {
-                    HStack(spacing: 12) {
-                        Image(systemName: "checkmark.circle")
-                            .foregroundStyle(p.accent)
-                        Text(model.link == .online ? "You’re all caught up." : "Waiting for your Mac.")
-                            .font(Typeface.body)
+                if nothing {
+                    VStack(spacing: 14) {
+                        TaurusMark(color: p.ink2.opacity(0.5)).frame(height: 40)
+                        Text(model.link == .online ? "All clear" : "Waiting for your Mac")
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(p.ink2)
                     }
-                    .panel()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 120)
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 16)
+            .padding(.top, 8)
             .padding(.bottom, 32)
         }
+        .scrollIndicators(.hidden)
         .background(p.bg.ignoresSafeArea())
         .refreshable { await model.refresh(full: true) }
     }
 
-    private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(greeting)
-                    .font(Typeface.display(32))
-                    .foregroundStyle(p.ink)
-                Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                    .font(Typeface.small)
-                    .foregroundStyle(p.ink2)
-            }
-            Spacer()
-            TaurusMark().frame(width: 36)
-        }
-    }
-
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
+        let name = model.account?.name?.split(separator: " ").first.map(String.init)
+        let base: String
         switch hour {
-        case 5..<12: return "Good morning"
-        case 12..<17: return "Good afternoon"
-        default: return "Good evening"
+        case 5..<12: base = "Morning"
+        case 12..<17: base = "Afternoon"
+        default: base = "Evening"
         }
+        return name.map { "\(base), \($0)" } ?? "Good \(base.lowercased())"
     }
 
     private var briefCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel(text: "Brief")
+            SectionHead(symbol: "sparkle", text: "Brief")
             VStack(alignment: .leading, spacing: 0) {
                 if let brief = model.brief {
                     Text(brief.text)
-                        .font(Typeface.body)
+                        .font(.system(size: 17, weight: .regular))
+                        .lineSpacing(3)
                         .foregroundStyle(p.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(16)
@@ -161,7 +155,7 @@ struct TodayView: View {
 
     private var nextCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel(text: "Next")
+            SectionHead(symbol: "calendar", text: "Next")
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(upcomingEvents.enumerated()), id: \.element.id) { index, event in
                     HStack(spacing: 12) {
@@ -175,13 +169,15 @@ struct TodayView: View {
                             .lineLimit(1)
                         Spacer()
                         if let join = event.joinUrl, let url = URL(string: join) {
-                            Button("Join") { openURL(url) }
-                                .font(Typeface.caption.weight(.semibold))
-                                .foregroundStyle(p.onAccent)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(p.accent, in: Capsule())
-                                .buttonStyle(.plain)
+                            Button { openURL(url) } label: {
+                                Label("Join", systemImage: "video.fill")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(p.onAccent)
+                                    .padding(.horizontal, 12)
+                                    .frame(height: 30)
+                                    .background(p.accent, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(16)
@@ -196,7 +192,7 @@ struct TodayView: View {
 
     private var inboxCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel(text: "Inbox")
+            SectionHead(symbol: "tray", text: "Inbox")
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(inboxNeeds.enumerated()), id: \.element.id) { index, need in
                     let sender = need.who ?? need.source
@@ -243,7 +239,7 @@ struct TodayView: View {
 
     private var remindersCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel(text: "Reminders")
+            SectionHead(symbol: "bell", text: "Reminders")
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(upcomingReminders.enumerated()), id: \.element.id) { index, reminder in
                     HStack(spacing: 12) {

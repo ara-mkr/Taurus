@@ -201,6 +201,9 @@ final class RingAlert {
 
     func start() {
         guard player == nil else { return }
+        #if DEBUG
+        if Demo.active { return } // never sound the alarm in screenshot mode
+        #endif
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.duckOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         player = try? AVAudioPlayer(data: Self.tone)

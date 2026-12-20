@@ -24,7 +24,7 @@ final class AppModel: ObservableObject {
     static let shared = AppModel()
 
     enum Tab: String, CaseIterable, Identifiable {
-        case today = "Today", ask = "Ask", camera = "Camera", health = "Health", settings = "Settings"
+        case today = "Today", ask = "Ask", health = "Health"
         var id: String { rawValue }
     }
 
@@ -37,8 +37,13 @@ final class AppModel: ObservableObject {
     @Published private(set) var account: CloudAccount?
     @Published var skippedAccount = false
     @Published private(set) var client: TaurusClient?
-    @Published var link: Link
+    @Published var link: Link {
+        didSet { if link == .online { offlineDismissed = false } }
+    }
     @Published var tab: Tab = .today
+    @Published var showSettings = false
+    // The owner closed the "can't reach your Mac" pop-out. It comes back only after the link is up and drops again.
+    @Published var offlineDismissed = false
     @Published var approvals: [Proposal] = []
     // A ring that's ringing now: shown full screen over everything.
     @Published var ring: Ring?
@@ -67,6 +72,9 @@ final class AppModel: ObservableObject {
         link = saved == nil ? .unpaired : .connecting
         settings = AppSettings.load()
         ask.app = self
+        #if DEBUG
+        if Demo.active { loadDemo() }
+        #endif
     }
 
     // MARK: Cloud Account
@@ -166,6 +174,9 @@ final class AppModel: ObservableObject {
     // MARK: Live connection
 
     func start() {
+        #if DEBUG
+        if Demo.active { return }
+        #endif
         guard client != nil else { return }
         listen()
         Task { await refresh() }
@@ -300,6 +311,39 @@ final class AppModel: ObservableObject {
         rescheduleBrief()
         if let r = try? await client.activeRing(), r.isRinging { received(r) }
         lastRefresh = Date()
+    }
+
+    #if DEBUG
+    // Screenshot mode (launch argument -demo): sample data, no network, no ring sound. Debug builds only.
+    func loadDemo() {
+        if Demo.welcome || Demo.pair {
+            pairing = nil; client = nil; session = nil; account = nil; link = .unpaired
+            skippedAccount = Demo.pair
+            return
+        }
+        let fake = Pairing(base: URL(string: "https://taurus-mac.local:7443")!, key: "demo", caDER: nil)
+        pairing = fake
+        client = TaurusClient(pairing: fake)
+        account = CloudAccount(email: "owner@example.com", name: "Akhil", picture: nil, createdAt: nil, lastSeenAt: nil)
+        link = Demo.offline ? .offline("Can’t reach your Mac") : .online
+        approvals = Demo.approvals
+        dashboard = Demo.dashboard
+        brief = Demo.brief
+        reminders = Demo.reminders
+        todos = Demo.todos
+        if let t = Demo.tab { tab = t }
+        if Demo.chat { ask.messages = Demo.messages(approvals.first) }
+        if Demo.ringing { ring = Demo.ring }
+        if Demo.settings { showSettings = true }
+    }
+    #endif
+
+    // Retry from the connection pop-out: reopen the live stream and reload.
+    func retry() {
+        guard client != nil else { return }
+        link = .connecting
+        listen()
+        Task { await refresh() }
     }
 
     func rescheduleBrief() { BriefSource.schedule(brief, settings) }

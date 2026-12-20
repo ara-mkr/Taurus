@@ -26,7 +26,14 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(p.bg.ignoresSafeArea())
             .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { model.showSettings = false }
+                        .fontWeight(.semibold)
+                        .tint(p.accent)
+                }
+            }
             .toolbarColorScheme(.dark, for: .navigationBar)
             .task { await readNotifications() }
             .confirmationDialog("Unpair this phone from your Mac?", isPresented: $confirmUnpair, titleVisibility: .visible) {
@@ -65,7 +72,7 @@ struct SettingsView: View {
                 }
                 .listRowBackground(p.surface)
             } else {
-                Button(signingIn ? "Signing in…" : "Continue with Google") {
+                Button {
                     Task {
                         accountProblem = nil
                         signingIn = true
@@ -74,8 +81,11 @@ struct SettingsView: View {
                         catch CloudError.cancelled { return }
                         catch { accountProblem = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
                     }
+                } label: {
+                    Label(signingIn ? "Signing in…" : "Continue with Google", systemImage: "person.crop.circle.badge.plus")
+                        .labelStyle(Tile(color: p.accent))
                 }
-                .foregroundStyle(p.accent)
+                .foregroundStyle(p.ink)
                 .disabled(signingIn)
                 .listRowBackground(p.surface)
 
@@ -92,9 +102,15 @@ struct SettingsView: View {
     private var macSection: some View {
         Section("Your Mac") {
             HStack {
-                Text(model.pairing?.displayAddress ?? "Not paired")
-                    .font(Typeface.mono)
-                    .foregroundStyle(p.ink)
+                Label {
+                    Text(model.pairing?.displayAddress ?? "Not paired")
+                        .font(Typeface.mono)
+                        .foregroundStyle(p.ink)
+                        .lineLimit(1)
+                } icon: {
+                    Image(systemName: "desktopcomputer")
+                }
+                .labelStyle(Tile(color: Color(hex: 0x5E6AD2)))
                 Spacer()
                 HStack(spacing: 6) {
                     Circle()
@@ -106,6 +122,16 @@ struct SettingsView: View {
                 }
             }
             .listRowBackground(p.surface)
+
+            if model.link != .online && model.pairing != nil {
+                Button {
+                    model.retry()
+                } label: {
+                    Label("Reconnect", systemImage: "arrow.clockwise").labelStyle(Tile(color: p.accent))
+                }
+                .foregroundStyle(p.ink)
+                .listRowBackground(p.surface)
+            }
 
             if let fingerprint = model.pairing?.fingerprint {
                 Text(fingerprint)
@@ -135,29 +161,37 @@ struct SettingsView: View {
 
     private var notificationsSection: some View {
         Section("Notifications") {
-            Toggle("Use iPhone call screen", isOn: $model.settings.useCallScreen)
+            Toggle(isOn: $model.settings.useCallScreen) {
+                Label("Ring as a call", systemImage: "phone.fill").labelStyle(Tile(color: Color(hex: 0x34C759)))
+            }
                 .tint(p.accent)
                 .onChange(of: model.settings.useCallScreen) { _, _ in Haptic.selection() }
                 .listRowBackground(p.surface)
 
             if notifications == .denied {
-                Button("Enable notifications in Settings") {
+                Button {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                } label: {
+                    Label("Turn on notifications", systemImage: "bell.badge.fill").labelStyle(Tile(color: p.signal))
                 }
-                .foregroundStyle(p.accent)
+                .foregroundStyle(p.ink)
                 .listRowBackground(p.surface)
             } else if notifications == .notDetermined {
-                Button("Allow notifications") {
+                Button {
                     Task { await Notifier.requestPermission(); await readNotifications() }
+                } label: {
+                    Label("Allow notifications", systemImage: "bell.badge.fill").labelStyle(Tile(color: p.signal))
                 }
-                .foregroundStyle(p.accent)
+                .foregroundStyle(p.ink)
                 .listRowBackground(p.surface)
             }
 
-            Button("Ring me now") {
+            Button {
                 Task { ringProblem = await model.testRing() }
+            } label: {
+                Label("Test ring", systemImage: "bell.and.waves.left.and.right.fill").labelStyle(Tile(color: Color(hex: 0xFF9F0A)))
             }
-            .foregroundStyle(p.accent)
+            .foregroundStyle(p.ink)
             .disabled(model.client == nil)
             .listRowBackground(p.surface)
 
@@ -172,7 +206,7 @@ struct SettingsView: View {
 
     private var coloursSection: some View {
         Section("Colours") {
-            HStack(spacing: 16) {
+            HStack(spacing: 0) {
                 ForEach(Palette.all, id: \.id) { palette in
                     let selected = model.settings.palette == palette.id
                     Button {
@@ -192,8 +226,8 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(palette.name)
+                    .frame(maxWidth: .infinity)
                 }
-                Spacer()
             }
             .padding(.vertical, 4)
             .listRowBackground(p.surface)
@@ -201,15 +235,17 @@ struct SettingsView: View {
     }
 
     private var briefSection: some View {
-        Section("Morning brief") {
-            Toggle("Notify me with the brief", isOn: $model.settings.briefOn)
+        Section("Brief") {
+            Toggle(isOn: $model.settings.briefOn) {
+                Label("Morning brief", systemImage: "sun.horizon.fill").labelStyle(Tile(color: Color(hex: 0xFF9F0A)))
+            }
                 .tint(p.accent)
                 .onChange(of: model.settings.briefOn) { _, _ in Haptic.selection() }
                 .listRowBackground(p.surface)
 
             if let hour = model.brief?.hour, let minute = model.brief?.minute {
                 HStack {
-                    Text("Time").foregroundStyle(p.ink)
+                    Label("Time", systemImage: "clock.fill").labelStyle(Tile(color: p.ink2)).foregroundStyle(p.ink)
                     Spacer()
                     Text(String(format: "%d:%02d", hour, minute))
                         .font(Typeface.mono)
@@ -217,7 +253,9 @@ struct SettingsView: View {
                 }
                 .listRowBackground(p.surface)
             } else {
-                DatePicker("Time", selection: briefTime, displayedComponents: .hourAndMinute)
+                DatePicker(selection: briefTime, displayedComponents: .hourAndMinute) {
+                    Label("Time", systemImage: "clock.fill").labelStyle(Tile(color: p.ink2))
+                }
                     .tint(p.accent)
                     .disabled(!model.settings.briefOn)
                     .listRowBackground(p.surface)
@@ -238,7 +276,9 @@ struct SettingsView: View {
 
     private var voiceSection: some View {
         Section("Voice") {
-            Toggle("Speak every answer", isOn: $model.settings.speakEveryAnswer)
+            Toggle(isOn: $model.settings.speakEveryAnswer) {
+                Label("Speak answers", systemImage: "speaker.wave.2.fill").labelStyle(Tile(color: Color(hex: 0xBF5AF2)))
+            }
                 .tint(p.accent)
                 .onChange(of: model.settings.speakEveryAnswer) { _, _ in Haptic.selection() }
                 .listRowBackground(p.surface)
@@ -266,5 +306,20 @@ struct SettingsView: View {
 
     private func readNotifications() async {
         notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+}
+
+// iOS Settings-style row icon: a white symbol on a small rounded colour tile.
+private struct Tile: LabelStyle {
+    let color: Color
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 12) {
+            configuration.icon
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 29, height: 29)
+                .background(color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            configuration.title
+        }
     }
 }

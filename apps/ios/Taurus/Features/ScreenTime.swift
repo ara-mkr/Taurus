@@ -11,16 +11,13 @@ struct ScreenTimeSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel(text: "Screen Time")
+            SectionHead(symbol: "hourglass", text: "Screen Time")
             if center.authorizationStatus == .approved {
                 DeviceActivityReport(.totalActivity, filter: filter)
                     .frame(minHeight: 320)
                     .panel(padding: 0)
             } else {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Apple’s Screen Time report, kept on this iPhone.")
-                        .font(Typeface.small)
-                        .foregroundStyle(p.ink2)
                     Button("Allow Screen Time") {
                         Task {
                             do { try await center.requestAuthorization(for: .individual) }
@@ -48,8 +45,8 @@ struct ScreenTimeSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel(text: "Screen Time")
-            Text("Screen Time is disabled in this build.")
+            SectionHead(symbol: "hourglass", text: "Screen Time")
+            Text("Not in this build")
                 .font(Typeface.small)
                 .foregroundStyle(p.ink2)
                 .panel()

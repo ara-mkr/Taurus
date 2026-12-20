@@ -244,17 +244,16 @@ struct HealthView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Health")
-                    .font(Typeface.display(32))
-                    .foregroundStyle(p.ink)
+                ScreenHeader(title: "Health")
 
                 content
                 ScreenTimeSection()
             }
             .padding(.horizontal, 20)
-            .padding(.top, 16)
+            .padding(.top, 8)
             .padding(.bottom, 32)
         }
+        .scrollIndicators(.hidden)
         .background(p.bg.ignoresSafeArea())
         .refreshable { await health.load() }
         .task { if health.state == .loading { await health.load() } }
@@ -268,17 +267,19 @@ struct HealthView: View {
                 .foregroundStyle(p.ink2)
                 .panel()
         case .notAsked:
-            VStack(alignment: .leading, spacing: 16) {
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 28))
-                    .foregroundStyle(p.signal)
-                Text("Read-only Apple Health data stays on this iPhone.")
-                    .font(Typeface.body)
+            VStack(spacing: 18) {
+                Image(systemName: "heart.text.square")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(p.accent)
+                    .symbolRenderingMode(.hierarchical)
+                Text("Read-only. Stays on this iPhone.")
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(p.ink2)
                 Button("Connect Apple Health") { Task { await health.connect() } }
                     .buttonStyle(.hard(.primary))
             }
-            .panel()
+            .frame(maxWidth: .infinity)
+            .panel(padding: 24)
         case .failed(let why):
             VStack(alignment: .leading, spacing: 12) {
                 Text(why).font(Typeface.small).foregroundStyle(p.signal)
@@ -296,15 +297,15 @@ struct HealthView: View {
             sleepCard(s)
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                MetricTile(label: "Resting HR", value: s.restingHR.map { "\(Int($0))" }, unit: "bpm", series: s.restingHRSeries, color: p.signal)
-                MetricTile(label: "HRV", value: s.hrv.map { "\(Int($0))" }, unit: "ms", series: s.hrvSeries, color: p.accent)
-                MetricTile(label: "Steps", value: s.steps.map { Int($0).formatted() }, unit: "", series: s.stepsSeries, color: p.spark)
-                MetricTile(label: "Active", value: s.activeEnergy.map { "\(Int($0))" }, unit: "kcal", series: s.energySeries, color: p.accent)
+                MetricTile(symbol: "heart", label: "Resting", value: s.restingHR.map { "\(Int($0))" }, unit: "bpm", series: s.restingHRSeries, color: p.accent)
+                MetricTile(symbol: "waveform.path.ecg", label: "HRV", value: s.hrv.map { "\(Int($0))" }, unit: "ms", series: s.hrvSeries, color: p.spark)
+                MetricTile(symbol: "figure.walk", label: "Steps", value: s.steps.map { Int($0).formatted() }, unit: "", series: s.stepsSeries, color: p.accent)
+                MetricTile(symbol: "flame", label: "Active", value: s.activeEnergy.map { "\(Int($0))" }, unit: "kcal", series: s.energySeries, color: p.spark)
             }
 
             if !s.workouts.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionLabel(text: "Workouts")
+                    SectionHead(symbol: "figure.run", text: "Workouts")
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(s.workouts.enumerated()), id: \.element.id) { index, w in
                             HStack(spacing: 12) {
@@ -335,9 +336,11 @@ struct HealthView: View {
             }
 
             if !health.summary.isEmpty {
-                Button("Ask Taurus about today") {
+                Button {
                     model.ask.send("Here are my health numbers: \(health.summary) What stands out, and what should I do today?")
                     model.tab = .ask
+                } label: {
+                    Label("Ask about today", systemImage: "sparkle")
                 }
                 .buttonStyle(.hard(.secondary))
                 .disabled(model.client == nil || model.ask.busy)
@@ -348,7 +351,7 @@ struct HealthView: View {
 
     private func sleepCard(_ s: HealthModel.Snapshot) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionLabel(text: "Sleep")
+            SectionHead(symbol: "bed.double", text: "Sleep")
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(s.sleep.map(HealthModel.hm) ?? "No data")
                     .font(Typeface.display(36))
@@ -400,6 +403,7 @@ struct HealthView: View {
 
 private struct MetricTile: View {
     @Environment(\.palette) private var p
+    let symbol: String
     let label: String
     let value: String?
     let unit: String
@@ -408,8 +412,8 @@ private struct MetricTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(label)
-                .font(Typeface.caption.weight(.semibold))
+            Label(label, systemImage: symbol)
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(p.ink2)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value ?? "–")

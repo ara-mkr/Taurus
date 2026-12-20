@@ -103,157 +103,134 @@ struct CameraPreview: UIViewRepresentable {
     func updateUIView(_ uiView: PreviewView, context: Context) {}
 }
 
-// MARK: - Camera tab
+// MARK: - Capture (opened from the Ask composer's + menu)
 
-struct CameraView: View {
-    @EnvironmentObject private var model: AppModel
+// Full-screen camera. The photo goes back to the composer as an attachment, so the owner can add words before sending.
+struct CaptureView: View {
     @Environment(\.palette) private var p
+    @Environment(\.dismiss) private var dismiss
     @StateObject private var camera = CameraModel(mode: .photo)
-    @State private var question = ""
     @State private var picked: PhotosPickerItem?
-    @State private var chosen: UIImage?
-
-    private var still: UIImage? { chosen ?? camera.captured }
+    let onPhoto: (UIImage) -> Void
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            if let still {
+            if let still = camera.captured {
                 Image(uiImage: still)
                     .resizable()
-                    .scaledToFill()
-                    .ignoresSafeArea()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if camera.state == .running {
                 CameraPreview(session: camera.session)
-                    .ignoresSafeArea()
+                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .padding(.horizontal, 8)
+                    .padding(.top, 60)
+                    .padding(.bottom, 150)
             } else {
                 VStack(spacing: 12) {
-                    Image(systemName: "camera.fill")
-                        .font(.system(size: 36))
-                        .foregroundStyle(p.ink2)
+                    Image(systemName: camera.state == .denied ? "camera.badge.ellipsis" : "camera")
+                        .font(.system(size: 34, weight: .light))
+                        .foregroundStyle(.white.opacity(0.6))
                     Text(cameraWords)
-                        .font(Typeface.small)
-                        .foregroundStyle(p.ink2)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.6))
                         .multilineTextAlignment(.center)
                 }
                 .padding(32)
             }
 
             VStack {
-                if still != nil {
-                    HStack {
-                        Button {
-                            withAnimation(Motion.spring) {
-                                chosen = nil
-                                camera.captured = nil
-                                question = ""
-                            }
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 40, height: 40)
-                                .background(Color.black.opacity(0.55), in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 12)
+                HStack {
+                    roundButton("xmark", "Close") { dismiss() }
+                    Spacer()
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
 
                 Spacer()
 
-                if still != nil {
-                    HStack(spacing: 10) {
-                        TextField("Ask about this…", text: $question, axis: .vertical)
-                            .font(Typeface.body)
-                            .foregroundStyle(p.ink)
-                            .tint(p.accent)
-                            .lineLimit(1...3)
-                            .submitLabel(.send)
-                            .onSubmit { send() }
-                            .padding(.vertical, 8)
-                            .padding(.leading, 8)
-
-                        Button { send() } label: {
-                            Image(systemName: "arrow.up.circle.fill")
-                                .font(.system(size: 34))
-                                .foregroundStyle(p.accent)
+                if let still = camera.captured {
+                    HStack(spacing: 12) {
+                        Button("Retake") { withAnimation(Motion.spring) { camera.captured = nil } }
+                            .buttonStyle(.hard(.secondary))
+                        Button("Use photo") {
+                            onPhoto(still)
+                            dismiss()
                         }
-                        .buttonStyle(.plain)
-                        .disabled(model.client == nil || model.ask.busy)
+                        .buttonStyle(.hard(.primary))
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(p.surface.opacity(0.95), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(p.hairline, lineWidth: 1))
-                    .floatingShadow()
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, 24)
                 } else {
                     ZStack {
                         HStack {
                             PhotosPicker(selection: $picked, matching: .images) {
                                 Image(systemName: "photo.on.rectangle")
-                                    .font(.system(size: 20, weight: .medium))
+                                    .font(Sym.font(20))
                                     .foregroundStyle(.white)
-                                    .frame(width: 48, height: 48)
-                                    .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.2), lineWidth: 1))
+                                    .frame(width: 52, height: 52)
+                                    .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Photos")
                             Spacer()
                         }
 
-                        Button { camera.capture() } label: {
+                        Button {
+                            Haptic.selection()
+                            camera.capture()
+                        } label: {
                             ZStack {
-                                Circle()
-                                    .stroke(Color.white, lineWidth: 4)
-                                    .frame(width: 74, height: 74)
-                                Circle()
-                                    .fill(Color.white)
-                                    .frame(width: 60, height: 60)
+                                Circle().stroke(Color.white, lineWidth: 4).frame(width: 76, height: 76)
+                                Circle().fill(Color.white).frame(width: 62, height: 62)
                             }
                         }
                         .buttonStyle(.plain)
                         .disabled(camera.state != .running)
-                        .opacity(camera.state == .running ? 1 : 0.4)
+                        .opacity(camera.state == .running ? 1 : 0.35)
+                        .accessibilityLabel("Take photo")
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 24)
+                    .padding(.horizontal, 28)
+                    .padding(.bottom, 28)
                 }
             }
         }
+        .preferredColorScheme(.dark)
         .onAppear { camera.start() }
         .onDisappear { camera.stop() }
         .onChange(of: picked) { _, item in
             guard let item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
-                    withAnimation(Motion.spring) { chosen = image }
+                    onPhoto(image)
+                    dismiss()
                 }
                 picked = nil
             }
         }
     }
 
-    private var cameraWords: String {
-        switch camera.state {
-        case .denied: return "Allow camera access in Settings."
-        case .unavailable: return "Camera unavailable. Choose a photo below."
-        default: return "Starting camera…"
+    private func roundButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(Sym.font(16))
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .background(Color.white.opacity(0.14), in: Circle())
+                .frame(width: 44, height: 44)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
-    private func send() {
-        guard let still else { return }
-        model.ask.send(question.isEmpty ? "What is this?" : question, image: still)
-        chosen = nil
-        camera.captured = nil
-        question = ""
-        model.tab = .ask
+    private var cameraWords: String {
+        switch camera.state {
+        case .denied: return "Camera access is off in Settings"
+        case .unavailable: return "No camera here. Pick a photo instead."
+        default: return ""
+        }
     }
 }
 

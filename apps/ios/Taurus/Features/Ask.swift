@@ -133,12 +133,14 @@ private struct AskScreen: View {
     @StateObject private var speech = SpeechInput()
     @State private var holding = false
     @State private var photo: PhotosPickerItem?
+    @State private var choosingPhoto = false
+    @State private var shooting = false
     @FocusState private var typing: Bool
 
-    private let suggestions = [
-        "What's on today?",
-        "Draft a reply to my last email",
-        "Remind me at 5 to call mom",
+    private let suggestions: [(String, String)] = [
+        ("calendar", "What's on today?"),
+        ("envelope", "Draft a reply to my last email"),
+        ("bell", "Remind me at 5 to call mom"),
     ]
 
     private var hasTextOrAttachment: Bool {
@@ -147,39 +149,15 @@ private struct AskScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .center) {
-                Text("Ask")
-                    .font(Typeface.display(32))
-                    .foregroundStyle(p.ink)
-                Spacer()
-                if ask.busy {
-                    Button("Stop") { ask.stop() }
-                        .font(Typeface.caption.weight(.semibold))
-                        .foregroundStyle(p.ink)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(p.raised, in: Capsule())
-                        .buttonStyle(.plain)
-                } else if !ask.messages.isEmpty {
-                    Button("Clear") { withAnimation(Motion.spring) { ask.clear() } }
-                        .font(Typeface.caption.weight(.semibold))
-                        .foregroundStyle(p.ink2)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(p.raised, in: Capsule())
-                        .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 8)
+            OfflineSlot().padding(.top, 4)
+            topBar
 
             ScrollViewReader { reader in
                 ScrollView {
                     if ask.messages.isEmpty {
                         emptyState
                     } else {
-                        LazyVStack(alignment: .leading, spacing: 16) {
+                        LazyVStack(alignment: .leading, spacing: 22) {
                             ForEach(ask.messages) { message in
                                 MessageView(message: message)
                                     .id(message.id)
@@ -191,6 +169,7 @@ private struct AskScreen: View {
                         .padding(.vertical, 12)
                     }
                 }
+                .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: ask.messages.last?.text) { _, _ in
                     withAnimation(.easeOut(duration: 0.14)) { reader.scrollTo("end", anchor: .bottom) }
@@ -200,9 +179,20 @@ private struct AskScreen: View {
                 }
             }
 
+            if ask.messages.isEmpty && !typing && ask.attachment == nil {
+                suggestionRow
+            }
             composer
         }
         .background(p.bg.ignoresSafeArea())
+        .photosPicker(isPresented: $choosingPhoto, selection: $photo, matching: .images)
+        .fullScreenCover(isPresented: $shooting) {
+            CaptureView { image in
+                withAnimation(Motion.spring) { ask.attachment = image }
+                typing = true
+            }
+            .environment(\.palette, p)
+        }
         .onChange(of: photo) { _, item in
             guard let item else { return }
             Task {
@@ -214,125 +204,191 @@ private struct AskScreen: View {
         }
     }
 
+    private var topBar: some View {
+        HStack(spacing: 8) {
+            if ask.messages.isEmpty {
+                Color.clear.frame(width: 44, height: 44)
+            } else {
+                IconButton(symbol: "square.and.pencil", label: "New chat") {
+                    withAnimation(Motion.spring) { ask.clear() }
+                }
+            }
+            Spacer()
+            TaurusMark().frame(height: 18).opacity(ask.messages.isEmpty ? 0 : 1)
+            Spacer()
+            AvatarButton()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+    }
+
     private var emptyState: some View {
-        VStack(spacing: 24) {
-            Spacer(minLength: 48)
-            TaurusMark().frame(height: 60)
-            VStack(spacing: 10) {
-                ForEach(suggestions, id: \.self) { prompt in
+        VStack(spacing: 20) {
+            Spacer(minLength: 120)
+            TaurusMark()
+                .frame(height: 52)
+            Text("What can I do?")
+                .font(Typeface.display(30))
+                .foregroundStyle(p.ink)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var suggestionRow: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(suggestions, id: \.1) { symbol, prompt in
                     Button {
+                        Haptic.selection()
                         ask.send(prompt)
                     } label: {
-                        Text(prompt)
-                            .font(Typeface.small)
-                            .foregroundStyle(p.ink)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
-                            .background(p.surface, in: Capsule())
-                            .overlay(Capsule().stroke(p.hairline, lineWidth: 1))
+                        HStack(spacing: 6) {
+                            Image(systemName: symbol).font(Sym.font(13)).foregroundStyle(p.ink2)
+                            Text(prompt).font(.system(size: 15)).foregroundStyle(p.ink)
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(height: 38)
+                        .background(p.surface, in: Capsule())
+                        .overlay(Capsule().stroke(p.hairline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .disabled(model.client == nil || ask.busy)
                 }
             }
-            Spacer(minLength: 24)
+            .padding(.horizontal, 16)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
+        .scrollIndicators(.hidden)
+        .padding(.bottom, 10)
+        .transition(.opacity)
     }
 
     private var composer: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             if let problem = speech.problem {
-                Text(problem)
-                    .font(Typeface.caption)
-                    .foregroundStyle(p.signal)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Label(problem, systemImage: "mic.slash")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(p.ink2)
+                    .padding(.horizontal, 8)
             }
-            if speech.listening {
-                Text(speech.transcript.isEmpty ? "Listening…" : speech.transcript)
-                    .font(Typeface.small)
-                    .foregroundStyle(p.accent)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .lineLimit(2)
-            }
-            if let image = ask.attachment {
-                HStack(spacing: 10) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    Spacer()
-                    Button {
-                        withAnimation(Motion.spring) { ask.attachment = nil }
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 20))
-                            .foregroundStyle(p.ink2)
+
+            VStack(alignment: .leading, spacing: 10) {
+                if let image = ask.attachment {
+                    ZStack(alignment: .topTrailing) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 64, height: 64)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        Button {
+                            withAnimation(Motion.spring) { ask.attachment = nil }
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 22, height: 22)
+                                .background(Color.black.opacity(0.7), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .offset(x: 6, y: -6)
+                        .accessibilityLabel("Remove photo")
                     }
-                    .buttonStyle(.plain)
+                    .padding(.leading, 6)
+                    .padding(.top, 6)
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
-                .padding(.horizontal, 4)
-            }
 
-            HStack(alignment: .bottom, spacing: 8) {
-                PhotosPicker(selection: $photo, matching: .images) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(p.ink2)
-                        .frame(width: 34, height: 34)
-                        .background(p.raised, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .padding(.bottom, 3)
-
-                TextField("Ask Taurus…", text: $ask.draft, axis: .vertical)
-                    .font(Typeface.body)
-                    .foregroundStyle(p.ink)
-                    .tint(p.accent)
-                    .lineLimit(1...5)
-                    .focused($typing)
-                    .submitLabel(.send)
-                    .onSubmit { ask.send() }
-                    .padding(.vertical, 8)
-
-                if hasTextOrAttachment {
-                    Button {
-                        ask.send()
+                HStack(alignment: .bottom, spacing: 6) {
+                    Menu {
+                        Button { shooting = true } label: { Label("Camera", systemImage: "camera") }
+                        Button { choosingPhoto = true } label: { Label("Photos", systemImage: "photo.on.rectangle") }
                     } label: {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 32))
+                        Image(systemName: "plus")
+                            .font(Sym.font(18))
+                            .foregroundStyle(p.ink)
+                            .frame(width: 38, height: 38)
+                            .background(p.raised, in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .accessibilityLabel("Add photo")
+
+                    if speech.listening {
+                        Text(speech.transcript.isEmpty ? "Listening…" : speech.transcript)
+                            .font(Typeface.body)
                             .foregroundStyle(p.accent)
+                            .lineLimit(3)
+                            .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+                            .padding(.leading, 4)
+                    } else {
+                        TextField("Ask Taurus", text: $ask.draft, axis: .vertical)
+                            .font(Typeface.body)
+                            .foregroundStyle(p.ink)
+                            .tint(p.accent)
+                            .lineLimit(1...6)
+                            .focused($typing)
+                            .submitLabel(.send)
+                            .onSubmit { ask.send() }
+                            .padding(.vertical, 9)
+                            .padding(.leading, 4)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(ask.busy)
-                    .padding(.bottom, 1)
-                } else {
-                    micButton
+
+                    trailingButton
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(p.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(p.hairline, lineWidth: 1))
+            .padding(6)
+            .glass(RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-        .background(p.bg)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .animation(Motion.spring, value: ask.attachment != nil)
+        .animation(Motion.spring, value: hasTextOrAttachment)
+        .animation(Motion.spring, value: ask.busy)
+    }
+
+    @ViewBuilder private var trailingButton: some View {
+        if ask.busy {
+            Button {
+                Haptic.selection()
+                ask.stop()
+            } label: {
+                Image(systemName: "stop.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(p.bg)
+                    .frame(width: 38, height: 38)
+                    .background(p.ink, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stop")
+            .transition(.scale.combined(with: .opacity))
+        } else if hasTextOrAttachment {
+            Button {
+                Haptic.selection()
+                ask.send()
+            } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(p.onAccent)
+                    .frame(width: 38, height: 38)
+                    .background(p.accent, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(model.client == nil)
+            .accessibilityLabel("Send")
+            .transition(.scale.combined(with: .opacity))
+        } else {
+            micButton
+                .transition(.scale.combined(with: .opacity))
+        }
     }
 
     private var micButton: some View {
-        let scale = speech.listening ? 1.12 + CGFloat(speech.level) * 0.35 : 1.0
-        return Image(systemName: "mic.fill")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(speech.listening ? p.onAccent : p.ink2)
-            .frame(width: 34, height: 34)
-            .background(speech.listening ? p.accent : p.raised, in: Circle())
+        let scale = speech.listening ? 1.1 + CGFloat(speech.level) * 0.35 : 1.0
+        return Image(systemName: speech.listening ? "waveform" : "mic")
+            .font(Sym.font(17))
+            .foregroundStyle(speech.listening ? p.onAccent : p.ink)
+            .frame(width: 38, height: 38)
+            .background(speech.listening ? p.accent : Color.clear, in: Circle())
             .scaleEffect(scale)
             .animation(.easeOut(duration: 0.1), value: scale)
-            .padding(.bottom, 3)
             .contentShape(Circle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -365,51 +421,48 @@ private struct MessageView: View {
     var body: some View {
         if message.role == "user" {
             HStack {
-                Spacer(minLength: 48)
-                VStack(alignment: .trailing, spacing: 8) {
+                Spacer(minLength: 56)
+                VStack(alignment: .trailing, spacing: 6) {
                     if let image = message.image {
                         Image(uiImage: image)
                             .resizable()
-                            .scaledToFit()
-                            .frame(maxHeight: 200)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .scaledToFill()
+                            .frame(maxWidth: 220, maxHeight: 220)
+                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }
                     if !message.text.isEmpty {
                         Text(message.text)
                             .font(Typeface.body)
                             .foregroundStyle(p.ink)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(p.accent.opacity(0.2), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .stroke(p.accent.opacity(0.35), lineWidth: 1)
-                            )
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 11)
+                            .background(p.raised, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
                 }
             }
         } else {
-            VStack(alignment: .leading, spacing: 10) {
-                if !message.done, let step = message.steps.last {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.mini).tint(p.ink2)
-                        Text(step)
-                            .font(Typeface.caption)
+            VStack(alignment: .leading, spacing: 12) {
+                if !message.done && message.text.isEmpty && message.failed == nil {
+                    HStack(spacing: 10) {
+                        ThinkingMark()
+                        Text(message.steps.last ?? "Thinking")
+                            .font(.system(size: 15))
                             .foregroundStyle(p.ink2)
                             .lineLimit(1)
+                            .contentTransition(.opacity)
                     }
-                } else if !message.done && message.text.isEmpty && message.failed == nil {
+                    .animation(.easeOut(duration: 0.2), value: message.steps.count)
+                } else if !message.done, let step = message.steps.last {
                     HStack(spacing: 8) {
-                        ProgressView().controlSize(.mini).tint(p.ink2)
-                        Text("Thinking…")
-                            .font(Typeface.caption)
-                            .foregroundStyle(p.ink2)
+                        ThinkingMark()
+                        Text(step).font(.system(size: 13)).foregroundStyle(p.ink2).lineLimit(1)
                     }
                 }
 
                 if !message.text.isEmpty {
                     Text(markdown(message.text))
-                        .font(Typeface.body)
+                        .font(.system(size: 17))
+                        .lineSpacing(3)
                         .foregroundStyle(p.ink)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -417,9 +470,9 @@ private struct MessageView: View {
                 }
 
                 if let failed = message.failed {
-                    Text(failed)
-                        .font(Typeface.small)
-                        .foregroundStyle(p.signal)
+                    Label(failed, systemImage: "exclamationmark.triangle")
+                        .font(.system(size: 15))
+                        .foregroundStyle(p.ink2)
                 }
 
                 ForEach(message.proposals) { proposal in
@@ -432,6 +485,22 @@ private struct MessageView: View {
 
     private func markdown(_ text: String) -> AttributedString {
         (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
+    }
+}
+
+// The mark breathing while Taurus works, in place of a spinner.
+private struct ThinkingMark: View {
+    @Environment(\.palette) private var p
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var on = false
+
+    var body: some View {
+        TaurusMark(color: p.accent)
+            .frame(width: 22)
+            .opacity(on ? 1 : 0.35)
+            .scaleEffect(on ? 1 : 0.9)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: on)
+            .onAppear { on = true }
     }
 }
 

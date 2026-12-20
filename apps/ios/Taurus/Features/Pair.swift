@@ -11,26 +11,45 @@ struct PairView: View {
     @State private var pending: PendingPairing?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            Spacer(minLength: 24)
-            TaurusMark().frame(height: 56)
-            Text("Connect to your Mac")
-                .font(Typeface.display(32))
-                .foregroundStyle(p.ink)
-
-            Button(working ? "Connecting…" : "Scan code") {
-                scanning = true
+        VStack(spacing: 0) {
+            Spacer()
+            VStack(spacing: 18) {
+                TaurusMark().frame(height: 64)
+                Text("Connect your Mac")
+                    .font(Typeface.display(32))
+                    .foregroundStyle(p.ink)
+                    .multilineTextAlignment(.center)
+                Text("The code is in your Mac’s Phone settings.")
+                    .font(.system(size: 15))
+                    .foregroundStyle(p.ink2)
+                    .multilineTextAlignment(.center)
             }
-            .buttonStyle(.hard(.primary))
-            .disabled(working)
+            Spacer()
+            Spacer()
 
-            VStack(alignment: .leading, spacing: 12) {
-                TextField("", text: $link, prompt: Text("Paste link").foregroundStyle(p.ink2))
+            VStack(spacing: 12) {
+                if let problem {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(p.signal)
+                        .multilineTextAlignment(.center)
+                }
+
+                Button {
+                    scanning = true
+                } label: {
+                    Label(working ? "Connecting…" : "Scan code", systemImage: "qrcode.viewfinder")
+                }
+                .buttonStyle(.hard(.primary))
+                .disabled(working)
+
+                TextField("", text: $link, prompt: Text("or paste link").foregroundStyle(p.ink2))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
                     .submitLabel(.go)
                     .onSubmit { Task { await begin(link) } }
+                    .multilineTextAlignment(.center)
                     .hardField()
 
                 if needsKey {
@@ -40,18 +59,11 @@ struct PairView: View {
                         .font(Typeface.mono)
                         .submitLabel(.go)
                         .onSubmit { Task { await begin(link) } }
+                        .multilineTextAlignment(.center)
                         .hardField()
                 }
             }
-
-            if let problem {
-                Text(problem)
-                    .font(Typeface.small)
-                    .foregroundStyle(p.signal)
-            }
-
-            Spacer()
-            Spacer()
+            .padding(.bottom, 24)
         }
         .padding(.horizontal, 20)
         .background(p.bg.ignoresSafeArea())

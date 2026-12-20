@@ -231,3 +231,99 @@ struct HardField: ViewModifier {
 extension View {
     func hardField() -> some View { modifier(HardField()) }
 }
+
+// MARK: - Glass & icons
+
+// Liquid Glass on iOS 26 and later; a dark material before that. Used for things that float over content:
+// the composer, the connection pop-out, icon buttons in headers.
+struct GlassSurface<S: Shape>: ViewModifier {
+    @Environment(\.palette) private var p
+    let shape: S
+    var interactive = false
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+        } else {
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.stroke(p.hairline, lineWidth: 1))
+        }
+    }
+}
+
+extension View {
+    func glass<S: Shape>(_ shape: S, interactive: Bool = false) -> some View {
+        modifier(GlassSurface(shape: shape, interactive: interactive))
+    }
+}
+
+// One weight and one size for every symbol in a control, so icons read as a single family.
+enum Sym {
+    static let weight: Font.Weight = .medium
+    static func font(_ size: CGFloat = 17) -> Font { .system(size: size, weight: weight) }
+}
+
+// A round icon-only control: 40pt visible, 44pt to tap.
+struct IconButton: View {
+    @Environment(\.palette) private var p
+    let symbol: String
+    let label: String
+    var tint: Color? = nil
+    var filled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptic.selection()
+            action()
+        } label: {
+            Image(systemName: symbol)
+                .font(Sym.font(16))
+                .foregroundStyle(filled ? p.onAccent : (tint ?? p.ink))
+                .frame(width: 40, height: 40)
+                .background(filled ? p.accent : Color.clear, in: Circle())
+                .modifier(OptionalGlass(on: !filled))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+private struct OptionalGlass: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.glass(Circle(), interactive: true) } else { content }
+    }
+}
+
+// A labelled section: small symbol plus a word, then content. No paragraph of explanation.
+struct SectionHead: View {
+    @Environment(\.palette) private var p
+    let symbol: String
+    let text: String
+    var count: Int? = nil
+    var tint: Color? = nil
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+            Text(text)
+                .font(.system(size: 13, weight: .semibold))
+            if let count {
+                Text("\(count)")
+                    .font(.system(size: 12, weight: .bold))
+                    .monospacedDigit()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background((tint ?? p.ink2).opacity(0.18), in: Capsule())
+            }
+            Spacer()
+        }
+        .foregroundStyle(tint ?? p.ink2)
+        .padding(.leading, 4)
+    }
+}
