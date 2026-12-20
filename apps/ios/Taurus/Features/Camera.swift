@@ -1,12 +1,10 @@
-import SwiftUI
 import AVFoundation
 import PhotosUI
+import SwiftUI
 import UIKit
 
 // MARK: - Capture
 
-// One camera session, used two ways: taking a photo to ask Taurus about, and reading the pairing QR code on the Mac's
-// Phone page. Photos stay in memory and go only to your Mac, with your question.
 final class CameraModel: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate, AVCaptureMetadataOutputObjectsDelegate {
     enum Mode { case photo, qr }
     enum State: Equatable { case idle, running, denied, unavailable }
@@ -107,8 +105,6 @@ struct CameraPreview: UIViewRepresentable {
 
 // MARK: - Camera tab
 
-// Point the camera at something and ask Taurus about it. The picture goes to your Mac with the question, through the
-// same /api/ask route the Mac's camera uses, and the answer opens in Ask.
 struct CameraView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var p
@@ -120,52 +116,124 @@ struct CameraView: View {
     private var still: UIImage? { chosen ?? camera.captured }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Camera").font(Typeface.display(34)).foregroundStyle(p.ink)
+        ZStack {
+            Color.black.ignoresSafeArea()
 
-            ZStack {
-                Rectangle().fill(Color.black)
-                if let still {
-                    Image(uiImage: still).resizable().scaledToFill()
-                } else if camera.state == .running {
-                    CameraPreview(session: camera.session)
-                } else {
-                    Text(cameraWords).font(Typeface.body).foregroundStyle(p.ink2).multilineTextAlignment(.center).padding(24)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-            .overlay(Rectangle().stroke(p.border, lineWidth: 1))
-            .background(Rectangle().fill(p.shadow).offset(x: 3, y: 3))
-
-            if still != nil {
-                TextField("What do you want to know?", text: $question, axis: .vertical)
-                    .lineLimit(1...3)
-                    .padding(.vertical, 12)
-                    .hardField()
-                HStack(spacing: 12) {
-                    Button("Retake") { chosen = nil; camera.captured = nil; question = "" }.buttonStyle(.hard(.secondary))
-                    Button("Ask Taurus") { send() }.buttonStyle(.hard(.primary)).disabled(model.client == nil || model.ask.busy)
-                }
+            if let still {
+                Image(uiImage: still)
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
+            } else if camera.state == .running {
+                CameraPreview(session: camera.session)
+                    .ignoresSafeArea()
             } else {
-                HStack(spacing: 12) {
-                    PhotosPicker(selection: $picked, matching: .images) { Text("Choose a photo") }
-                        .buttonStyle(.hard(.secondary))
-                    Button("Take photo") { camera.capture() }
-                        .buttonStyle(.hard(.primary))
+                VStack(spacing: 12) {
+                    Image(systemName: "camera.fill")
+                        .font(.system(size: 36))
+                        .foregroundStyle(p.ink2)
+                    Text(cameraWords)
+                        .font(Typeface.small)
+                        .foregroundStyle(p.ink2)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(32)
+            }
+
+            VStack {
+                if still != nil {
+                    HStack {
+                        Button {
+                            withAnimation(Motion.spring) {
+                                chosen = nil
+                                camera.captured = nil
+                                question = ""
+                            }
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 40, height: 40)
+                                .background(Color.black.opacity(0.55), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+                }
+
+                Spacer()
+
+                if still != nil {
+                    HStack(spacing: 10) {
+                        TextField("Ask about this…", text: $question, axis: .vertical)
+                            .font(Typeface.body)
+                            .foregroundStyle(p.ink)
+                            .tint(p.accent)
+                            .lineLimit(1...3)
+                            .submitLabel(.send)
+                            .onSubmit { send() }
+                            .padding(.vertical, 8)
+                            .padding(.leading, 8)
+
+                        Button { send() } label: {
+                            Image(systemName: "arrow.up.circle.fill")
+                                .font(.system(size: 34))
+                                .foregroundStyle(p.accent)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(model.client == nil || model.ask.busy)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(p.surface.opacity(0.95), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(p.hairline, lineWidth: 1))
+                    .floatingShadow()
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+                } else {
+                    ZStack {
+                        HStack {
+                            PhotosPicker(selection: $picked, matching: .images) {
+                                Image(systemName: "photo.on.rectangle")
+                                    .font(.system(size: 20, weight: .medium))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 48, height: 48)
+                                    .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.2), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            Spacer()
+                        }
+
+                        Button { camera.capture() } label: {
+                            ZStack {
+                                Circle()
+                                    .stroke(Color.white, lineWidth: 4)
+                                    .frame(width: 74, height: 74)
+                                Circle()
+                                    .fill(Color.white)
+                                    .frame(width: 60, height: 60)
+                            }
+                        }
+                        .buttonStyle(.plain)
                         .disabled(camera.state != .running)
+                        .opacity(camera.state == .running ? 1 : 0.4)
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 24)
                 }
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 16)
         .onAppear { camera.start() }
         .onDisappear { camera.stop() }
         .onChange(of: picked) { _, item in
             guard let item else { return }
             Task {
-                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { chosen = image }
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    withAnimation(Motion.spring) { chosen = image }
+                }
                 picked = nil
             }
         }
@@ -173,9 +241,9 @@ struct CameraView: View {
 
     private var cameraWords: String {
         switch camera.state {
-        case .denied: return "Taurus can’t use the camera. Allow it in the iPhone’s Settings, under Taurus."
-        case .unavailable: return "This device has no camera. Choose a photo instead."
-        default: return "Starting the camera"
+        case .denied: return "Allow camera access in Settings."
+        case .unavailable: return "Camera unavailable. Choose a photo below."
+        default: return "Starting camera…"
         }
     }
 
@@ -200,22 +268,26 @@ struct QRScannerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Scan the code").font(Typeface.display(28)).foregroundStyle(p.ink)
+                Text("Scan code").font(Typeface.display(28)).foregroundStyle(p.ink)
                 Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(.hard(.secondary, height: 36)).frame(width: 90)
+                Button("Cancel") { dismiss() }
+                    .font(Typeface.small.weight(.semibold))
+                    .foregroundStyle(p.ink2)
             }
-            Text("On your Mac: Taurus, Settings, Phone. Point the camera at the code there.")
-                .font(Typeface.body).foregroundStyle(p.ink2)
+            Text("Point at the QR code on your Mac’s Phone settings.")
+                .font(Typeface.small)
+                .foregroundStyle(p.ink2)
             ZStack {
-                Rectangle().fill(Color.black)
+                Color.black
                 if camera.state == .running {
                     CameraPreview(session: camera.session)
                 } else {
-                    Text(scannerWords).font(Typeface.body).foregroundStyle(p.ink2).multilineTextAlignment(.center).padding(24)
+                    Text(scannerWords).font(Typeface.small).foregroundStyle(p.ink2).multilineTextAlignment(.center).padding(24)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
-            .overlay(Rectangle().stroke(p.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(p.hairline, lineWidth: 1))
             Spacer()
         }
         .padding(20)
@@ -231,9 +303,9 @@ struct QRScannerView: View {
 
     private var scannerWords: String {
         switch camera.state {
-        case .denied: return "Allow the camera for Taurus in the iPhone’s Settings, or paste the link instead."
-        case .unavailable: return "This device has no camera. Paste the link instead."
-        default: return "Starting the camera"
+        case .denied: return "Allow camera access in Settings, or paste the link."
+        case .unavailable: return "Camera unavailable. Paste the link instead."
+        default: return "Starting camera…"
         }
     }
 }

@@ -27,7 +27,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
-    // In the app, a ring shows its own full screen, so its banner would only repeat it.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         notification.request.content.categoryIdentifier == "ring" ? [] : [.banner, .list, .sound]
     }
@@ -75,23 +74,35 @@ struct MainView: View {
     @Environment(\.palette) private var p
 
     var body: some View {
-        VStack(spacing: 0) {
+        TabView(selection: $model.tab) {
+            TodayView()
+                .tabItem { Label("Today", systemImage: "sun.max") }
+                .badge(model.approvals.count)
+                .tag(AppModel.Tab.today)
+
+            AskView()
+                .tabItem { Label("Ask", systemImage: "bubble.left.and.text.bubble.right") }
+                .tag(AppModel.Tab.ask)
+
+            CameraView()
+                .tabItem { Label("Camera", systemImage: "camera") }
+                .tag(AppModel.Tab.camera)
+
+            HealthView()
+                .tabItem { Label("Health", systemImage: "heart") }
+                .tag(AppModel.Tab.health)
+
+            SettingsView()
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(AppModel.Tab.settings)
+        }
+        .tint(p.accent)
+        .onChange(of: model.tab) { _, _ in Haptic.selection() }
+        .safeAreaInset(edge: .top, spacing: 0) {
             if case .offline(let why) = model.link {
                 StatusStrip(text: why)
             }
-            Group {
-                switch model.tab {
-                case .today: TodayView()
-                case .ask: AskView()
-                case .camera: CameraView()
-                case .health: HealthView()
-                case .settings: SettingsView()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            TabBar()
         }
-        .background(p.bg.ignoresSafeArea())
         .alert("Taurus", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -100,50 +111,18 @@ struct MainView: View {
     }
 }
 
-// Shown only while the Mac can't be reached: the one place the app talks about the connection unprompted.
 struct StatusStrip: View {
     @Environment(\.palette) private var p
     let text: String
+
     var body: some View {
         Text(text)
-            .font(Typeface.meta)
-            .foregroundStyle(Color.black)
+            .font(Typeface.caption.weight(.medium))
+            .foregroundStyle(.white)
+            .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 20)
             .padding(.vertical, 8)
             .background(p.signal)
-    }
-}
-
-// Words, not icons (docs/11-design-rules.md): five square tabs, the one you're on filled with the palette's colour.
-// The count of approvals waiting sits beside Today in red, the colour for "needs you now".
-struct TabBar: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var p
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(AppModel.Tab.allCases) { tab in
-                let on = model.tab == tab
-                Button {
-                    model.tab = tab
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(tab.rawValue)
-                        if tab == .today, !model.approvals.isEmpty {
-                            Text("\(model.approvals.count)").foregroundStyle(on ? p.onAccent : p.signal)
-                        }
-                    }
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(on ? p.onAccent : p.ink2)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(on ? p.accent : Color.clear)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .background(p.surface.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(p.border).frame(height: 1) }
     }
 }

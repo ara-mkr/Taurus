@@ -1,5 +1,5 @@
-import SwiftUI
 import PhotosUI
+import SwiftUI
 import UIKit
 
 // MARK: - Model
@@ -25,7 +25,6 @@ final class AskModel: ObservableObject {
     let speaker = Speaker()
     private var current: Task<Void, Never>?
 
-    // Sends a question (typed, spoken or with a picture) and streams the answer in as Taurus writes it.
     func send(_ text: String? = nil, image: UIImage? = nil, spoken: Bool = false) {
         let words = (text ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
         let picture = image ?? attachment
@@ -57,7 +56,9 @@ final class AskModel: ObservableObject {
                     }
                 }
             } catch {
-                if !Task.isCancelled { self.messages[index].failed = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+                if !Task.isCancelled {
+                    self.messages[index].failed = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                }
             }
             self.messages[index].done = true
             self.busy = false
@@ -89,7 +90,6 @@ final class AskModel: ObservableObject {
     }
 }
 
-// Pictures go to the Mac as a data URL (the server takes PNG, JPEG or WebP under 4 MB, ai.ts imageParts).
 enum ImageCoder {
     static func dataURL(_ image: UIImage) -> String? {
         var side: CGFloat = 1600
@@ -135,15 +135,39 @@ private struct AskScreen: View {
     @State private var photo: PhotosPickerItem?
     @FocusState private var typing: Bool
 
+    private let suggestions = [
+        "What's on today?",
+        "Draft a reply to my last email",
+        "Remind me at 5 to call mom",
+    ]
+
+    private var hasTextOrAttachment: Bool {
+        !ask.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || ask.attachment != nil
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Ask").font(Typeface.display(34)).foregroundStyle(p.ink)
+            HStack(alignment: .center) {
+                Text("Ask")
+                    .font(Typeface.display(32))
+                    .foregroundStyle(p.ink)
                 Spacer()
                 if ask.busy {
-                    Button("Stop") { ask.stop() }.buttonStyle(.hard(.secondary, height: 34)).frame(width: 80)
+                    Button("Stop") { ask.stop() }
+                        .font(Typeface.caption.weight(.semibold))
+                        .foregroundStyle(p.ink)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(p.raised, in: Capsule())
+                        .buttonStyle(.plain)
                 } else if !ask.messages.isEmpty {
-                    Button("Clear") { ask.clear() }.buttonStyle(.hard(.secondary, height: 34)).frame(width: 80)
+                    Button("Clear") { withAnimation(Motion.spring) { ask.clear() } }
+                        .font(Typeface.caption.weight(.semibold))
+                        .foregroundStyle(p.ink2)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(p.raised, in: Capsule())
+                        .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 20)
@@ -152,139 +176,185 @@ private struct AskScreen: View {
 
             ScrollViewReader { reader in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 18) {
-                        if ask.messages.isEmpty { emptyState }
-                        ForEach(ask.messages) { message in
-                            MessageView(message: message).id(message.id)
+                    if ask.messages.isEmpty {
+                        emptyState
+                    } else {
+                        LazyVStack(alignment: .leading, spacing: 16) {
+                            ForEach(ask.messages) { message in
+                                MessageView(message: message)
+                                    .id(message.id)
+                                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                            }
+                            Color.clear.frame(height: 4).id("end")
                         }
-                        Color.clear.frame(height: 4).id("end")
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .onChange(of: ask.messages.last?.text) { _, _ in withAnimation(.easeOut(duration: 0.14)) { reader.scrollTo("end", anchor: .bottom) } }
-                .onChange(of: ask.messages.count) { _, _ in withAnimation(.easeOut(duration: 0.14)) { reader.scrollTo("end", anchor: .bottom) } }
+                .onChange(of: ask.messages.last?.text) { _, _ in
+                    withAnimation(.easeOut(duration: 0.14)) { reader.scrollTo("end", anchor: .bottom) }
+                }
+                .onChange(of: ask.messages.count) { _, _ in
+                    withAnimation(.easeOut(duration: 0.14)) { reader.scrollTo("end", anchor: .bottom) }
+                }
             }
 
             composer
         }
+        .background(p.bg.ignoresSafeArea())
         .onChange(of: photo) { _, item in
             guard let item else { return }
             Task {
-                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { ask.attachment = image }
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    withAnimation(Motion.spring) { ask.attachment = image }
+                }
                 photo = nil
             }
         }
     }
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            TaurusMark().frame(height: 56).padding(.top, 24)
-            Text("Ask Taurus anything.").font(Typeface.display(26)).foregroundStyle(p.ink)
-            Text("Type, or hold the button below and talk. Anything Taurus wants to send, buy or post comes back here as a card, and waits for you.")
-                .font(Typeface.body).foregroundStyle(p.ink2)
+        VStack(spacing: 24) {
+            Spacer(minLength: 48)
+            TaurusMark().frame(height: 60)
+            VStack(spacing: 10) {
+                ForEach(suggestions, id: \.self) { prompt in
+                    Button {
+                        ask.send(prompt)
+                    } label: {
+                        Text(prompt)
+                            .font(Typeface.small)
+                            .foregroundStyle(p.ink)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(p.surface, in: Capsule())
+                            .overlay(Capsule().stroke(p.hairline, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(model.client == nil || ask.busy)
+                }
+            }
+            Spacer(minLength: 24)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
     }
 
     private var composer: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             if let problem = speech.problem {
-                Text(problem).font(Typeface.meta).foregroundStyle(p.signal).frame(maxWidth: .infinity, alignment: .leading)
+                Text(problem)
+                    .font(Typeface.caption)
+                    .foregroundStyle(p.signal)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if speech.listening {
+                Text(speech.transcript.isEmpty ? "Listening…" : speech.transcript)
+                    .font(Typeface.small)
+                    .foregroundStyle(p.accent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .lineLimit(2)
             }
             if let image = ask.attachment {
-                HStack(spacing: 12) {
-                    Image(uiImage: image).resizable().scaledToFill().frame(width: 56, height: 56).clipped()
-                        .overlay(Rectangle().stroke(p.border, lineWidth: 1))
-                    Text("Picture attached").font(Typeface.small).foregroundStyle(p.ink2)
+                HStack(spacing: 10) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 48, height: 48)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     Spacer()
-                    Button("Remove") { ask.attachment = nil }.font(Typeface.small).foregroundStyle(p.ink)
+                    Button {
+                        withAnimation(Motion.spring) { ask.attachment = nil }
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(p.ink2)
+                    }
+                    .buttonStyle(.plain)
                 }
+                .padding(.horizontal, 4)
             }
-            HStack(alignment: .bottom, spacing: 10) {
-                TextField("Ask Taurus", text: $ask.draft, axis: .vertical)
+
+            HStack(alignment: .bottom, spacing: 8) {
+                PhotosPicker(selection: $photo, matching: .images) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(p.ink2)
+                        .frame(width: 34, height: 34)
+                        .background(p.raised, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, 3)
+
+                TextField("Ask Taurus…", text: $ask.draft, axis: .vertical)
+                    .font(Typeface.body)
+                    .foregroundStyle(p.ink)
+                    .tint(p.accent)
                     .lineLimit(1...5)
                     .focused($typing)
                     .submitLabel(.send)
                     .onSubmit { ask.send() }
-                    .padding(.vertical, 12)
-                    .hardField()
-                Button("Send") { ask.send() }
-                    .buttonStyle(.hard(.primary))
-                    .frame(width: 76)
-                    .disabled(ask.busy || (ask.draft.trimmingCharacters(in: .whitespaces).isEmpty && ask.attachment == nil))
-            }
-            HStack(spacing: 10) {
-                talkButton
-                PhotosPicker(selection: $photo, matching: .images) {
-                    Text("Photo")
-                }
-                .buttonStyle(.hard(.secondary))
-                .frame(width: 92)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 12)
-        .background(p.bg)
-        .overlay(alignment: .top) { Rectangle().fill(p.rule).frame(height: 1) }
-    }
+                    .padding(.vertical, 8)
 
-    // Hold to talk: press and hold, speak, let go to send. The bars carry meaning: they move with your voice.
-    private var talkButton: some View {
-        HStack(spacing: 10) {
-            LevelBars(level: speech.level, on: speech.listening)
-            Text(speech.listening ? (speech.transcript.isEmpty ? "Listening" : speech.transcript) : "Hold to talk")
-                .lineLimit(1)
-                .truncationMode(.head)
-        }
-        .font(.system(size: 15, weight: .semibold))
-        .foregroundStyle(speech.listening ? p.onAccent : p.ink)
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .padding(.horizontal, 12)
-        .background(speech.listening ? p.accent : p.surface)
-        .overlay(Rectangle().stroke(speech.listening ? p.accent : p.border, lineWidth: 1))
-        .background(Rectangle().fill(p.shadow).offset(x: holding ? 1 : 3, y: holding ? 1 : 3))
-        .offset(x: holding ? 2 : 0, y: holding ? 2 : 0)
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard !holding, !ask.busy else { return }
-                    holding = true
-                    typing = false
-                    ask.speaker.stop()
-                    Task { await speech.start() }
-                }
-                .onEnded { _ in
-                    guard holding else { return }
-                    holding = false
-                    Task {
-                        let heard = await speech.finish()
-                        if !heard.isEmpty { ask.send(heard, spoken: true) }
+                if hasTextOrAttachment {
+                    Button {
+                        ask.send()
+                    } label: {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 32))
+                            .foregroundStyle(p.accent)
                     }
+                    .buttonStyle(.plain)
+                    .disabled(ask.busy)
+                    .padding(.bottom, 1)
+                } else {
+                    micButton
                 }
-        )
-        .accessibilityLabel("Hold to talk")
-        .accessibilityAddTraits(.isButton)
-    }
-}
-
-private struct LevelBars: View {
-    let level: Float
-    let on: Bool
-    private let weights: [CGFloat] = [0.55, 1, 0.8, 0.45]
-    private let resting: [CGFloat] = [6, 12, 9, 5]
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 2) {
-            ForEach(0..<4, id: \.self) { i in
-                Rectangle()
-                    .frame(width: 3, height: on ? max(4, 18 * CGFloat(level) * weights[i]) : resting[i])
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(p.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(p.hairline, lineWidth: 1))
         }
-        .frame(width: 20, height: 18)
-        .animation(.easeOut(duration: 0.09), value: level)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+        .background(p.bg)
+    }
+
+    private var micButton: some View {
+        let scale = speech.listening ? 1.12 + CGFloat(speech.level) * 0.35 : 1.0
+        return Image(systemName: "mic.fill")
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(speech.listening ? p.onAccent : p.ink2)
+            .frame(width: 34, height: 34)
+            .background(speech.listening ? p.accent : p.raised, in: Circle())
+            .scaleEffect(scale)
+            .animation(.easeOut(duration: 0.1), value: scale)
+            .padding(.bottom, 3)
+            .contentShape(Circle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        guard !holding, !ask.busy else { return }
+                        holding = true
+                        typing = false
+                        ask.speaker.stop()
+                        Haptic.selection()
+                        Task { await speech.start() }
+                    }
+                    .onEnded { _ in
+                        guard holding else { return }
+                        holding = false
+                        Task {
+                            let heard = await speech.finish()
+                            if !heard.isEmpty { ask.send(heard, spoken: true) }
+                        }
+                    }
+            )
+            .accessibilityLabel("Hold to talk")
+            .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -293,33 +363,70 @@ private struct MessageView: View {
     let message: AskModel.Message
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(message.role == "user" ? "You" : "Taurus").font(Typeface.label).foregroundStyle(p.ink2)
-            if let image = message.image {
-                Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 220)
-                    .overlay(Rectangle().stroke(p.border, lineWidth: 1))
-            }
-            if message.role == "assistant", !message.done {
-                ForEach(Array(message.steps.suffix(3).enumerated()), id: \.offset) { _, step in
-                    Text(step).font(Typeface.label).foregroundStyle(p.ink2)
+        if message.role == "user" {
+            HStack {
+                Spacer(minLength: 48)
+                VStack(alignment: .trailing, spacing: 8) {
+                    if let image = message.image {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxHeight: 200)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    if !message.text.isEmpty {
+                        Text(message.text)
+                            .font(Typeface.body)
+                            .foregroundStyle(p.ink)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(p.accent.opacity(0.2), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .stroke(p.accent.opacity(0.35), lineWidth: 1)
+                            )
+                    }
                 }
-                if message.text.isEmpty && message.failed == nil {
-                    Text("Thinking").font(Typeface.body).foregroundStyle(p.ink2)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                if !message.done, let step = message.steps.last {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.mini).tint(p.ink2)
+                        Text(step)
+                            .font(Typeface.caption)
+                            .foregroundStyle(p.ink2)
+                            .lineLimit(1)
+                    }
+                } else if !message.done && message.text.isEmpty && message.failed == nil {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.mini).tint(p.ink2)
+                        Text("Thinking…")
+                            .font(Typeface.caption)
+                            .foregroundStyle(p.ink2)
+                    }
+                }
+
+                if !message.text.isEmpty {
+                    Text(markdown(message.text))
+                        .font(Typeface.body)
+                        .foregroundStyle(p.ink)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .animation(.easeOut(duration: 0.15), value: message.text)
+                }
+
+                if let failed = message.failed {
+                    Text(failed)
+                        .font(Typeface.small)
+                        .foregroundStyle(p.signal)
+                }
+
+                ForEach(message.proposals) { proposal in
+                    ApprovalCard(proposal: proposal)
                 }
             }
-            if !message.text.isEmpty {
-                Text(markdown(message.text))
-                    .font(message.role == "user" ? Typeface.lead.weight(.medium) : Typeface.lead)
-                    .foregroundStyle(p.ink)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let failed = message.failed {
-                Text(failed).font(Typeface.body).foregroundStyle(p.signal)
-            }
-            ForEach(message.proposals) { proposal in
-                ApprovalCard(proposal: proposal)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -330,8 +437,7 @@ private struct MessageView: View {
 
 // MARK: - Approval card
 
-// Everything that will go out, shown exactly as it will run (types.ts Proposal). Taurus never approves anything by
-// itself: Approve is the owner's own tap, and the server checks the digest so a card that changed can't be approved.
+// Taurus never approves anything by itself: Approve fires only from the owner's tap on this card.
 struct ApprovalCard: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var p
@@ -340,79 +446,143 @@ struct ApprovalCard: View {
     @State private var problem: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(proposal.isPending ? "Waiting for your OK" : stateWords)
-                    .font(Typeface.label)
-                    .foregroundStyle(proposal.isPending ? p.signal : p.ink2)
-                Spacer()
-                if let app = proposal.app { Text(app).font(Typeface.meta).foregroundStyle(p.ink2) }
-            }
-            Text(proposal.title).font(Typeface.title).foregroundStyle(p.ink).fixedSize(horizontal: false, vertical: true)
-            if let to = proposal.to { row("To", to) }
-            if let text = proposal.text, !text.isEmpty {
-                Text(text)
-                    .font(Typeface.body)
-                    .foregroundStyle(p.ink)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(p.bg)
-                    .overlay(Rectangle().stroke(p.rule, lineWidth: 1))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let purchase = proposal.purchase {
-                row("Item", purchase.item)
-                row("From", purchase.place)
-                row("Total", purchase.total)
-            }
-            ForEach(proposal.lines ?? [], id: \.self) { line in row(line.label, line.value) }
-            if let items = proposal.items, !items.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(items) { item in
-                        Text(item.title).font(Typeface.body).foregroundStyle(p.ink)
+        Group {
+            if !proposal.isPending {
+                HStack(spacing: 10) {
+                    Image(systemName: statusIcon)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(statusColor)
+                    Text(collapsedText)
+                        .font(Typeface.small.weight(.semibold))
+                        .foregroundStyle(p.ink)
+                    Spacer()
+                }
+                .panel()
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        Image(systemName: appSymbol)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(p.signal)
+                            .frame(width: 30, height: 30)
+                            .background(p.signal.opacity(0.15), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(proposal.title)
+                                .font(Typeface.body.weight(.semibold))
+                                .foregroundStyle(p.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let to = proposal.to {
+                                Text("To \(to)")
+                                    .font(Typeface.small)
+                                    .foregroundStyle(p.ink2)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer()
+                    }
+
+                    if let text = proposal.text, !text.isEmpty {
+                        Text(text)
+                            .font(Typeface.small)
+                            .foregroundStyle(p.ink)
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(p.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if let purchase = proposal.purchase {
+                        row("Item", purchase.item)
+                        row("From", purchase.place)
+                        row("Total", purchase.total)
+                    }
+
+                    ForEach(proposal.lines ?? [], id: \.self) { line in
+                        row(line.label, line.value)
+                    }
+
+                    if let items = proposal.items, !items.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(items) { item in
+                                Text(item.title).font(Typeface.small).foregroundStyle(p.ink)
+                            }
+                        }
+                    }
+
+                    if let caution = proposal.caution {
+                        Text(caution)
+                            .font(Typeface.caption.weight(.medium))
+                            .foregroundStyle(p.signal)
+                    }
+
+                    HStack(spacing: 10) {
+                        Button("Decline") { act(approve: false) }
+                            .buttonStyle(.hard(.secondary, height: 46))
+                        Button("Approve") { act(approve: true) }
+                            .buttonStyle(.hard(.primary, height: 46))
+                    }
+                    .disabled(working)
+
+                    if let problem {
+                        Text(problem)
+                            .font(Typeface.caption)
+                            .foregroundStyle(p.signal)
                     }
                 }
-            }
-            if let caution = proposal.caution {
-                Text(caution).font(Typeface.body.weight(.medium)).foregroundStyle(p.signal)
-            }
-            if proposal.isPending {
-                if let expires = proposal.expires {
-                    Text("Expires at \(expires.formatted(date: .omitted, time: .shortened))").font(Typeface.meta).foregroundStyle(p.ink2)
-                }
-                HStack(spacing: 12) {
-                    Button("Decline") { act(approve: false) }.buttonStyle(.hard(.secondary))
-                    Button("Approve") { act(approve: true) }.buttonStyle(.hard(.primary))
-                }
-                .disabled(working)
-            } else if let result = proposal.result {
-                Text(result).font(Typeface.body).foregroundStyle(p.ink2)
-            }
-            if let problem {
-                Text(problem).font(Typeface.meta).foregroundStyle(p.signal)
+                .panel()
             }
         }
-        .panel()
-        .overlay(alignment: .leading) {
-            if proposal.isPending { Rectangle().fill(p.signal).frame(width: 3) }
+        .animation(Motion.spring, value: proposal.state)
+    }
+
+    private var appSymbol: String {
+        let name = (proposal.app ?? proposal.kind).lowercased()
+        if name.contains("mail") || name.contains("gmail") || name.contains("outlook") { return "envelope.fill" }
+        if name.contains("slack") || name.contains("message") || name.contains("sms") { return "message.fill" }
+        if name.contains("calendar") { return "calendar" }
+        if proposal.purchase != nil || name.contains("buy") { return "cart.fill" }
+        return "bolt.fill"
+    }
+
+    private var collapsedText: String {
+        switch proposal.state {
+        case "done": return "Sent"
+        case "running": return "Approved"
+        case "declined": return "Declined"
+        case "expired": return "Expired"
+        case "failed": return "Failed"
+        default: return proposal.state.capitalized
         }
     }
 
-    private var stateWords: String {
+    private var statusIcon: String {
         switch proposal.state {
-        case "running": return "Approved, running"
-        case "done": return "Done"
-        case "failed": return "Didn’t go through"
-        case "declined": return "Declined"
-        case "expired": return "Expired"
-        default: return proposal.state.capitalized
+        case "done", "running": return "checkmark.circle.fill"
+        case "declined": return "xmark.circle.fill"
+        case "failed", "expired": return "exclamationmark.circle.fill"
+        default: return "checkmark.circle.fill"
+        }
+    }
+
+    private var statusColor: Color {
+        switch proposal.state {
+        case "done", "running": return p.accent
+        case "failed": return p.signal
+        default: return p.ink2
         }
     }
 
     private func row(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(label).font(Typeface.meta).foregroundStyle(p.ink2).frame(width: 64, alignment: .leading)
-            Text(value).font(Typeface.body).foregroundStyle(p.ink).fixedSize(horizontal: false, vertical: true)
+            Text(label)
+                .font(Typeface.caption)
+                .foregroundStyle(p.ink2)
+                .frame(width: 64, alignment: .leading)
+            Text(value)
+                .font(Typeface.small)
+                .foregroundStyle(p.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -420,7 +590,9 @@ struct ApprovalCard: View {
         working = true
         problem = nil
         Task {
-            problem = approve ? await model.approve(proposal) : await model.decline(proposal)
+            let err = approve ? await model.approve(proposal) : await model.decline(proposal)
+            if err == nil && approve { Haptic.success() }
+            problem = err
             working = false
         }
     }

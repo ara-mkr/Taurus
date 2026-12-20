@@ -1,15 +1,19 @@
-import SwiftUI
 import HealthKit
+import SwiftUI
 
 // MARK: - HealthKit, read only
 
-// Reads heart rate, resting heart rate, HRV, last night's sleep, today's steps and active energy, and the week's
-// workouts. Never writes to Health. The numbers stay on the phone: there is no Taurus route for health data yet
-// (TODO(health-sync): if the Mac gains one, e.g. POST /api/body, send a short daily summary there; README "Requests
-// for the server"). The one way they reach Taurus is "Ask Taurus about today", which you tap, and which says so.
 @MainActor
 final class HealthModel: ObservableObject {
-    struct Workout: Identifiable { let id = UUID(); let name: String; let minutes: Int; let kcal: Int?; let date: Date }
+    struct Workout: Identifiable {
+        let id = UUID()
+        let type: HKWorkoutActivityType
+        let name: String
+        let minutes: Int
+        let kcal: Int?
+        let date: Date
+    }
+
     struct Snapshot {
         var heartRate: Double?
         var heartRateAt: Date?
@@ -21,6 +25,10 @@ final class HealthModel: ObservableObject {
         var core: TimeInterval = 0
         var steps: Double?
         var activeEnergy: Double?
+        var restingHRSeries: [Double] = []
+        var hrvSeries: [Double] = []
+        var stepsSeries: [Double] = []
+        var energySeries: [Double] = []
         var workouts: [Workout] = []
     }
 
@@ -33,8 +41,15 @@ final class HealthModel: ObservableObject {
     private let askedKey = "taurus.health.asked"
 
     private var readTypes: Set<HKObjectType> {
-        [HKQuantityType(.heartRate), HKQuantityType(.restingHeartRate), HKQuantityType(.heartRateVariabilitySDNN),
-         HKQuantityType(.stepCount), HKQuantityType(.activeEnergyBurned), HKCategoryType(.sleepAnalysis), HKObjectType.workoutType()]
+        [
+            HKQuantityType(.heartRate),
+            HKQuantityType(.restingHeartRate),
+            HKQuantityType(.heartRateVariabilitySDNN),
+            HKQuantityType(.stepCount),
+            HKQuantityType(.activeEnergyBurned),
+            HKCategoryType(.sleepAnalysis),
+            HKObjectType.workoutType(),
+        ]
     }
 
     init() {
@@ -58,24 +73,34 @@ final class HealthModel: ObservableObject {
         state = .loading
         var s = Snapshot()
         let now = Date()
-        let midnight = Calendar.current.startOfDay(for: now)
+        let cal = Calendar.current
+        let midnight = cal.startOfDay(for: now)
         let today = HKQuery.predicateForSamples(withStart: midnight, end: now)
         let perMinute = HKUnit.count().unitDivided(by: .minute())
+        let msUnit = HKUnit.secondUnit(with: .milli)
 
         if let latest = try? await latestQuantity(.heartRate) {
             s.heartRate = latest.quantity.doubleValue(for: perMinute)
             s.heartRateAt = latest.endDate
         }
         if let resting = try? await latestQuantity(.restingHeartRate) { s.restingHR = resting.quantity.doubleValue(for: perMinute) }
-        if let hrv = try? await latestQuantity(.heartRateVariabilitySDNN) { s.hrv = hrv.quantity.doubleValue(for: .secondUnit(with: .milli)) }
+        if let hrv = try? await latestQuantity(.heartRateVariabilitySDNN) { s.hrv = hrv.quantity.doubleValue(for: msUnit) }
         if let steps = try? await sum(.stepCount, today) { s.steps = steps.doubleValue(for: .count()) }
         if let energy = try? await sum(.activeEnergyBurned, today) { s.activeEnergy = energy.doubleValue(for: .kilocalorie()) }
 
-        // Last night: from 6 pm yesterday to now, overlapping samples from Watch and iPhone merged so nothing counts twice.
-        let evening = Calendar.current.date(byAdding: .hour, value: -6, to: midnight) ?? midnight
+        // 7-day series for sparklines
+        s.restingHRSeries = (try? await dailyAverage(.restingHeartRate, unit: perMinute)) ?? []
+        s.hrvSeries = (try? await dailyAverage(.heartRateVariabilitySDNN, unit: msUnit)) ?? []
+        s.stepsSeries = (try? await dailySum(.stepCount, unit: .count())) ?? []
+        s.energySeries = (try? await dailySum(.activeEnergyBurned, unit: .kilocalorie())) ?? []
+
+        // Last night's sleep
+        let evening = cal.date(byAdding: .hour, value: -6, to: midnight) ?? midnight
         let night = HKQuery.predicateForSamples(withStart: evening, end: now)
-        let sleepQuery = HKSampleQueryDescriptor(predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: night)],
-                                                 sortDescriptors: [SortDescriptor(\.startDate)])
+        let sleepQuery = HKSampleQueryDescriptor(
+            predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: night)],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
         if let samples = try? await sleepQuery.result(for: store), !samples.isEmpty {
             let asleepValues = HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue)
             s.sleep = Self.merged(samples.filter { asleepValues.contains($0.value) }.map { ($0.startDate, $0.endDate) })
@@ -84,12 +109,12 @@ final class HealthModel: ObservableObject {
             s.core = Self.merged(samples.filter { $0.value == HKCategoryValueSleepAnalysis.asleepCore.rawValue }.map { ($0.startDate, $0.endDate) })
         }
 
-        let week = HKQuery.predicateForSamples(withStart: Calendar.current.date(byAdding: .day, value: -7, to: now), end: now)
+        let week = HKQuery.predicateForSamples(withStart: cal.date(byAdding: .day, value: -7, to: now), end: now)
         let workoutQuery = HKSampleQueryDescriptor(predicates: [.workout(week)], sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 5)
         if let workouts = try? await workoutQuery.result(for: store) {
             s.workouts = workouts.map { w in
                 let kcal = w.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie())
-                return Workout(name: Self.name(w.workoutActivityType), minutes: Int(w.duration / 60), kcal: kcal.map { Int($0) }, date: w.endDate)
+                return Workout(type: w.workoutActivityType, name: Self.name(w.workoutActivityType), minutes: Int(w.duration / 60), kcal: kcal.map { Int($0) }, date: w.endDate)
             }
         }
         snapshot = s
@@ -97,14 +122,47 @@ final class HealthModel: ObservableObject {
     }
 
     private func latestQuantity(_ id: HKQuantityTypeIdentifier) async throws -> HKQuantitySample? {
-        let query = HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(id))],
-                                            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
+        let query = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: HKQuantityType(id))],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+            limit: 1
+        )
         return try await query.result(for: store).first
     }
 
     private func sum(_ id: HKQuantityTypeIdentifier, _ predicate: NSPredicate) async throws -> HKQuantity? {
         let query = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: HKQuantityType(id), predicate: predicate), options: .cumulativeSum)
         return try await query.result(for: store)?.sumQuantity()
+    }
+
+    private func dailySum(_ id: HKQuantityTypeIdentifier, unit: HKUnit) async throws -> [Double] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        guard let start = cal.date(byAdding: .day, value: -6, to: today) else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: Date())
+        let query = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(id), predicate: predicate),
+            options: .cumulativeSum,
+            anchorDate: start,
+            intervalComponents: DateComponents(day: 1)
+        )
+        let collection = try await query.result(for: store)
+        return collection.statistics().map { $0.sumQuantity()?.doubleValue(for: unit) ?? 0 }
+    }
+
+    private func dailyAverage(_ id: HKQuantityTypeIdentifier, unit: HKUnit) async throws -> [Double] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        guard let start = cal.date(byAdding: .day, value: -6, to: today) else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: Date())
+        let query = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(id), predicate: predicate),
+            options: .discreteAverage,
+            anchorDate: start,
+            intervalComponents: DateComponents(day: 1)
+        )
+        let collection = try await query.result(for: store)
+        return collection.statistics().compactMap { $0.averageQuantity()?.doubleValue(for: unit) }
     }
 
     private static func merged(_ intervals: [(Date, Date)]) -> TimeInterval {
@@ -140,12 +198,29 @@ final class HealthModel: ObservableObject {
         }
     }
 
-    static func hm(_ t: TimeInterval) -> String {
-        let minutes = Int(t / 60)
-        return "\(minutes / 60) h \(minutes % 60) m"
+    static func symbol(_ type: HKWorkoutActivityType) -> String {
+        switch type {
+        case .running: return "figure.run"
+        case .walking: return "figure.walk"
+        case .cycling: return "figure.outdoor.cycle"
+        case .swimming: return "figure.pool.swim"
+        case .hiking: return "figure.hiking"
+        case .traditionalStrengthTraining, .functionalStrengthTraining: return "dumbbell.fill"
+        case .highIntensityIntervalTraining: return "flame.fill"
+        case .yoga: return "figure.yoga"
+        case .rowing: return "figure.rower"
+        case .soccer: return "figure.soccer"
+        case .basketball: return "figure.basketball"
+        case .tennis: return "figure.tennis"
+        default: return "figure.mixed.cardio"
+        }
     }
 
-    // One plain paragraph, the same numbers the screen shows.
+    static func hm(_ t: TimeInterval) -> String {
+        let minutes = Int(t / 60)
+        return "\(minutes / 60)h \(minutes % 60)m"
+    }
+
     var summary: String {
         let s = snapshot
         var parts: [String] = []
@@ -168,15 +243,19 @@ struct HealthView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                Text("Health").font(Typeface.display(34)).foregroundStyle(p.ink)
+            VStack(alignment: .leading, spacing: 24) {
+                Text("Health")
+                    .font(Typeface.display(32))
+                    .foregroundStyle(p.ink)
+
                 content
                 ScreenTimeSection()
             }
             .padding(.horizontal, 20)
-            .padding(.top, 12)
+            .padding(.top, 16)
             .padding(.bottom, 32)
         }
+        .background(p.bg.ignoresSafeArea())
         .refreshable { await health.load() }
         .task { if health.state == .loading { await health.load() } }
     }
@@ -184,18 +263,25 @@ struct HealthView: View {
     @ViewBuilder private var content: some View {
         switch health.state {
         case .unavailable:
-            Text("Health data isn’t available on this device.").font(Typeface.body).foregroundStyle(p.ink2).panel()
+            Text("Apple Health isn’t available on this device.")
+                .font(Typeface.body)
+                .foregroundStyle(p.ink2)
+                .panel()
         case .notAsked:
-            VStack(alignment: .leading, spacing: 14) {
-                Text("See your heart, sleep and activity here.").font(Typeface.title).foregroundStyle(p.ink)
-                Text("Taurus reads Apple Health and never writes to it. The numbers stay on this phone unless you ask Taurus about them.")
-                    .font(Typeface.body).foregroundStyle(p.ink2)
-                Button("Connect Apple Health") { Task { await health.connect() } }.buttonStyle(.hard(.primary))
+            VStack(alignment: .leading, spacing: 16) {
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 28))
+                    .foregroundStyle(p.signal)
+                Text("Read-only Apple Health data stays on this iPhone.")
+                    .font(Typeface.body)
+                    .foregroundStyle(p.ink2)
+                Button("Connect Apple Health") { Task { await health.connect() } }
+                    .buttonStyle(.hard(.primary))
             }
             .panel()
         case .failed(let why):
             VStack(alignment: .leading, spacing: 12) {
-                Text(why).font(Typeface.body).foregroundStyle(p.signal)
+                Text(why).font(Typeface.small).foregroundStyle(p.signal)
                 Button("Try again") { Task { await health.connect() } }.buttonStyle(.hard(.secondary))
             }
             .panel()
@@ -207,86 +293,168 @@ struct HealthView: View {
     private var readouts: some View {
         let s = health.snapshot
         return VStack(alignment: .leading, spacing: 16) {
-            SectionLabel(text: "Last night")
-            VStack(alignment: .leading, spacing: 8) {
-                Readout(value: s.sleep.map(HealthModel.hm) ?? "No data", unit: s.sleep == nil ? "" : "asleep")
-                if s.sleep != nil {
-                    Text("Deep \(HealthModel.hm(s.deep)) · REM \(HealthModel.hm(s.rem)) · Core \(HealthModel.hm(s.core))")
-                        .font(.system(size: 14, design: .monospaced)).foregroundStyle(p.ink2)
-                }
-            }
-            .panel()
+            sleepCard(s)
 
-            SectionLabel(text: "Heart", note: s.heartRateAt.map { "Latest at \($0.formatted(date: .omitted, time: .shortened))" })
-            HStack(spacing: 14) {
-                Tile(label: "Now", value: s.heartRate.map { "\(Int($0))" }, unit: "bpm")
-                Tile(label: "Resting", value: s.restingHR.map { "\(Int($0))" }, unit: "bpm")
-                Tile(label: "HRV", value: s.hrv.map { "\(Int($0))" }, unit: "ms")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                MetricTile(label: "Resting HR", value: s.restingHR.map { "\(Int($0))" }, unit: "bpm", series: s.restingHRSeries, color: p.signal)
+                MetricTile(label: "HRV", value: s.hrv.map { "\(Int($0))" }, unit: "ms", series: s.hrvSeries, color: p.accent)
+                MetricTile(label: "Steps", value: s.steps.map { Int($0).formatted() }, unit: "", series: s.stepsSeries, color: p.spark)
+                MetricTile(label: "Active", value: s.activeEnergy.map { "\(Int($0))" }, unit: "kcal", series: s.energySeries, color: p.accent)
             }
 
-            SectionLabel(text: "Today")
-            HStack(spacing: 14) {
-                Tile(label: "Steps", value: s.steps.map { Int($0).formatted() }, unit: "")
-                Tile(label: "Active", value: s.activeEnergy.map { "\(Int($0))" }, unit: "kcal")
-            }
-
-            SectionLabel(text: "Workouts this week")
-            VStack(alignment: .leading, spacing: 0) {
-                if s.workouts.isEmpty { Text("None recorded.").font(Typeface.body).foregroundStyle(p.ink2).padding(16) }
-                ForEach(Array(s.workouts.enumerated()), id: \.element.id) { index, w in
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(w.name).font(Typeface.body).foregroundStyle(p.ink)
-                        Spacer()
-                        Text("\(w.minutes) min\(w.kcal.map { " · \($0) kcal" } ?? "")").font(.system(size: 14, design: .monospaced)).foregroundStyle(p.ink2)
-                        Text(w.date.formatted(.dateTime.weekday(.abbreviated))).font(.system(size: 14, design: .monospaced)).foregroundStyle(p.ink2).frame(width: 40, alignment: .trailing)
+            if !s.workouts.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionLabel(text: "Workouts")
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(s.workouts.enumerated()), id: \.element.id) { index, w in
+                            HStack(spacing: 12) {
+                                Image(systemName: HealthModel.symbol(w.type))
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundStyle(p.accent)
+                                    .frame(width: 28)
+                                Text(w.name)
+                                    .font(Typeface.body)
+                                    .foregroundStyle(p.ink)
+                                Spacer()
+                                Text("\(w.minutes)m\(w.kcal.map { " · \($0) kcal" } ?? "")")
+                                    .font(Typeface.mono)
+                                    .foregroundStyle(p.ink2)
+                                Text(w.date.formatted(.dateTime.weekday(.abbreviated)))
+                                    .font(Typeface.caption)
+                                    .foregroundStyle(p.ink2)
+                                    .frame(width: 34, alignment: .trailing)
+                            }
+                            .padding(16)
+                            if index < s.workouts.count - 1 {
+                                Rectangle().fill(p.hairline).frame(height: 1)
+                            }
+                        }
                     }
-                    .padding(16)
-                    if index < s.workouts.count - 1 { Rectangle().fill(p.rule).frame(height: 1) }
+                    .panel(padding: 0)
                 }
             }
-            .panel(padding: 0)
 
             if !health.summary.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Button("Ask Taurus about today") {
-                        model.ask.send("Here are my health numbers: \(health.summary) What stands out, and what should I do today?")
-                        model.tab = .ask
-                    }
-                    .buttonStyle(.hard(.accent))
-                    .disabled(model.client == nil || model.ask.busy)
-                    Text("Sends these numbers to Taurus on your Mac with the question.").font(Typeface.meta).foregroundStyle(p.ink2)
+                Button("Ask Taurus about today") {
+                    model.ask.send("Here are my health numbers: \(health.summary) What stands out, and what should I do today?")
+                    model.tab = .ask
                 }
+                .buttonStyle(.hard(.secondary))
+                .disabled(model.client == nil || model.ask.busy)
             }
         }
         .redacted(reason: health.state == .loading ? .placeholder : [])
     }
-}
 
-private struct Readout: View {
-    @Environment(\.palette) private var p
-    let value: String
-    let unit: String
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(value).font(Typeface.display(40)).foregroundStyle(p.ink).monospacedDigit()
-            if !unit.isEmpty { Text(unit).font(Typeface.body).foregroundStyle(p.ink2) }
+    private func sleepCard(_ s: HealthModel.Snapshot) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionLabel(text: "Sleep")
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(s.sleep.map(HealthModel.hm) ?? "No data")
+                    .font(Typeface.display(36))
+                    .foregroundStyle(p.ink)
+                    .monospacedDigit()
+            }
+            let total = max(1, s.deep + s.core + s.rem)
+            if s.sleep != nil {
+                GeometryReader { geo in
+                    HStack(spacing: 3) {
+                        if s.deep > 0 {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(p.accent)
+                                .frame(width: max(8, geo.size.width * (s.deep / total)))
+                        }
+                        if s.core > 0 {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(p.accent.opacity(0.45))
+                                .frame(width: max(8, geo.size.width * (s.core / total)))
+                        }
+                        if s.rem > 0 {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(p.spark)
+                                .frame(width: max(8, geo.size.width * (s.rem / total)))
+                        }
+                    }
+                }
+                .frame(height: 10)
+
+                HStack(spacing: 16) {
+                    stageLegend("Deep", HealthModel.hm(s.deep), p.accent)
+                    stageLegend("Core", HealthModel.hm(s.core), p.accent.opacity(0.45))
+                    stageLegend("REM", HealthModel.hm(s.rem), p.spark)
+                }
+            }
+        }
+        .panel()
+    }
+
+    private func stageLegend(_ name: String, _ value: String, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text("\(name) \(value)")
+                .font(Typeface.caption)
+                .foregroundStyle(p.ink2)
         }
     }
 }
 
-private struct Tile: View {
+private struct MetricTile: View {
     @Environment(\.palette) private var p
     let label: String
     let value: String?
     let unit: String
+    let series: [Double]
+    let color: Color
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(Typeface.label).foregroundStyle(p.ink2)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(label)
+                .font(Typeface.caption.weight(.semibold))
+                .foregroundStyle(p.ink2)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value ?? "–").font(Typeface.display(28)).foregroundStyle(p.ink).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                if !unit.isEmpty { Text(unit).font(Typeface.meta).foregroundStyle(p.ink2) }
+                Text(value ?? "–")
+                    .font(Typeface.display(26))
+                    .foregroundStyle(p.ink)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if !unit.isEmpty {
+                    Text(unit)
+                        .font(Typeface.caption)
+                        .foregroundStyle(p.ink2)
+                }
             }
+            Sparkline(values: series, color: color)
+                .frame(height: 24)
         }
         .panel(padding: 14)
+    }
+}
+
+private struct Sparkline: View {
+    let values: [Double]
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            if values.count >= 2, let minV = values.min(), let maxV = values.max() {
+                let span = max(maxV - minV, 1)
+                Path { path in
+                    for (i, val) in values.enumerated() {
+                        let x = geo.size.width * CGFloat(i) / CGFloat(values.count - 1)
+                        let y = geo.size.height * (1 - CGFloat((val - minV) / span))
+                        if i == 0 { path.move(to: CGPoint(x: x, y: y)) }
+                        else { path.addLine(to: CGPoint(x: x, y: y)) }
+                    }
+                }
+                .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            } else {
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: geo.size.height * 0.5))
+                    path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height * 0.5))
+                }
+                .stroke(color.opacity(0.25), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            }
+        }
     }
 }

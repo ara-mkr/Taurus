@@ -58,10 +58,6 @@ final class AppModel: ObservableObject {
     var palette: Palette { Palette.named(settings.palette) }
 
     init() {
-        if CommandLine.arguments.contains("--reset-pairing") {
-            PairingStore.clear()
-            AccountStore.clear()
-        }
         let saved = PairingStore.load()
         pairing = saved
         client = saved.map(TaurusClient.init)
