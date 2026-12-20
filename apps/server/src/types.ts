@@ -334,3 +334,24 @@ export interface Swarm {
   // Helper pages are this size; points are in these pixels.
   width: number; height: number; parallel: number;
 }
+
+// What Taurus is doing on the computer now (work.ts, December 20, 2026), as every surface reads it.
+export type WorkKind = 'browser' | 'app' | 'swarm';
+export interface WorkHelper { name: string; colour: string }
+export interface WorkNow {
+  id: string;
+  // The job in a few words, as the owner asked it.
+  job: string;
+  kind: WorkKind;
+  // The site or app it is in.
+  where?: string;
+  // The helper with the pointer (or the newest one moving), in its own colour.
+  helper?: WorkHelper;
+  // How many helpers are out, for a swarm.
+  helpers?: number;
+  state: 'working';
+  since: string;
+}
+export type StopFrom = 'bar' | 'notch' | 'app' | 'phone' | 'voice' | 'mouse' | 'menu';
+export interface WorkEnd { id: string; job: string; ended: 'done' | 'stopped' | 'failed'; by?: StopFrom; at: string }
+export interface WorkState { now: WorkNow | null; last: WorkEnd | null; seq: number }

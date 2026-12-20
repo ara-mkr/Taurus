@@ -76,7 +76,10 @@ export function useRing() {
       setProposals(all => ({ ...all, [next.id]: next }));
     });
     // The morning brief, the to-do list and meeting heads-ups ride the same stream (December 19, 2026).
-    for (const name of ['brief', 'todos', 'heads-up']) source.addEventListener(name, event => window.dispatchEvent(new CustomEvent(`taurus:${name}`, { detail: JSON.parse((event as MessageEvent).data) })));
+    // So does what Taurus is doing on the computer now (December 20, 2026, Working.tsx): no second stream, since a
+    // page gets six connections to Taurus and each live stream holds one.
+    source.addEventListener('open', () => window.dispatchEvent(new CustomEvent('taurus:work-reconnect')));
+    for (const name of ['brief', 'todos', 'heads-up', 'work']) source.addEventListener(name, event => window.dispatchEvent(new CustomEvent(`taurus:${name}`, { detail: JSON.parse((event as MessageEvent).data) })));
     api.approvals().then(r => setProposals(all => ({ ...Object.fromEntries(r.pending.map(p => [p.id, p])), ...all }))).catch(() => undefined);
     return () => source.close();
   }, []);

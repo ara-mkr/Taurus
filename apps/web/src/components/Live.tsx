@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type WheelEvent } from 'react';
 import { api, type Activity, type BrowserState } from '../api';
 import { Taurus } from './Taurus';
+import { BrowserWorking } from './Working';
 
 // What Taurus is doing, live (owner, November 1, 2026): the Activity terminal, Taurus's own browser, and the one line in
 // rail's quick access to what he is on right now. Both stream from the local server.
@@ -104,6 +105,7 @@ export function BrowserPane({ state }: { state: BrowserState | null }) {
     <p className="browser-who" aria-live="polite">{!open ? 'Read-only. Forms that would send anything are blocked.' : state?.loading ? `Loading ${state.url}` : state?.by === 'taurus' ? `Taurus is browsing ${state.title || state.url}` : `You’re driving · ${state?.title || state?.url}`}</p>
     {(error || state?.error) && <p className="problem">{error || state?.error}</p>}
     {open && state?.frame ? <div className="browser-view" tabIndex={0} onKeyDown={keys} onWheel={scroll} aria-label="Page in Taurus’s browser. Click, scroll and type to use it.">
+      <BrowserWorking />
       <img src={state.frame} alt={state.title ? `Page: ${state.title}` : 'The page Taurus has open'} onClick={click} draggable={false} />
       {state.loading && <span className="browser-loading" />}
     </div> : <div className="browser-empty">

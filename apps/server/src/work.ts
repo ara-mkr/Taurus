@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { note } from './activity.ts';
 import { onConnect, send } from './ring.ts';
+import type { StopFrom, WorkEnd, WorkHelper, WorkKind, WorkNow, WorkState } from './types.ts';
 
 // What Taurus is doing on your computer right now (December 20, 2026: "make it obvious, everywhere at once, when Taurus
 // is working on the owner's computer ... Stop on any surface stops the work everywhere"). One answer for every surface:
@@ -8,25 +9,7 @@ import { onConnect, send } from './ring.ts';
 // `work` event on /api/ring/stream (the same line rings travel), and Stop on any of them comes here. A stop clears
 // every surface at once; the work itself sees its signal abort and winds down behind it. Kept in memory only.
 
-export type WorkKind = 'browser' | 'app' | 'swarm';
-export interface WorkHelper { name: string; colour: string }
-export interface WorkNow {
-  id: string;
-  // The job in a few words, as the owner asked it.
-  job: string;
-  kind: WorkKind;
-  // The site or app it is in.
-  where?: string;
-  // The helper with the pointer (or the newest one moving), in its own colour.
-  helper?: WorkHelper;
-  // How many helpers are out, for a swarm.
-  helpers?: number;
-  state: 'working';
-  since: string;
-}
-export type StopFrom = 'bar' | 'notch' | 'app' | 'phone' | 'voice' | 'mouse' | 'menu';
-export interface WorkEnd { id: string; job: string; ended: 'done' | 'stopped' | 'failed'; by?: StopFrom; at: string }
-export interface WorkState { now: WorkNow | null; last: WorkEnd | null; seq: number }
+export type { StopFrom, WorkEnd, WorkHelper, WorkKind, WorkNow, WorkState } from './types.ts';
 
 export interface Work {
   id: string;

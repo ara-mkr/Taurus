@@ -10,6 +10,7 @@ import { Connections } from './components/Connections';
 import { Dock, useActivity, useBrowser, type DockTab } from './components/Live';
 import { ONBOARDED_KEY, Onboarding, wasOnboarded } from './components/Onboarding';
 import { TaurusWindows, useOxWindows } from './components/TaurusWindows';
+import { WorkingStrip } from './components/Working';
 import { Swarm } from './components/Swarm';
 import { Phone } from './components/Phone';
 import { ProfilePage } from './components/Profile';
@@ -339,6 +340,7 @@ function Workspace() {
     {!ring && <ApprovalTray waiting={waiting} hide={inline} onChange={update} />}
     {!ring && <TaurusWindows {...windows} liveOnly hide={center && 'win' in center ? center.win : undefined} />}
     {!ring && <Swarm />}
+    {!ring && <WorkingStrip />}
     {ring && <RingScreen ring={ring} onDone={clear} waiting={waiting} onUpdate={update} />}
     {!ring && showVoice && <VoiceStrip voice={voice.view} />}
     {!ring && <Morning />}
