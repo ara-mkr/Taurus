@@ -293,7 +293,7 @@ export function handsService(o: { here: string; local: string; home: string; tok
     stopNow(reason: string) { stop(reason); },
     // Stop pressed anywhere else (the notch, the dashboard, the phone): the helper lets go here at once and any step
     // still queued is dropped. The server already knows, so nothing is sent back.
-    work(state: { now?: unknown } | null) { if (!state?.now) halt(); },
+    work(state: { now?: unknown; last?: { ended?: string } | null } | null) { if (state && !state.now && state.last?.ended === 'stopped') halt(); },
     quit() { release(); cursor.close(); proc?.kill(); },
   };
 }
