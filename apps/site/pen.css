@@ -415,29 +415,6 @@ p, ul, ol, dl, figure, blockquote {
   color: inherit;
 }
 
-.zoom::after {
-  content: "Click to enlarge";
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--page);
-  font-size: 13px;
-  font-weight: 600;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 160ms ease, transform 160ms ease;
-  pointer-events: none;
-}
-
-.zoom:hover::after,
-.zoom:focus-visible::after {
-  opacity: 1;
-  transform: none;
-}
-
 .shot-frame {
   transition: transform 220ms ease;
 }
