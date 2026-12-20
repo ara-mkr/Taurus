@@ -289,7 +289,7 @@ final class NotchController: NSObject, NSApplicationDelegate {
     }
 
     private static let none = Actions(open: { _ in }, close: {}, page: { _ in }, pin: {}, dashboard: { _ in }, save: { _ in },
-                                      music: { _ in }, ask: {}, cancelTimer: { _ in }, answerRing: { _ in }, startTimer: { _ in },
+                                      music: { _ in }, ask: {}, cancelTimer: { _ in }, answerRing: { _ in }, stopWork: {}, startTimer: { _ in },
                                       drop: { _ in }, addFiles: {}, removeFile: { _ in }, askAbout: { _ in }, focusKeyboard: {})
 
     private func actions(for w: IslandWindow) -> Actions {
@@ -304,6 +304,7 @@ final class NotchController: NSObject, NSApplicationDelegate {
             ask: { [weak self, weak w] in if let w { self?.ask(w) } },
             cancelTimer: { [weak self] id in self?.link.cancelTimer(id) },
             answerRing: { [weak self] id in self?.link.answerRing(id) },
+            stopWork: { [weak self] in self?.link.stopWork() },
             startTimer: { [weak self] minutes in self?.link.startTimer(minutes) },
             drop: { [weak self, weak w] urls in self?.shelve(urls); w?.open(.files) },
             addFiles: { [weak self] in self?.chooseFiles() },

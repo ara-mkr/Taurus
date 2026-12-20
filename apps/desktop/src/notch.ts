@@ -32,6 +32,7 @@ export function notchService(o: Options) {
   const timers = new Map<string, NotchState['timers'][number]>();
   let news: NotchState['news'] = null;
   let connected = false;
+  let work: NotchState['work'] = null;
   // A few turns, so "and tomorrow?" follows on from the last question asked here.
   let turns: { role: 'user' | 'assistant'; text: string }[] = [];
 
@@ -72,7 +73,7 @@ export function notchService(o: Options) {
   function stopNative() { const child = native; native = null; child?.stdin?.end(); child?.kill(); }
 
   const toScreen = (d: Display): Screen => ({ id: d.id, internal: d.internal, primary: d.id === screen.getPrimaryDisplay().id, bounds: d.bounds, workArea: d.workArea });
-  const stateFor = (g: Geometry): NotchState => ({ settings, geometry: g, voice, music, timers: [...timers.values()], news, connected });
+  const stateFor = (g: Geometry): NotchState => ({ settings, geometry: g, voice, music, timers: [...timers.values()], news, connected, work });
   // News that is already old (a reminder replayed when the stream reconnects) is not news.
   const fresh = (at: unknown) => typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || Date.now() - Date.parse(at) < 60_000;
   const tellNews = (id: string, title: string, text: string) => {
@@ -136,6 +137,14 @@ export function notchService(o: Options) {
   ipcMain.on('notch:hit', (e, on: unknown) => { if (!testing) mine(e)?.setIgnoreMouseEvents(on !== true, { forward: true }); });
   ipcMain.on('notch:focus', e => { const w = mine(e); if (w && !testing) { w.setIgnoreMouseEvents(false); w.focus(); } });
   ipcMain.on('notch:open', e => { if (mine(e)) o.openDashboard(); });
+  // Stop, the same as the one on the dashboard, the phone and the bar on the window Taurus drives.
+  ipcMain.handle('notch:stop', async e => {
+    if (!mine(e)) return { error: 'Not allowed.' };
+    try {
+      const r = await fetch(`${o.local}/api/work/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-taurus': '1' }, body: JSON.stringify({ from: 'notch' }), signal: AbortSignal.timeout(5_000) });
+      return r.ok ? { ok: true } : { error: 'Taurus didn’t stop.' };
+    } catch { return { error: 'Taurus isn’t answering. Is it still running?' }; }
+  });
   // From either notch's own settings page: merged, checked field by field, saved.
   function update(partial: unknown) {
     const p = (partial && typeof partial === 'object' ? partial : {}) as Partial<NotchSettings>;
@@ -244,6 +253,12 @@ export function notchService(o: Options) {
       } else if (name === 'approval') {
         if (d.state !== 'pending') return;
         tellNews(`approval-${d.id}`, 'Waiting for your OK', String(d.title ?? ''));
+      } else if (name === 'work') {
+        const n = (d.now ?? null) as Record<string, unknown> | null;
+        const helper = n?.helper as { name?: unknown; colour?: unknown } | undefined;
+        work = n ? { id: String(n.id), job: String(n.job ?? '').slice(0, 80), kind: n.kind === 'app' || n.kind === 'swarm' ? n.kind : 'browser',
+          ...(typeof n.where === 'string' ? { where: n.where.slice(0, 60) } : {}), ...(typeof n.helpers === 'number' ? { helpers: n.helpers } : {}),
+          ...(helper && typeof helper.name === 'string' && /^#[0-9a-f]{6}$/i.test(String(helper.colour)) ? { helper: { name: helper.name.slice(0, 40), colour: String(helper.colour) } } : {}) } : null;
       } else if (name === 'swarm') {
         // Taurus's helpers finished a job.
         if (d.state !== 'done' && d.state !== 'failed') return;

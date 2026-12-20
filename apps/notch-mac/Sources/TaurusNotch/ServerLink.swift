@@ -128,6 +128,13 @@ final class ServerLink {
                 hub.voice = Voice(phase: .answer, said: d["said"] as? String, text: text, at: Date())
             default: return
             }
+        case "work":
+            guard let n = d["now"] as? [String: Any], let id = n["id"] as? String else { hub.job = nil; return }
+            let helper = n["helper"] as? [String: Any]
+            let colour = (helper?["colour"] as? String).flatMap { $0.range(of: "^#[0-9a-fA-F]{6}$", options: .regularExpression) != nil ? $0 : nil }
+            hub.job = TaurusJob(id: id, job: String((n["job"] as? String ?? "Working").prefix(80)), kind: n["kind"] as? String ?? "browser",
+                                place: (n["where"] as? String).map { String($0.prefix(60)) }, helper: (helper?["name"] as? String).map { String($0.prefix(40)) },
+                                colour: colour, helpers: (n["helpers"] as? NSNumber)?.intValue)
         case "window-closed":
             guard let id = d["id"] as? String else { return }
             if id == "music" { hub.serverTrack = nil } else { hub.timers.removeAll { $0.id == id } }
@@ -218,6 +225,12 @@ final class ServerLink {
     func startTimer(_ minutes: Int) {
         let m = max(1, min(600, minutes))
         Task { await post("/api/ask", ["turns": [["role": "user", "text": "set a timer for \(m) minute\(m == 1 ? "" : "s")"]], "via": "ask"]) }
+    }
+    /// Stop, the same as on the dashboard, the phone and the bar on the window Taurus drives. Every surface clears when
+    /// the server says so on the ring stream; this island clears at once.
+    func stopWork() {
+        hub?.job = nil
+        Task { await post("/api/work/stop", ["from": "notch"], timeout: 5) }
     }
     func answerRing(_ id: String) {
         guard id.range(of: "^[a-f0-9-]+$", options: .regularExpression) != nil else { return }

@@ -1,4 +1,5 @@
 import { workCursor } from './work-cursor';
+import { workingBar, workingFrame } from './working-bar';
 import { BrowserWindow, globalShortcut, powerMonitor, screen, type MenuItemConstructorOptions } from 'electron';
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,7 +17,6 @@ type Request = { id: string; verb: string; args: Record<string, unknown>; who?: 
 const mac = process.platform === 'darwin';
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 export function handsService(o: { here: string; local: string; home: string; token: string; quitting: () => boolean; changed: () => void; origin: () => Electron.Rectangle | undefined; working?: () => void }) {
   const cursor = workCursor(o);
@@ -79,12 +79,16 @@ export function handsService(o: { here: string; local: string; home: string; tok
   let stepping = false, stoppedUntil = 0, generation = 0;
   let expected: { x: number; y: number } | null = null;
   let watch: NodeJS.Timeout | undefined, idle: NodeJS.Timeout | undefined;
-  let banner: BrowserWindow | null = null;
+  let banner: BrowserWindow | null = null, frame: BrowserWindow | null = null;
 
-  function overlay(bounds: Electron.Rectangle, html: string) {
+  function overlay(bounds: Electron.Rectangle, html: string, clickable = false) {
     const w = new BrowserWindow({ ...bounds, transparent: true, frame: false, hasShadow: false, resizable: false, movable: false, focusable: false, skipTaskbar: true, show: false,
       backgroundColor: '#00000000', webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false } });
-    w.setIgnoreMouseEvents(true);
+    w.setIgnoreMouseEvents(!clickable);
+    // The bar's Stop is a link to nowhere: this process catches it, stops the helper here and tells the server, which
+    // clears the notch, the dashboard and the phone in the same moment.
+    w.webContents.on('will-navigate', (event, url) => { event.preventDefault(); if (url === 'taurus-stop:now') { void post('/api/work/stop', { from: 'bar' }); halt(); } });
+    w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     w.setAlwaysOnTop(true, 'screen-saver');
     w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     const page = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><body style="margin:0;background:transparent;font:600 14px -apple-system,system-ui,sans-serif;overflow:hidden">${html}`;
@@ -97,13 +101,19 @@ export function handsService(o: { here: string; local: string; home: string; tok
     if (lease && lease.who === who && lease.app === app) return;
     // Taurus's pill under the notch tucks away, so it never sits over what the helper works on (November 24, 2026).
     o.working?.();
-    banner?.destroy();
+    banner?.destroy(); frame?.destroy(); frame = null;
     lease = { who, colour, app };
     cursor.start(who, colour, app);
-    const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-    const width = 560;
-    banner = overlay({ x: Math.round(d.x + (d.width - width) / 2), y: d.y + 8, width, height: 46 },
-      `<div style="margin:4px auto;width:max-content;max-width:540px;padding:9px 16px;border-radius:14px;background:rgba(20,21,25,.92);color:#F2F1EC;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 0 2px ${escapeHtml(colour)}99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(who)} has the mouse in ${escapeHtml(app)} · Esc to stop</div>`);
+    // "Taurus is working here" on the app's own window (December 20, 2026, like Chrome's "is being debugged" bar): a bar
+    // on its top edge with Stop, and a thin frame round it in the helper's colour. Without the window's place yet, the
+    // bar sits at the top of the screen as before.
+    const at = windows.get(app.toLowerCase());
+    const d = screen.getDisplayNearestPoint(at ? { x: at.x + at.w / 2, y: at.y + at.h / 2 } : screen.getCursorScreenPoint()).workArea;
+    const width = Math.min(620, Math.max(420, at ? at.w - 40 : 560)), height = 48;
+    const cx = at ? at.x + at.w / 2 : d.x + d.width / 2;
+    const top = at ? Math.max(d.y, Math.min(d.y + d.height - height, at.y - height / 2)) : d.y + 8;
+    banner = overlay({ x: Math.round(Math.max(d.x, Math.min(d.x + d.width - width, cx - width / 2))), y: Math.round(top), width, height }, workingBar(who, colour, app, width), true);
+    if (at) frame = overlay({ x: at.x - 3, y: at.y - 3, width: at.w + 6, height: at.h + 6 }, workingFrame(colour));
     globalShortcut.register('Escape', () => stop('you pressed Esc'));
     clearInterval(watch);
     let moved = 0;
@@ -124,6 +134,7 @@ export function handsService(o: { here: string; local: string; home: string; tok
     clearInterval(watch); clearTimeout(idle);
     if (globalShortcut.isRegistered('Escape')) globalShortcut.unregister('Escape');
     banner?.destroy(); banner = null;
+    frame?.destroy(); frame = null;
   }
   function stop(reason: string) {
     if (!lease) return;
@@ -131,6 +142,13 @@ export function handsService(o: { here: string; local: string; home: string; tok
     generation++;
     stoppedUntil = Date.now() + 3000;
     void post('/api/hands/stopped', { reason });
+  }
+  // Let go without telling the server: it is the one that said stop, or is being told by the caller.
+  function halt() {
+    if (!lease) return;
+    release('Stopped');
+    generation++;
+    stoppedUntil = Date.now() + 3000;
   }
   powerMonitor.on('lock-screen', () => stop('the Mac was locked'));
   powerMonitor.on('suspend', () => stop('the Mac went to sleep'));
@@ -273,6 +291,9 @@ export function handsService(o: { here: string; local: string; home: string; tok
     // The pill's × (November 24, 2026): whether a helper has the mouse now, and taking it back like Esc does.
     get busy() { return Boolean(lease); },
     stopNow(reason: string) { stop(reason); },
+    // Stop pressed anywhere else (the notch, the dashboard, the phone): the helper lets go here at once and any step
+    // still queued is dropped. The server already knows, so nothing is sent back.
+    work(state: { now?: unknown } | null) { if (!state?.now) halt(); },
     quit() { release(); cursor.close(); proc?.kill(); },
   };
 }

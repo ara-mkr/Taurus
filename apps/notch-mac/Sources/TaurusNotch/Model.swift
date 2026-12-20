@@ -292,6 +292,24 @@ struct LimitWindow: Equatable {
     }
 }
 
+/// What Taurus is doing on this computer now (the server's work.ts, December 20, 2026): the job in a few words, which
+/// helper has it and where. The same state the dashboard, the bar on the window Taurus drives and the iPhone show.
+struct TaurusJob: Equatable {
+    var id: String
+    var job: String
+    var kind: String
+    var place: String?
+    var helper: String?
+    /// The helper's colour, "#RRGGBB": identity on its name tag, never state.
+    var colour: String?
+    var helpers: Int?
+    var placeWords: String {
+        if kind == "swarm" { return "\(helpers.map(String.init) ?? "Several") helpers out" }
+        if let place, !place.isEmpty { return "in \(place)" }
+        return kind == "app" ? "in an app" : "in its browser"
+    }
+}
+
 struct Working: Equatable {
     var project: String
     var since: Date
@@ -323,6 +341,7 @@ final class Hub: ObservableObject {
     @Published var activity: [Activity] = []
     @Published var timers: [TaurusTimer] = []
     @Published var ring: Ring?
+    @Published var job: TaurusJob?
     @Published var systemTrack: Track?
     @Published var serverTrack: Track?
     @Published var agents: [AgentUsage] = Provider.allCases.map { AgentUsage(provider: $0) }

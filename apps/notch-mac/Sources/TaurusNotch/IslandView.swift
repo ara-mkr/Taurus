@@ -31,6 +31,7 @@ struct Actions {
     var ask: () -> Void
     var cancelTimer: (String) -> Void
     var answerRing: (String) -> Void
+    var stopWork: () -> Void
     var startTimer: (Int) -> Void
     var drop: ([URL]) -> Void
     var addFiles: () -> Void
@@ -140,10 +141,11 @@ struct Geometry {
 
 /// What the closed island shows (Vorssaint's compact activity, or the resting strip when there is none).
 enum Strip: Equatable {
-    case ring, notice(Hub.Notice), voice(Voice.Phase), agent(Provider, Date), music, timer(Date), resting
+    case ring, job, notice(Hub.Notice), voice(Voice.Phase), agent(Provider, Date), music, timer(Date), resting
 
     static func of(_ hub: Hub) -> Strip {
         if hub.ring != nil { return .ring }
+        if hub.job != nil { return .job }
         if let n = hub.notice { return .notice(n) }
         // Listening and thinking out loud are shown by Taurus at the bottom of the screen, not here (owner, November 19,
         // 2026: "why does it also say listening the taurus is alr chilling at the bottom").
@@ -157,6 +159,7 @@ enum Strip: Equatable {
     func readout(_ hub: Hub) -> String? {
         switch self {
         case .ring: return "Needs you"
+        case .job: return "Working"
         case .notice(let n): return n.text
         case .voice(let p): return p == .listening ? "Listening" : "Thinking"
         case .agent(let p, let since): return AgentReadout.widest(p, since: since, hub: hub)
@@ -601,6 +604,7 @@ struct ClosedContent: View {
         Group {
             switch strip {
             case .ring: Text("Needs you").foregroundStyle(.red)
+            case .job: Text("Working").foregroundStyle(.white)
             case .notice(let n): Text(n.text).lineLimit(1).frame(maxWidth: 170, alignment: .trailing)
             case .voice(let p): Text(p == .listening ? "Listening" : "Thinking").foregroundStyle(p == .listening ? .white : .white.opacity(0.6))
             case .agent(let p, let since):
@@ -702,7 +706,7 @@ struct TaurusStatus: View {
         let mood: TaurusMark.Mood = phase == .listening ? .listening : phase == .thinking ? .thinking : .rest
         HStack(spacing: 7) {
             TaurusMark(height: 12, mood: mood, charges: hub.charges)
-            Text(!hub.connected ? "Offline" : phase == .listening ? "Listening" : phase == .thinking ? "Thinking"
+            Text(!hub.connected ? "Offline" : hub.job != nil ? "Working" : phase == .listening ? "Listening" : phase == .thinking ? "Thinking"
                  : (!hub.running.isEmpty || !hub.workingAgents.isEmpty) ? "Working" : "Idle")
                 .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
         }
@@ -738,6 +742,30 @@ struct TaurusPage: View {
                     Spacer()
                     WordButton("I’m on it") { actions.answerRing(ring.id) }
                 }
+            }
+            if let job = hub.job {
+                // What Taurus is doing on this computer, and the Stop every surface shares.
+                HStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(job.job).font(.system(size: 14, weight: .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 6) {
+                            if let name = job.helper {
+                                Text(name).font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(red: 11 / 255, green: 12 / 255, blue: 14 / 255))
+                                    .padding(.horizontal, 7).padding(.vertical, 1)
+                                    .background(hex(job.colour) ?? .white.opacity(0.9), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            }
+                            Text(job.placeWords).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Button { actions.stopWork() } label: {
+                        Text("Stop").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(red: 11 / 255, green: 12 / 255, blue: 14 / 255))
+                            .padding(.horizontal, 14).frame(height: 26)
+                            .background(Color(red: 242 / 255, green: 241 / 255, blue: 236 / 255), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                    .buttonStyle(NotchButtonStyle(cornerRadius: 8))
+                }
+                Rule()
             }
             Text(headline.text).font(.system(size: 14, weight: .semibold)).foregroundStyle(headline.tone).lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1176,4 +1204,10 @@ struct Drop: Shape {
         }
         return right ? path.applying(CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: rect.width, ty: 0)) : path
     }
+}
+
+/// "#RRGGBB" to a colour; nil for anything else.
+func hex(_ s: String?) -> Color? {
+    guard let s, s.count == 7, s.hasPrefix("#"), let v = UInt32(s.dropFirst(), radix: 16) else { return nil }
+    return Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
 }

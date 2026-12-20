@@ -111,4 +111,7 @@ export interface NotchState {
   // reminder going off, a task finished, a list you asked to see. The notch opens for a few seconds to show it.
   news: { id: string; title: string; text: string; at: string } | null;
   connected: boolean;
+  // What Taurus is doing on this computer now (the server's work.ts, December 20, 2026): the job in a few words, which
+  // helper has it, and where. Stop here stops it on every surface.
+  work: { id: string; job: string; kind: 'browser' | 'app' | 'swarm'; where?: string; helper?: { name: string; colour: string }; helpers?: number } | null;
 }

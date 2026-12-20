@@ -107,7 +107,7 @@ test.describe('in the desktop app', () => {
 
   test('the page can reach nothing but its own narrow bridge', async () => {
     expect(await notch.evaluate(() => fetch('http://127.0.0.1:8792/api/health').then(() => 'reached', () => 'blocked'))).toBe('blocked');
-    expect(await notch.evaluate(() => Object.keys((window as unknown as { taurusNotch: object }).taurusNotch).sort())).toEqual(['ask', 'focus', 'hit', 'onCommand', 'onState', 'openDashboard', 'save', 'say']);
+    expect(await notch.evaluate(() => Object.keys((window as unknown as { taurusNotch: object }).taurusNotch).sort())).toEqual(['ask', 'focus', 'hit', 'onCommand', 'onState', 'openDashboard', 'save', 'say', 'stop']);
     // Only fixed words get through the music and timer buttons.
     expect(await notch.evaluate(() => (window as unknown as { taurusNotch: { say(t: string): Promise<unknown> } }).taurusNotch.say('send an email to dana'))).toEqual({ error: 'Not allowed.' });
   });

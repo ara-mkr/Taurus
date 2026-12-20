@@ -12,4 +12,5 @@ contextBridge.exposeInMainWorld('taurusNotch', Object.freeze({
   say(text: string) { return ipcRenderer.invoke('notch:say', String(text).slice(0, 120)); },
   save(partial: unknown) { return ipcRenderer.invoke('notch:save', partial); },
   openDashboard() { ipcRenderer.send('notch:open'); },
+  stop() { return ipcRenderer.invoke('notch:stop'); },
 }));

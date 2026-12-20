@@ -249,7 +249,7 @@ async function listen() {
           if (!name || !data) continue;
           // Rings bring the window forward; Taurus's windows and voice go to the notch.
           // "Open the brain map" said anywhere on the Mac brings the dashboard forward on that page.
-          try { if (name === 'go') { if (JSON.parse(data).via !== 'phone') showWindow(); } else if (name === 'ring') onRing(JSON.parse(data)); else { const d = JSON.parse(data); notch?.event(name, d); anywhere?.event(name, d); } } catch { /* malformed event */ }
+          try { if (name === 'go') { if (JSON.parse(data).via !== 'phone') showWindow(); } else if (name === 'ring') onRing(JSON.parse(data)); else { const d = JSON.parse(data); notch?.event(name, d); anywhere?.event(name, d); if (name === 'work') hands?.work(d); } } catch { /* malformed event */ }
         }
       }
     } catch { /* server restarting or not up yet */ }

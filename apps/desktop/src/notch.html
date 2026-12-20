@@ -58,10 +58,15 @@
   .row { display: flex; align-items: center; gap: 12px; min-height: 30px; padding-top: 12px; border-top: 1px solid var(--line); }
   .row .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .what b { font-weight: 600; }
+  /* What Taurus is doing now: the helper's name on its colour (identity, never state), and Stop. */
+  .row.work { padding-top: 0; border-top: 0; }
+  .row .tag { flex: none; padding: 1px 8px 2px; border-radius: 7px; color: #0B0C0E; font-size: 13px; font-weight: 650; line-height: 18px; white-space: nowrap; }
+  .word.stop { background: #F2F1EC; color: #0B0C0E; }
   .row .what span { color: var(--ink-2); }
   .row .time { font-variant-numeric: tabular-nums; font-weight: 600; }
   .word { padding: 4px 10px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .1); font-size: 13px; font-weight: 600; cursor: pointer; }
   .word:hover { background: rgba(255, 255, 255, .18); }
+  .word.stop:hover { background: #fff; }
   .word:focus-visible, .ask input:focus-visible, .seg button:focus-visible, .link:focus-visible { outline: 2px solid #FFF; outline-offset: 2px; }
   .ask { display: flex; gap: 8px; margin: 0; }
   .ask input { flex: 1; min-width: 0; height: 38px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .1); font-size: 15px; outline: none; user-select: text; }

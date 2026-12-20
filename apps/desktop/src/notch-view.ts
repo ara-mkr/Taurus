@@ -7,6 +7,7 @@ import type { NotchSettings, NotchState } from './notch-settings';
 interface Bridge {
   onState(cb: (s: NotchState) => void): void; onCommand(cb: (c: string) => void): void;
   hit(on: boolean): void; focus(): void; openDashboard(): void;
+  stop(): Promise<{ ok?: boolean; error?: string }>;
   ask(text: string): Promise<{ text: string } | { error: string }>; say(text: string): Promise<{ text: string } | { error: string }>;
   save(partial: unknown): Promise<NotchSettings>;
 }
@@ -67,6 +68,7 @@ const timers = () => (state?.timers ?? []).filter(t => Date.parse(t.endsAt) > Da
 // The short word beside the camera.
 function status(): string {
   if (state && !state.connected) return '';
+  if (state?.work) return 'Working';
   if (phase() === 'thinking') return 'Thinking';
   const t = timers()[0];
   if (t && state?.settings.show.timers) return clock(Date.parse(t.endsAt) - Date.now());
@@ -95,6 +97,7 @@ function bar() {
 }
 
 const answerBox = h('div', { className: 'said-box' });
+const workBox = h('div');
 const musicBox = h('div');
 const timerBox = h('div');
 const input = h('input', { type: 'text', placeholder: 'Ask Taurus', maxLength: 500, ariaLabel: 'Ask Taurus' });
@@ -104,7 +107,7 @@ const foot = h('div', { className: 'foot' },
   h('button', { type: 'button', className: 'link', textContent: 'Settings', onclick: () => { view = 'settings'; draw(); } }));
 const main = h('div', { className: 'main' });
 main.style.display = 'grid'; main.style.gap = '14px';
-main.append(answerBox, musicBox, timerBox, askForm, foot);
+main.append(workBox, answerBox, musicBox, timerBox, askForm, foot);
 const settingsBox = h('div');
 
 function drawAnswer() {
@@ -126,6 +129,26 @@ function drawAnswer() {
   // Nothing to say: no filler line, just the Ask box.
   answerBox.replaceChildren(...kids);
 }
+// The job Taurus is doing on this computer, which helper has it, and Stop (the same Stop as every other surface).
+let stopping = '';
+function drawWork() {
+  const w = state!.work;
+  if (!changed('work', w, stopping)) return;
+  if (!w) { workBox.replaceChildren(); stopping = ''; return; }
+  const where = w.kind === 'swarm' ? `${w.helpers ?? 'Several'} helpers out` : w.where ? `in ${w.where}` : '';
+  workBox.replaceChildren(h('div', { className: 'row work' },
+    h('div', { className: 'what' }, h('b', { textContent: w.job }), where ? h('span', { textContent: ` · ${where}` }) : null),
+    w.helper ? tag(w.helper.name, w.helper.colour) : null,
+    h('button', { type: 'button', className: 'word stop', textContent: stopping === w.id ? 'Stopping' : 'Stop', disabled: stopping === w.id, onclick: () => void stopWork(w.id) })));
+}
+// The helper's name on its own colour, like the tag on its cursor.
+function tag(name: string, colour: string) { const t = h('span', { className: 'tag', textContent: name }); t.style.background = colour; return t; }
+async function stopWork(id: string) {
+  stopping = id; draw();
+  const r = await bridge.stop().catch(() => ({ error: 'Taurus isn’t answering.' })) as { ok?: boolean; error?: string };
+  if (r.error) { stopping = ''; problem = r.error; draw(); }
+}
+
 function drawMusic() {
   const m = state!.music;
   if (!changed('music', m, state!.settings.show.music)) return;
@@ -222,7 +245,7 @@ function draw() {
   notch.dataset.phase = phase();
   askForm.hidden = !s.show.ask;
   if (view === 'settings') { drawSettings(); if (panel.firstChild !== settingsBox) panel.replaceChildren(settingsBox); }
-  else { drawAnswer(); drawMusic(); drawTimers(); if (panel.firstChild !== main) panel.replaceChildren(main); }
+  else { drawWork(); drawAnswer(); drawMusic(); drawTimers(); if (panel.firstChild !== main) panel.replaceChildren(main); }
   bar();
   // As tall as what it holds.
   if (open) root.setProperty('--open-h', `${Math.min(innerHeight - 16, g.notchHeight + panel.scrollHeight)}px`);
