@@ -17,6 +17,145 @@
   window.addEventListener('resize', syncHeaderHeight, { passive: true });
   document.fonts?.ready?.then(syncHeaderHeight);
 
+  // A hairline under the header only once the page has scrolled.
+  if (header) {
+    const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
+  // ---------- Scroll reveal: sections fade and rise about 12px as they enter ----------
+  const reveals = Array.from(document.querySelectorAll('.reveal'));
+  const showAll = () => reveals.forEach(el => el.classList.add('is-in'));
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    showAll();
+  } else {
+    const io = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          io.unobserve(entry.target);
+        }
+      }
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    reveals.forEach(el => io.observe(el));
+    // Anything already above the fold (or jumped to by an anchor) shows at once.
+    window.addEventListener('load', () => {
+      for (const el of reveals) if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('is-in');
+    });
+  }
+
+  // ---------- Click-to-zoom screenshots (without JS the link opens the full image) ----------
+  const zoomLinks = document.querySelectorAll('a.zoom');
+  if (zoomLinks.length && typeof HTMLDialogElement === 'function') {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'lightbox';
+    dialog.setAttribute('aria-label', 'Enlarged screenshot');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'lightbox-close';
+    close.textContent = 'Close';
+    const big = document.createElement('img');
+    big.alt = '';
+    const cap = document.createElement('p');
+    cap.className = 'lightbox-caption';
+    dialog.append(close, big, cap);
+    document.body.append(dialog);
+    close.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', e => { if (e.target === dialog || e.target === big) dialog.close(); });
+    let opener = null;
+    dialog.addEventListener('close', () => { big.removeAttribute('src'); opener?.focus(); });
+    for (const link of zoomLinks) {
+      link.addEventListener('click', e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        const img = link.querySelector('img');
+        opener = link;
+        big.src = link.getAttribute('href');
+        big.alt = img ? img.alt : '';
+        const fig = link.closest('figure');
+        const fc = fig ? fig.querySelector('figcaption') : null;
+        cap.textContent = fc ? fc.textContent : '';
+        cap.hidden = !fc;
+        dialog.showModal();
+        close.focus();
+      });
+    }
+  }
+
+  // ---------- Waitlist form (waitlist.html) ----------
+  const form = document.getElementById('waitlist-form');
+  if (form) {
+    // OWNER: set WAITLIST_ENDPOINT to a URL that accepts a JSON POST ({ email, plan, note }) once a backend exists.
+    // While it is empty, the form opens a prefilled email to the address in the form's data-email instead.
+    const WAITLIST_ENDPOINT = '';
+    const WAITLIST_EMAIL = form.dataset.email || 'hello@example.com';
+
+    const email = form.querySelector('#wl-email');
+    const plan = form.querySelector('#wl-plan');
+    const note = form.querySelector('#wl-note');
+    const error = form.querySelector('#wl-email-error');
+    const success = document.getElementById('waitlist-success');
+    const successText = document.getElementById('waitlist-success-text');
+    const submit = form.querySelector('button[type="submit"]');
+
+    // Preselect the plan from ?plan= (the pricing buttons link here with it).
+    const wanted = new URLSearchParams(location.search).get('plan');
+    if (wanted && plan && Array.from(plan.options).some(o => o.value === wanted)) plan.value = wanted;
+    if (wanted === 'enterprise') {
+      const h = document.getElementById('waitlist-title');
+      if (h) h.textContent = 'Talk to us about Enterprise.';
+    }
+
+    const valid = value => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+    const showError = msg => {
+      error.textContent = msg;
+      error.hidden = !msg;
+      email.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    };
+    email.addEventListener('input', () => { if (email.getAttribute('aria-invalid') === 'true' && valid(email.value.trim())) showError(''); });
+
+    const done = text => {
+      successText.textContent = text;
+      form.hidden = true;
+      success.hidden = false;
+      success.focus();
+    };
+
+    const mailto = (addr, chosen, extra) => {
+      const subject = chosen === 'enterprise' ? 'Taurus Enterprise enquiry' : 'Join the Taurus waitlist';
+      const body = [`Email: ${addr}`, `Plan: ${chosen || 'Not sure yet'}`, extra ? `\n${extra}` : ''].join('\n');
+      return `mailto:${WAITLIST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    };
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const addr = email.value.trim();
+      if (!addr) { showError('Enter your email address.'); email.focus(); return; }
+      if (!valid(addr)) { showError('That doesn’t look like an email address. Check it and try again.'); email.focus(); return; }
+      showError('');
+      const payload = { email: addr, plan: plan ? plan.value : '', note: note ? note.value.trim() : '' };
+
+      if (!WAITLIST_ENDPOINT) {
+        window.location.href = mailto(payload.email, payload.plan, payload.note);
+        done(`Your email app should have opened a message to ${WAITLIST_EMAIL}. Send it and you’re on the list. If nothing opened, write to ${WAITLIST_EMAIL} from ${addr}.`);
+        return;
+      }
+
+      submit.disabled = true;
+      submit.textContent = 'Sending…';
+      try {
+        const res = await fetch(WAITLIST_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!res.ok) throw new Error(String(res.status));
+        done(`You’re on the list. We’ll write to ${addr} when your invitation is ready.`);
+      } catch {
+        submit.disabled = false;
+        submit.textContent = 'Join the waitlist';
+        showError(`That didn’t go through. Try again, or email ${WAITLIST_EMAIL}.`);
+      }
+    });
+  }
+
   // ---------- Connections page helpers ----------
   const carouselEl = document.getElementById('app-carousel');
   const grid = document.getElementById('conn-grid');
