@@ -51,6 +51,11 @@ targets:
         NSMicrophoneUsageDescription: Hold to talk to Taurus. Your voice is turned into words on this iPhone.
         NSSpeechRecognitionUsageDescription: Hold to talk turns what you say into words on this iPhone, then sends the words to Taurus on your Mac.
         NSHealthShareUsageDescription: Taurus shows your heart rate, HRV, sleep, steps, energy and workouts. It only reads, and the numbers stay on this iPhone unless you ask Taurus about them.
+        GIDClientID: 565678492608-bv6fv14edts5pd0649h834erufbmkm2d.apps.googleusercontent.com
+        TaurusCloudURL: https://taurus-cloud.taurus-signin.workers.dev
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - com.googleusercontent.apps.565678492608-bv6fv14edts5pd0649h834erufbmkm2d
     entitlements:
       path: Taurus/Taurus.entitlements
       properties:

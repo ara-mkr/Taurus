@@ -13,4 +13,4 @@ new_sqlite_classes = ["Account"]
 
 [vars]
 # Comma-separated list of allowed Google OAuth client IDs.
-GOOGLE_CLIENT_IDS = ""
+GOOGLE_CLIENT_IDS = "565678492608-bv6fv14edts5pd0649h834erufbmkm2d.apps.googleusercontent.com"
