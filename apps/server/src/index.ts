@@ -47,6 +47,7 @@ import { removeSkill, saveSkill, skills } from './skills.ts';
 import { brainRoute } from './brain-routes.ts';
 import { shareRoute } from './memory-share.ts';
 import { warmBrain } from './recall.ts';
+import { cloudRoute, startCloudRegistration } from './cloud.ts';
 import type { AskTurn, MarketRange, PhoneSettings, Prefs } from './types.ts';
 import pkg from '../package.json' with { type: 'json' };
 
@@ -636,6 +637,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return send(res, 200, { settings: store.saveSettings(Object.fromEntries(Object.entries(next).filter(([k]) => allowed.includes(k as keyof PhoneSettings)))) });
   }
 
+  if (path.startsWith('/api/cloud/')) return cloudRoute(req, res, isLoopback(req), () => json<{ token?: string }>(req), send);
   if (method === 'GET' && path === '/api/ring/stream') return listen(res);
   if (method === 'GET' && path === '/api/ring/active') return send(res, 200, { ring: activeRing() ?? null });
   if (method === 'POST' && path === '/api/ring') {
@@ -682,6 +684,11 @@ createServer(handle).listen(port, host, () => {
   startScans();
   startMorning();
   startSpeech();
+  startCloudRegistration(() => ({
+    host,
+    lan: lanAddresses().map(ip => tls ? `https://${ip}:${httpsPort}` : `http://${ip}:${port}`),
+    fingerprint: tls?.fingerprint,
+  }));
   void checkBroker();
   setInterval(() => void checkBroker(), 600_000);
 });

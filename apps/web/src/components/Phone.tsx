@@ -76,11 +76,15 @@ const pairingKey = (url?: string) => { try { return url ? new URL(url).searchPar
 
 export function Phone() {
   const [info, setInfo] = useState<PhoneInfo | null>(null);
+  const [cloud, setCloud] = useState<{ signedIn: boolean; email?: string; name?: string; cloudUrl: string } | null>(null);
   const [form, setForm] = useState<PhoneSettings | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [calling, setCalling] = useState(false);
-  useEffect(() => { api.phone().then(r => { setInfo(r); setForm(r.settings); }).catch(e => setError(e.message)); }, []);
+  useEffect(() => {
+    api.phone().then(r => { setInfo(r); setForm(r.settings); }).catch(e => setError(e.message));
+    api.cloudStatus().then(setCloud).catch(() => {});
+  }, []);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -121,6 +125,22 @@ export function Phone() {
 
     {info && <section aria-labelledby="pair">
       <h2 id="pair">Use it on your phone</h2>
+      {cloud && (
+        <p className="muted">
+          {cloud.signedIn ? (
+            <>
+              Signed in as <strong>{cloud.email || 'Taurus Cloud'}</strong>.{' '}
+              <button type="button" className="text-button" onClick={async () => { setCloud(await api.cloudSignOut()); }}>Sign out</button>
+            </>
+          ) : (
+            <button type="button" className="text-button" onClick={async () => {
+              const res = await fetch('/api/cloud/signin');
+              const data = await res.json().catch(() => ({})) as { error?: string };
+              if (!res.ok) setMessage(data.error || 'Google sign-in is not configured yet.');
+            }}>Sign in with Google</button>
+          )}
+        </p>
+      )}
       {info.pairing.length && info.tls ? <Secure tls={info.tls} pairing={info.pairing} /> : info.pairing.length ? <>
         <p>On your phone, on the same Wi-Fi, open this link once. It remembers the phone after that.</p>
         {info.pairing.map(url => <p key={url}><code className="copy">{url}</code></p>)}
