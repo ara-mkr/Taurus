@@ -767,8 +767,11 @@ struct TaurusPage: View {
                 }
                 Rule()
             }
-            Text(headline.text).font(.system(size: 14, weight: .semibold)).foregroundStyle(headline.tone).lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
+            // While a job runs, the job is the headline; "Nothing running" would contradict it.
+            if hub.job == nil || hub.recentVoice != nil || !hub.running.isEmpty {
+                Text(headline.text).font(.system(size: 14, weight: .semibold)).foregroundStyle(headline.tone).lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let said = hub.recentVoice?.said, !said.isEmpty {
                 Text("“\(said)”").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             }
