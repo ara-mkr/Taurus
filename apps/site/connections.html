@@ -4,13 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connections — Taurus</title>
-<meta name="description" content="Taurus connects directly to 172 apps and reads 29 more through Composio, covering 1,694 apps in Composio’s catalog.">
+<meta name="description" content="Taurus connects directly to 172 apps and reads 29 more through Composio, with actions in any of Composio’s 1,694 apps, always with your OK.">
+<meta property="og:site_name" content="Taurus">
+<meta property="og:title" content="Connections — Taurus">
+<meta property="og:description" content="Taurus connects directly to 172 apps and reads 29 more through Composio, with actions in any of Composio’s 1,694 apps, always with your OK.">
+<meta property="og:type" content="website">
+<!-- OWNER: once the site has its domain, make og:image absolute (https://YOUR-DOMAIN/og.png) so link previews load it. -->
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word Taurus sketched in pen, with Taurus the bull asleep on the T and small coloured bulls on the letters.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FBFAF6">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/CourierPrime-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/Caveat-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pen.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -30,14 +41,14 @@
       <a href="iphone.html">iPhone</a>
     </nav>
     <div class="header-actions">
-      <a class="btn btn-small" href="download.html">Download for Mac</a>
+      <a class="btn btn-small" href="waitlist.html">Join the waitlist</a>
     </div>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
   <!-- Hero -->
-  <section class="page-head">
+  <section class="page-head reveal">
     <div class="wrap">
       <h1>Connections</h1>
       <p class="lead">Taurus connects directly to the apps it supports and reaches many more through Composio. Today that is <span data-count="direct">172</span> direct apps and <span data-count="composio">29</span> read through Composio, plus actions in any of Composio’s <span data-count="catalog">1,694</span> apps with your OK.</p>
@@ -48,7 +59,7 @@
   </section>
 
   <!-- Inline pen-style diagram: how it connects -->
-  <section class="page-section" aria-labelledby="how-title">
+  <section class="page-section reveal" aria-labelledby="how-title">
     <div class="wrap">
       <h2 id="how-title">How it connects</h2>
       <svg class="connect-diagram" viewBox="0 0 920 300" role="img" aria-label="Diagram showing Taurus on the left branching to Direct connectors (172 apps) and Composio (29 read, 1,694 catalog), with Composio fanning out to Canva, Salesforce, Ramp, PayPal, Instagram and Reddit.">
@@ -142,7 +153,7 @@
   </section>
 
   <!-- 12-slot app carousel -->
-  <section class="page-section" aria-labelledby="carousel-title">
+  <section class="page-section reveal" aria-labelledby="carousel-title">
     <div class="wrap">
       <h2 id="carousel-title">Supported apps</h2>
       <div class="carousel-grid" id="app-carousel" aria-label="Sample connected apps">
@@ -163,7 +174,7 @@
   </section>
 
   <!-- Collapsed-by-default searchable directory -->
-  <section class="page-section" aria-labelledby="directory-title">
+  <section class="page-section reveal" aria-labelledby="directory-title">
     <div class="wrap">
       <h2 id="directory-title">Search all connectors</h2>
       <div class="finder-bar">
@@ -185,7 +196,7 @@
 
 <footer class="site-footer">
   <div class="wrap">
-    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1179" height="538" loading="lazy" decoding="async" onerror="this.remove()" alt="TAURUS sketched in large block letters with Taurus asleep on top under a crescent moon and small coloured Taurus bots living inside the letters.">
+    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
     <div class="footer-cols">
       <div>
         <h2>Product</h2>
@@ -193,34 +204,34 @@
           <li><a href="features.html">Features</a></li>
           <li><a href="pricing.html">Pricing</a></li>
           <li><a href="download.html">Download</a></li>
+          <li><a href="iphone.html">iPhone</a></li>
         </ul>
       </div>
       <div>
         <h2>Connect</h2>
         <ul>
           <li><a href="connections.html">Connections</a></li>
-          <li><a href="ai.html">AI</a></li>
-          <li><a href="iphone.html">iPhone</a></li>
+          <li><a href="ai.html">AI models</a></li>
+          <li><a href="features/voice.html">Voice</a></li>
         </ul>
       </div>
       <div>
-        <h2>Taurus</h2>
+        <h2>Company</h2>
         <ul>
-          <li><a href="README.md">README</a></li>
-          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
-          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
+          <li><a href="waitlist.html">Join the waitlist</a></li>
+          <li><a href="waitlist.html#contact">Contact us</a></li>
         </ul>
       </div>
       <div>
         <h2>Legal</h2>
         <ul>
-          <li><a href="index.html#privacy">Privacy</a></li>
-          <li><a href="index.html#privacy">What Taurus won’t do</a></li>
-          <li><a href="download.html">Private testing</a></li>
+          <li><a href="features/privacy.html">Privacy</a></li>
+          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
+          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
         </ul>
       </div>
     </div>
-    <p class="footer-base">Taurus is a personal build in private testing.</p>
+    <p class="footer-base">© 2026 Taurus. Nothing goes out without your yes.</p>
   </div>
 </footer>
 

@@ -4,13 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download — Taurus</title>
-<meta name="description" content="Current Taurus desktop builds for Apple silicon Macs, and first-open notes for an unsigned personal build.">
+<meta name="description" content="Taurus for Mac with Apple silicon. Join the waitlist for your download link, and see how to open it the first time.">
+<meta property="og:site_name" content="Taurus">
+<meta property="og:title" content="Download — Taurus">
+<meta property="og:description" content="Taurus for Mac with Apple silicon. Join the waitlist for your download link, and see how to open it the first time.">
+<meta property="og:type" content="website">
+<!-- OWNER: once the site has its domain, make og:image absolute (https://YOUR-DOMAIN/og.png) so link previews load it. -->
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word Taurus sketched in pen, with Taurus the bull asleep on the T and small coloured bulls on the letters.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FBFAF6">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/CourierPrime-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/Caveat-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pen.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -30,64 +41,80 @@
       <a href="iphone.html">iPhone</a>
     </nav>
     <div class="header-actions">
-      <a class="btn btn-small" href="download.html" aria-current="page">Download for Mac</a>
+      <a class="btn btn-small" href="waitlist.html">Join the waitlist</a>
     </div>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
-  <section class="page-head">
-    <div class="wrap split">
+  <!-- VERIFY: current site says Taurus 0.3; apps/desktop/package.json says 0.3.20 -->
+  <section class="wrap detail-hero reveal" aria-labelledby="page-title">
+    <div>
+      <h1 id="page-title">Taurus 0.3 for Mac.</h1>
+      <p class="lead">For Macs with Apple silicon. Download links go out to the waitlist first; join and we’ll email yours.</p>
+      <div class="hero-actions">
+        <a class="btn" href="waitlist.html">Join the waitlist</a>
+        <a class="btn btn-quiet" href="#first-open">Opening it the first time</a>
+      </div>
+    </div>
+    <div class="detail-art">
+      <div class="ink-art art-sheet" role="img" aria-label="Character sheet drawing of Taurus from the front, side and back, waving, carrying letters, typing on a laptop and checking a phone."></div>
+    </div>
+  </section>
+
+  <section class="detail-sec reveal" aria-labelledby="builds-title">
+    <div class="wrap detail-grid">
       <div>
-        <!-- VERIFY: current site says Taurus 0.3; apps/desktop/package.json says 0.3.20 -->
-        <h1>Download Taurus 0.3</h1>
-        <p class="lead">Runs on Apple silicon Macs. Windows and Linux builds are made too, but none has been run yet. It’s a personal build, not&nbsp;public.</p>
+        <h2 id="builds-title">Platforms</h2>
+        <!-- VERIFY: no public download link exists yet; add the release URL once published -->
+        <div class="table-scroll">
+          <table class="build-table">
+            <thead>
+              <tr><th scope="col">Platform</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>macOS, Apple silicon</td><td>Available to the waitlist.</td></tr>
+              <tr><td>macOS, Intel</td><td>In testing.</td></tr>
+              <tr><td>Windows x64 and arm64</td><td>In testing.</td></tr>
+              <tr><td>Linux x64 and arm64</td><td>In testing.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="split-art">
-        <div class="ink-art art-sheet" role="img" aria-label="Character sheet drawing of Taurus from the front, side and back, waving, carrying letters, typing on a laptop and checking a phone."></div>
+      <div>
+        <h2>What you get</h2>
+        <ul class="facts-list">
+          <li><strong>A menu bar app.</strong> Closing the window keeps Taurus in the menu bar so it can still ring you. Quit Taurus in that menu stops it.</li>
+          <li><strong>Your data on your Mac.</strong> Tokens, keys, settings, boards and Brain notes live in <code>~/.taurus</code>.</li>
+          <li><strong>No tracking.</strong> No analytics, crash reporting or telemetry is included.</li>
+        </ul>
       </div>
     </div>
   </section>
 
-  <section class="page-section" aria-labelledby="builds-title">
-    <div class="wrap">
-      <h2 id="builds-title">Build status</h2>
-      <!-- VERIFY: no public download link exists yet; add release URL once published -->
-      <div class="table-scroll">
-        <table class="build-table">
-          <thead>
-            <tr><th scope="col">Platform</th><th scope="col">State</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>macOS, Apple silicon</td><td>Runs on Apple silicon Macs. Personal build, ad-hoc signed.</td></tr>
-            <tr><td>macOS, Intel</td><td>Built, not run.</td></tr>
-            <tr><td>Windows x64 and arm64</td><td>Built, not run, unsigned.</td></tr>
-            <tr><td>Linux x64 and arm64</td><td>Built, not run.</td></tr>
-          </tbody>
-        </table>
+  <section class="detail-sec band reveal" id="first-open" aria-labelledby="gatekeeper-title">
+    <div class="wrap detail-grid">
+      <!-- VERIFY: Gatekeeper steps come from docs/13-desktop-and-install.md (written for 0.2.0); verify wording on current macOS and drop step 2 once builds are notarized -->
+      <div>
+        <h2 id="gatekeeper-title">Opening it the first time</h2>
+        <ol class="how-steps">
+          <li><span><strong>Install it.</strong>Open the <code>.dmg</code> and drag Taurus to Applications.</span></li>
+          <li><span><strong>Approve it once.</strong>If macOS says it can’t check the app, open System Settings, Privacy &amp; Security, find the message about Taurus and choose Open Anyway.</span></li>
+          <li><span><strong>Find it in the menu bar.</strong>Taurus lives there, so it can still ring you when the window is closed.</span></li>
+        </ol>
       </div>
-      <p class="plain-note">There is no public download link yet because Taurus is a personal build. No auto-update, crash reporting or telemetry is included.</p>
-    </div>
-  </section>
-
-  <section class="page-section" aria-labelledby="gatekeeper-title">
-    <div class="wrap">
-      <!-- VERIFY: Gatekeeper steps come from docs/13-desktop-and-install.md (written for 0.2.0); verify wording on current macOS -->
-      <h2 id="gatekeeper-title">Opening on a Mac for the first time</h2>
-      <p class="section-intro">Because the personal build is not signed with a paid Apple Developer ID, macOS asks you to approve opening it once.</p>
-      <ol class="steps" style="max-width: 680px;">
-        <li><span>Open the <code>.dmg</code> and drag Taurus to Applications.</span></li>
-        <li><span>On the first launch, if macOS says it can’t check the app, open <strong>System Settings → Privacy &amp; Security</strong>, scroll to the message about Taurus and choose <strong>Open Anyway</strong>. You do this once.</span></li>
-        <li><span>Taurus lives in the menu bar. Closing the window keeps it there so it can still ring you; <strong>Quit Taurus</strong> in that menu stops it.</span></li>
-      </ol>
-      <p class="plain-note">Your data lives in <code>~/.taurus</code> (tokens, keys, settings, boards and Brain notes). Delete the app and that folder to remove everything.</p>
+      <div>
+        <h2>Removing it</h2>
+        <p class="section-intro">Delete the app and the <code>~/.taurus</code> folder, and everything Taurus kept is gone.</p>
+        <p><a class="f-link" href="features/privacy.html">Where your data lives</a></p>
+      </div>
     </div>
   </section>
 </main>
 
 <footer class="site-footer">
   <div class="wrap">
-    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1179" height="538" loading="lazy" decoding="async" onerror="this.remove()" alt="TAURUS sketched in large block letters with Taurus asleep on top under a crescent moon and small coloured Taurus bots living inside the letters.">
+    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
     <div class="footer-cols">
       <div>
         <h2>Product</h2>
@@ -95,34 +122,34 @@
           <li><a href="features.html">Features</a></li>
           <li><a href="pricing.html">Pricing</a></li>
           <li><a href="download.html">Download</a></li>
+          <li><a href="iphone.html">iPhone</a></li>
         </ul>
       </div>
       <div>
         <h2>Connect</h2>
         <ul>
           <li><a href="connections.html">Connections</a></li>
-          <li><a href="ai.html">AI</a></li>
-          <li><a href="iphone.html">iPhone</a></li>
+          <li><a href="ai.html">AI models</a></li>
+          <li><a href="features/voice.html">Voice</a></li>
         </ul>
       </div>
       <div>
-        <h2>Taurus</h2>
+        <h2>Company</h2>
         <ul>
-          <li><a href="README.md">README</a></li>
-          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
-          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
+          <li><a href="waitlist.html">Join the waitlist</a></li>
+          <li><a href="waitlist.html#contact">Contact us</a></li>
         </ul>
       </div>
       <div>
         <h2>Legal</h2>
         <ul>
-          <li><a href="index.html#privacy">Privacy</a></li>
-          <li><a href="index.html#privacy">What Taurus won’t do</a></li>
-          <li><a href="download.html">Private testing</a></li>
+          <li><a href="features/privacy.html">Privacy</a></li>
+          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
+          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
         </ul>
       </div>
     </div>
-    <p class="footer-base">Taurus is a personal build in private testing.</p>
+    <p class="footer-base">© 2026 Taurus. Nothing goes out without your yes.</p>
   </div>
 </footer>
 

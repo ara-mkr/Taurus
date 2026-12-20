@@ -4,13 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing — Taurus</title>
-<meta name="description" content="Proposed Taurus pricing across five plans: Free, Starter, Pro, Max and Enterprise.">
+<meta name="description" content="Five plans for Taurus: Free, Starter $8, Pro $20, Max $85 and Enterprise. Every plan keeps approval cards on before anything goes out.">
+<meta property="og:site_name" content="Taurus">
+<meta property="og:title" content="Pricing — Taurus">
+<meta property="og:description" content="Five plans for Taurus: Free, Starter $8, Pro $20, Max $85 and Enterprise. Every plan keeps approval cards on before anything goes out.">
+<meta property="og:type" content="website">
+<!-- OWNER: once the site has its domain, make og:image absolute (https://YOUR-DOMAIN/og.png) so link previews load it. -->
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word Taurus sketched in pen, with Taurus the bull asleep on the T and small coloured bulls on the letters.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FBFAF6">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/CourierPrime-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/Caveat-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pen.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -30,20 +41,20 @@
       <a href="iphone.html">iPhone</a>
     </nav>
     <div class="header-actions">
-      <a class="btn btn-small" href="download.html">Download for Mac</a>
+      <a class="btn btn-small" href="waitlist.html">Join the waitlist</a>
     </div>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
-  <section class="page-head">
+  <section class="page-head reveal">
     <div class="wrap">
       <h1>Pricing</h1>
       <p class="lead">Five plans built around how many connections, bots and helpers you run. Every plan keeps approval cards on before anything goes out.</p>
     </div>
   </section>
 
-  <section class="page-section" aria-label="Plans">
+  <section class="page-section reveal" aria-label="Plans">
     <div class="wrap">
       <!-- OWNER-PRICING: plan limits are a proposal; confirm before publishing -->
       <div class="pricing-row">
@@ -58,8 +69,7 @@
             <li>2 helpers at once</li>
             <li>Voice, Lens and Brain notes</li>
           </ul>
-          <!-- VERIFY: link -->
-          <a class="btn btn-quiet" href="#">Join the waitlist</a>
+          <a class="btn btn-quiet" href="waitlist.html?plan=free">Join the waitlist</a>
         </article>
 
         <article class="plan-slip">
@@ -73,8 +83,7 @@
             <li>4 helpers at once</li>
             <li>Voice, Lens, Brain and phone push</li>
           </ul>
-          <!-- VERIFY: link -->
-          <a class="btn btn-quiet" href="#">Join the waitlist</a>
+          <a class="btn btn-quiet" href="waitlist.html?plan=starter">Join the waitlist</a>
         </article>
 
         <article class="plan-slip popular">
@@ -89,8 +98,7 @@
             <li>Phone rings and Twilio calls</li>
             <li>Priority model routing</li>
           </ul>
-          <!-- VERIFY: link -->
-          <a class="btn" href="#">Join the waitlist</a>
+          <a class="btn" href="waitlist.html?plan=pro">Join the waitlist</a>
         </article>
 
         <article class="plan-slip">
@@ -104,8 +112,7 @@
             <li>Phone rings, Voice, Lens and Brain</li>
             <li>Highest priority model routing</li>
           </ul>
-          <!-- VERIFY: link -->
-          <a class="btn btn-quiet" href="#">Join the waitlist</a>
+          <a class="btn btn-quiet" href="waitlist.html?plan=max">Join the waitlist</a>
         </article>
 
         <article class="plan-slip">
@@ -119,20 +126,19 @@
             <li>Priority model routing</li>
             <li>Approval-gated actions across seats</li>
           </ul>
-          <!-- VERIFY: link -->
-          <a class="btn btn-quiet" href="#">Contact us</a>
+          <a class="btn btn-quiet" href="waitlist.html?plan=enterprise#contact">Contact us</a>
         </article>
       </div>
 
-      <p class="pricing-note">Prices are in US dollars. Taurus is in private testing; plans start when it’s public.</p>
-      <p class="plain-note">Right now Taurus runs on your own Mac with OpenRouter free models, a plan you already pay for, your own API key, or Ollama locally. <a href="ai.html">See AI options</a>.</p>
+      <p class="pricing-note">Prices are in US dollars. Plan limits may change before launch; your plan is confirmed with your invitation.</p>
+      <p class="plain-note">On every plan Taurus can use OpenRouter free models, an AI plan you already pay for, your own API key, or Ollama on your Mac. <a href="ai.html">See AI options</a>.</p>
     </div>
   </section>
 </main>
 
 <footer class="site-footer">
   <div class="wrap">
-    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1179" height="538" loading="lazy" decoding="async" onerror="this.remove()" alt="TAURUS sketched in large block letters with Taurus asleep on top under a crescent moon and small coloured Taurus bots living inside the letters.">
+    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
     <div class="footer-cols">
       <div>
         <h2>Product</h2>
@@ -140,34 +146,34 @@
           <li><a href="features.html">Features</a></li>
           <li><a href="pricing.html">Pricing</a></li>
           <li><a href="download.html">Download</a></li>
+          <li><a href="iphone.html">iPhone</a></li>
         </ul>
       </div>
       <div>
         <h2>Connect</h2>
         <ul>
           <li><a href="connections.html">Connections</a></li>
-          <li><a href="ai.html">AI</a></li>
-          <li><a href="iphone.html">iPhone</a></li>
+          <li><a href="ai.html">AI models</a></li>
+          <li><a href="features/voice.html">Voice</a></li>
         </ul>
       </div>
       <div>
-        <h2>Taurus</h2>
+        <h2>Company</h2>
         <ul>
-          <li><a href="README.md">README</a></li>
-          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
-          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
+          <li><a href="waitlist.html">Join the waitlist</a></li>
+          <li><a href="waitlist.html#contact">Contact us</a></li>
         </ul>
       </div>
       <div>
         <h2>Legal</h2>
         <ul>
-          <li><a href="index.html#privacy">Privacy</a></li>
-          <li><a href="index.html#privacy">What Taurus won’t do</a></li>
-          <li><a href="download.html">Private testing</a></li>
+          <li><a href="features/privacy.html">Privacy</a></li>
+          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
+          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
         </ul>
       </div>
     </div>
-    <p class="footer-base">Taurus is a personal build in private testing.</p>
+    <p class="footer-base">© 2026 Taurus. Nothing goes out without your yes.</p>
   </div>
 </footer>
 

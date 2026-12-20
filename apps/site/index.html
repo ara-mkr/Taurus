@@ -4,16 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Taurus — A chief of staff on your Mac</title>
-<meta name="description" content="Taurus runs on your Mac, reads your mail and calendar, drafts replies, and waits for your yes before anything goes out.">
+<meta name="description" content="Taurus runs on your Mac, reads your mail and calendar, drafts the replies, and waits for your yes before anything goes out.">
+<meta property="og:site_name" content="Taurus">
 <meta property="og:title" content="Taurus — A chief of staff on your Mac">
-<meta property="og:description" content="Reads your mail and calendar, drafts replies, and waits for your yes before anything goes out.">
+<meta property="og:description" content="Taurus runs on your Mac, reads your mail and calendar, drafts the replies, and waits for your yes before anything goes out.">
 <meta property="og:type" content="website">
+<!-- OWNER: once the site has its domain, make og:image absolute (https://YOUR-DOMAIN/og.png) so link previews load it. -->
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word Taurus sketched in pen, with Taurus the bull asleep on the T and small coloured bulls on the letters.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FBFAF6">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/CourierPrime-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/Caveat-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pen.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -33,71 +41,73 @@
       <a href="iphone.html">iPhone</a>
     </nav>
     <div class="header-actions">
-      <a class="btn btn-small" href="download.html">Download for Mac</a>
+      <a class="btn btn-small" href="waitlist.html">Join the waitlist</a>
     </div>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
-  <!-- 1. Hero -->
+  <!-- Hero -->
   <section class="hero" id="top" aria-labelledby="hero-title">
     <div class="wrap hero-grid">
-      <div>
+      <div class="reveal">
         <h1 id="hero-title">Taurus runs on your Mac.</h1>
         <p class="lead">A chief of staff that reads your mail and calendar, drafts the replies, and waits for your yes before anything goes out.</p>
         <div class="hero-actions">
-          <a class="btn" href="features.html">See features</a>
-          <a class="btn btn-quiet" href="download.html">Download for Mac</a>
+          <a class="btn" href="waitlist.html">Join the waitlist</a>
+          <a class="btn btn-quiet" href="features.html">See features</a>
         </div>
       </div>
-      <figure class="hero-art-wrap">
+      <figure class="hero-art-wrap reveal">
         <div class="ink-art art-hero" role="img" aria-label="Pen drawing of Taurus sitting at a desk with a laptop as the sun rises through the window behind him."></div>
       </figure>
     </div>
   </section>
 
-  <!-- 2. Approvals -->
+  <!-- Approvals: showcase -->
   <section class="feature-sec" id="approvals" aria-labelledby="approvals-title">
-    <div class="wrap feature-row">
-      <div class="f-copy">
-        <h2 id="approvals-title">You approve every message.</h2>
-        <p class="f-lead">Every email, post, call or order waits on an approval card with the exact words or total before anything runs.</p>
-        <ul class="f-facts">
-          <li>Drafts show the recipient, thread and full text—such as Dana’s reply: “Thursday at 10 works. I’ll bring the revised board-seat language.”</li>
-          <li>Unanswered cards expire in 15 minutes; approved actions run once and log on your Mac.</li>
-          <li>Lunch picks one dish and price, then opens DoorDash or your usual app so you tap Place order yourself.</li>
-        </ul>
-      </div>
-      <div class="f-visual">
-        <div class="visual-combo">
-          <figure class="vc-shot">
-            <div class="shot-frame">
-              <img src="shots/deck-approval.webp" srcset="shots/deck-approval-1600.webp 1600w, shots/deck-approval.webp 2880w" sizes="(max-width: 1080px) 92vw, 44vw" width="2880" height="1800" loading="lazy" decoding="async" alt="Taurus Home screen on a Mac at 9:48 AM showing a reply to dana@example.com in Waiting for your OK with Approve and send, Edit and Decline buttons and the minutes left.">
-            </div>
-            <figcaption class="shot-caption">Drafted reply waiting for approval on a sample Tuesday.</figcaption>
-          </figure>
-          <div class="vc-leader" aria-hidden="true">
-            <svg viewBox="0 0 44 28" focusable="false"><path d="M2 16 C 14 8, 28 22, 40 13"/><circle cx="4" cy="15" r="2.4"/></svg>
-          </div>
-          <div class="vc-art">
-            <div class="ink-art art-email" role="img" aria-label="Pen drawing of Taurus holding an unsealed envelope with a drafted letter visible inside."></div>
-          </div>
+    <div class="wrap">
+      <div class="showcase-head reveal">
+        <div class="showcase-copy">
+          <h2 id="approvals-title">You approve every message.</h2>
+          <p class="f-lead">Every email, post, call or order waits on an approval card with the exact words, or the item and the total, before anything runs.</p>
+          <ul class="f-facts">
+            <li>Drafts show the recipient, the thread and the full text.</li>
+            <li>Unanswered cards expire in 15 minutes. Approved, an action runs once and goes in the log on your Mac.</li>
+            <li>For lunch he picks one dish and opens DoorDash or your usual app, so you tap Place order yourself.</li>
+          </ul>
+          <a class="f-link" href="features/approvals.html">How approvals work</a>
         </div>
+        <div class="showcase-art">
+          <div class="ink-art art-email" role="img" aria-label="Pen drawing of Taurus holding an unsealed envelope with a drafted letter visible inside."></div>
+        </div>
+      </div>
+      <div class="showcase-shot reveal">
+        <figure>
+          <a class="zoom" href="shots/deck-approval.webp">
+            <div class="shot-frame">
+              <img src="shots/deck-approval-1600.webp" srcset="shots/deck-approval-1600.webp 1600w, shots/deck-approval.webp 2880w" sizes="(max-width: 1240px) 92vw, 1150px" width="2880" height="1800" loading="lazy" decoding="async" alt="Taurus Home screen on a Mac at 9:48 AM showing a reply to dana@example.com in Waiting for your OK, with Approve and send, Edit and Decline buttons and the minutes left.">
+            </div>
+            <span class="sr-only">(opens a larger view)</span>
+          </a>
+          <figcaption class="shot-caption">A reply to Dana, drafted and waiting for your OK: “Thursday at 10 works. I’ll bring the revised board-seat language.”</figcaption>
+        </figure>
       </div>
     </div>
   </section>
 
-  <!-- 3. Mail and calendar -->
+  <!-- Mail and calendar -->
   <section class="feature-sec" id="mail-calendar" aria-labelledby="mail-title">
-    <div class="wrap feature-row flip">
+    <div class="wrap feature-row flip reveal">
       <div class="f-copy">
         <h2 id="mail-title">Mail and calendar, checked.</h2>
         <p class="f-lead">Taurus reads your primary inbox and every calendar you turn on, and warns you before meetings begin.</p>
         <ul class="f-facts">
-          <li>Connects Gmail, Outlook Mail, Fastmail, Google Calendar, Outlook Calendar and Apple Calendar on this Mac.</li>
-          <li>Sends a quiet on-screen heads-up and push notification 10 minutes before each meeting, with who and where.</li>
-          <li>Quiet hours hold back meeting rings from 10:30 PM to 6:30 AM by default; VIP mail still rings.</li>
+          <li>Gmail, Outlook Mail, Fastmail, Google Calendar, Outlook Calendar and Apple Calendar.</li>
+          <li>A quiet heads-up and a push to your phone 10 minutes before each meeting, with who and where.</li>
+          <li>Quiet hours hold back meeting rings from 10:30 PM to 6:30 AM; a VIP email still rings.</li>
         </ul>
+        <a class="f-link" href="features/mail-and-calendar.html">More on mail and calendar</a>
       </div>
       <div class="f-visual">
         <div class="visual-solo">
@@ -107,107 +117,104 @@
     </div>
   </section>
 
-  <div class="doodle-break" aria-hidden="true"><div class="doodle doodle-clip"></div></div>
-
-  <!-- 4. Morning brief and to-dos -->
+  <!-- Morning brief and to-dos -->
   <section class="feature-sec" id="brief-todos" aria-labelledby="brief-title">
-    <div class="wrap feature-row">
+    <div class="wrap feature-row reveal">
       <div class="f-copy">
         <h2 id="brief-title">Morning brief and to-dos.</h2>
-        <p class="f-lead">At 8:00 AM every morning, Taurus reads what is waiting and writes a short brief with your to-dos.</p>
+        <p class="f-lead">At 8:00 every morning, Taurus reads what is waiting and writes a short brief with your to-dos.</p>
         <ul class="f-facts">
-          <li>Reads mail, calendar, reminders, open to-dos, health apps, and the last day’s texts when Messages is switched on.</li>
-          <li>Opens the first time you launch Taurus after 8:00 and pushes to your phone via ntfy; writes on wake if your Mac slept.</li>
-          <li>Brief tasks, items you mention, and your own entries share one list in <code>~/.taurus/todos.json</code>, clearing done items after a week.</li>
+          <li>Mail, calendar, reminders, open to-dos, health apps, and the last day’s texts when Messages is on.</li>
+          <li>It opens the first time you use Taurus after 8:00 and is pushed to your phone.</li>
+          <li>The brief, Taurus and you share one to-do list on your Mac; done items clear after a week.</li>
         </ul>
+        <a class="f-link" href="features/brief-and-todos.html">More on the brief</a>
       </div>
       <div class="f-visual">
         <div class="visual-duo">
           <div class="ink-art art-todos" role="img" aria-label="Pen drawing of Taurus holding a long unrolled checklist facing the reader with a pencil tucked under his horn."></div>
-          <div class="vc-leader" aria-hidden="true">
-            <svg viewBox="0 0 44 28" focusable="false"><path d="M2 14 C 14 22, 28 8, 40 16"/><circle cx="40" cy="16" r="2.4"/></svg>
-          </div>
           <div class="ink-art art-brief" role="img" aria-label="Pen drawing of Taurus standing and reading a newspaper filled with a calendar grid and checkboxes."></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 5. Bots -->
-  <section class="feature-sec" id="bots" aria-labelledby="bots-title">
-    <div class="wrap feature-row flip">
-      <div class="f-copy">
-        <h2 id="bots-title">Bots for every job.</h2>
-        <p class="f-lead">The bots you make sit around Taurus on Home, each with its own role, face and colour.</p>
-        <ul class="f-facts">
-          <li>Give each bot a dedicated job and address it directly—say “Hey Ledger” and Ledger answers instead of Taurus.</li>
-          <li>Each bot keeps its own horns, eye expression and pen colour from the app’s roster.</li>
-          <li>Multiple helper bots can run side by side while the Agents window shows what each one reads.</li>
-        </ul>
-      </div>
-      <div class="f-visual">
-        <div class="visual-combo art-left">
-          <figure class="vc-shot">
-            <div class="shot-frame">
-              <img src="shots/deck-bots.webp" srcset="shots/deck-bots-1600.webp 1600w, shots/deck-bots.webp 2880w" sizes="(max-width: 1080px) 92vw, 44vw" width="2880" height="1800" loading="lazy" decoding="async" alt="Taurus Home screen with five helper bots, Scout 1 to Scout 5, comparing desk lamp prices and the Agents window showing Scout 3.">
-            </div>
-            <figcaption class="shot-caption">Five bots comparing desk lamps while Scout 3 reports live.</figcaption>
-          </figure>
-          <div class="vc-leader" aria-hidden="true">
-            <svg viewBox="0 0 44 28" focusable="false"><path d="M42 15 C 30 22, 16 7, 4 16"/><circle cx="40" cy="15" r="2.4"/></svg>
-          </div>
-          <div class="vc-art">
-            <img class="colour-art" src="pen/06-bots.webp" width="1164" height="701" loading="lazy" decoding="async" alt="Coloured pen drawing of Taurus at a round table with smaller coloured Taurus bots working around him.">
-          </div>
+  <!-- Bots: band + showcase -->
+  <section class="feature-sec band" id="bots" aria-labelledby="bots-title">
+    <div class="wrap">
+      <div class="showcase-head flip reveal">
+        <div class="showcase-copy">
+          <h2 id="bots-title">Bots for every job.</h2>
+          <p class="f-lead">The bots you make sit around Taurus on Home, each with its own name, role, face and colour.</p>
+          <ul class="f-facts">
+            <li>Give each bot a role, such as Research, Inbox or Money, and a standing job.</li>
+            <li>Say “Hey Ledger” and Ledger answers instead of Taurus.</li>
+            <li>Click a bot’s box to read its thoughts; the Bots tab keeps the whole chat.</li>
+          </ul>
+          <a class="f-link" href="features/bots.html">How bots work</a>
         </div>
+        <div class="showcase-art">
+          <img class="colour-art wide" src="pen/06-bots.webp" width="1164" height="701" loading="lazy" decoding="async" alt="Coloured pen drawing of Taurus at a round table with smaller coloured Taurus bots working around him.">
+        </div>
+      </div>
+      <div class="showcase-shot reveal">
+        <figure>
+          <a class="zoom" href="shots/deck-bots.webp">
+            <div class="shot-frame">
+              <img src="shots/deck-bots-1600.webp" srcset="shots/deck-bots-1600.webp 1600w, shots/deck-bots.webp 2880w" sizes="(max-width: 1240px) 92vw, 1150px" width="2880" height="1800" loading="lazy" decoding="async" alt="Taurus Home screen with five helper bots, Scout 1 to Scout 5, comparing desk lamp prices, and the Agents window showing Scout 3.">
+            </div>
+            <span class="sr-only">(opens a larger view)</span>
+          </a>
+          <figcaption class="shot-caption">Five bots comparing desk lamps while Scout 3 reports live.</figcaption>
+        </figure>
       </div>
     </div>
   </section>
 
-  <!-- 6. Helpers (web and Mac) -->
+  <!-- Helpers: showcase -->
   <section class="feature-sec" id="helpers" aria-labelledby="helpers-title">
-    <div class="wrap feature-row" id="computer-use">
-      <div class="f-copy">
-        <h2 id="helpers-title">Helpers on web and Mac.</h2>
-        <p class="f-lead">Big jobs split across coloured helpers on the web, and one helper at a time in Mac apps you allow.</p>
-        <ul class="f-facts">
-          <li>Compare desk lamps and each helper reads a different shop in its own colour; the Bots tab lists every step and price.</li>
-          <li>In allowed Mac apps, a helper clicks and types; press Esc or touch the mouse to stop it immediately.</li>
-          <li>Helpers skip password managers, Keychain, Terminal, System Settings and bank or payment apps by name, and refuse password fields.</li>
-        </ul>
-      </div>
-      <div class="f-visual">
-        <div class="visual-combo">
-          <figure class="vc-shot">
-            <div class="shot-frame">
-              <img src="shots/bots.webp" srcset="shots/bots-1600.webp 1600w, shots/bots.webp 2880w" sizes="(max-width: 1080px) 92vw, 44vw" width="2880" height="1800" loading="lazy" decoding="async" alt="The Bots tab with Scout 2 selected showing the steps it took on shop2.example.com and the desk lamp price it found.">
-            </div>
-            <figcaption class="shot-caption">Bots tab showing Scout 2’s steps and the price it found.</figcaption>
-          </figure>
-          <div class="vc-leader" aria-hidden="true">
-            <svg viewBox="0 0 44 28" focusable="false"><path d="M2 15 C 14 7, 28 22, 40 14"/><circle cx="4" cy="14" r="2.4"/></svg>
-          </div>
-          <div class="vc-art">
-            <img class="colour-art" src="pen/07-swarm.webp" width="1171" height="703" loading="lazy" decoding="async" alt="Coloured pen drawing of Taurus waving out coloured mouse-pointer helper cursors along dashed paths.">
-          </div>
+    <div class="wrap" id="computer-use">
+      <div class="showcase-head reveal">
+        <div class="showcase-copy">
+          <h2 id="helpers-title">Helpers on the web and your Mac.</h2>
+          <p class="f-lead">Big jobs split across 3 to 50 coloured helpers on the web, and one helper at a time can work in Mac apps you allow.</p>
+          <ul class="f-facts">
+            <li>Compare desk lamps and each helper reads a different shop; the Bots tab lists every step and price.</li>
+            <li>In apps you allow, a helper clicks and types. Press Esc or touch the mouse and it stops.</li>
+            <li>Helpers skip password managers, Keychain, Terminal, System Settings and bank or payment apps.</li>
+          </ul>
+          <a class="f-link" href="features/helpers.html">How helpers work</a>
         </div>
+        <div class="showcase-art">
+          <img class="colour-art wide" src="pen/07-swarm.webp" width="1171" height="703" loading="lazy" decoding="async" alt="Coloured pen drawing of Taurus waving out coloured mouse-pointer helper cursors along dashed paths.">
+        </div>
+      </div>
+      <div class="showcase-shot reveal">
+        <figure>
+          <a class="zoom" href="shots/bots.webp">
+            <div class="shot-frame">
+              <img src="shots/bots-1600.webp" srcset="shots/bots-1600.webp 1600w, shots/bots.webp 2880w" sizes="(max-width: 1240px) 92vw, 1150px" width="2880" height="1800" loading="lazy" decoding="async" alt="The Bots tab with Scout 2 selected, showing the five steps it took on shop2.example.com and the desk lamp it found for $39.00.">
+            </div>
+            <span class="sr-only">(opens a larger view)</span>
+          </a>
+          <figcaption class="shot-caption">The Bots tab: Scout 2’s steps, and the $39.00 lamp it found.</figcaption>
+        </figure>
       </div>
     </div>
   </section>
 
-  <div class="doodle-break" aria-hidden="true"><div class="doodle doodle-coffee"></div></div>
-
-  <!-- 7. Voice -->
+  <!-- Voice -->
   <section class="feature-sec" id="voice" aria-labelledby="voice-title">
-    <div class="wrap feature-row flip">
+    <div class="wrap feature-row flip reveal">
       <div class="f-copy">
         <h2 id="voice-title">Talk to him.</h2>
-        <p class="f-lead">Say “Hey Taurus”, “Yo Taurus”, or clap twice to start talking without touching the keyboard.</p>
+        <p class="f-lead">Say “Hey Taurus”, or just his name, and start talking without touching the keyboard.</p>
         <ul class="f-facts">
-          <li>In the desktop app, Moonshine transcribes speech on your Mac and drops audio after one request; browsers use their own speech service.</li>
-          <li>Double-clap listens only for loudness—two sharp sounds 0.15 to 0.75 seconds apart—and never records words.</li>
-          <li>Kokoro speaks offline after a one-time ~90 MB download in 10 voices: Michael (default), Heart, George, Bella, Fenrir, Emma, Puck, Nicole, Fable and Aoede.</li>
+          <li>In the desktop app, Moonshine turns speech into text on your Mac and drops the audio after one request.</li>
+          <li>Kokoro speaks offline after a one-time download of about 90 MB.</li>
+          <li>10 voices to choose from. Michael is the default.</li>
         </ul>
+        <a class="f-link" href="features/voice.html">More on voice</a>
       </div>
       <div class="f-visual">
         <div class="visual-solo">
@@ -217,18 +224,19 @@
     </div>
   </section>
 
-  <!-- 8. Lens -->
+  <!-- Lens -->
   <section class="feature-sec" id="lens" aria-labelledby="lens-title">
     <!-- VERIFY-LENS: checked against claude/swarm-lens d53b7e9 (apps/web/src/components/Lens.tsx, apps/web/src/lens/colour.ts, ppg.ts). -->
-    <div class="wrap feature-row">
+    <div class="wrap feature-row reveal">
       <div class="f-copy">
         <h2 id="lens-title">Hold it up to the camera.</h2>
-        <p class="f-lead">Lens reads colours, estimates fingertip pulse, and scans codes in the browser while it is on screen.</p>
+        <p class="f-lead">Lens reads colours, estimates fingertip pulse and scans codes, in the browser, while it is on screen.</p>
         <ul class="f-facts">
-          <li>Reads hex, RGB, HSL, OKLCH and the closest named colour, with one-tap freeze and copy.</li>
-          <li>Fingertip pulse uses the torch where available and waits for signal quality; it is an estimate, not a medical reading.</li>
-          <li>Scans QR codes and barcodes in Chrome on Mac or Android; nothing is saved, and nothing sends unless you tap Ask Taurus about this.</li>
+          <li>Colour as hex, RGB, HSL and OKLCH, with the closest named colour.</li>
+          <li>Fingertip pulse waits for a clean signal. It is an estimate, not a medical reading.</li>
+          <li>Nothing is saved, and nothing is sent unless you tap Ask Taurus about this.</li>
         </ul>
+        <a class="f-link" href="features/lens.html">More on Lens</a>
       </div>
       <div class="f-visual">
         <div class="visual-solo">
@@ -239,104 +247,135 @@
     <!-- /VERIFY-LENS -->
   </section>
 
-  <!-- 9. Brain -->
+  <!-- Brain: showcase -->
   <section class="feature-sec" id="brain" aria-labelledby="brain-title">
-    <div class="wrap feature-row flip">
-      <div class="f-copy">
-        <h2 id="brain-title">Notes you can open.</h2>
-        <p class="f-lead">The Brain is a folder of plain markdown notes on your Mac, drawn as a connected map.</p>
-        <ul class="f-facts">
-          <li>What you ask him to remember goes straight in as a file you can also open in Obsidian.</li>
-          <li>He also saves lasting facts from your own messages on his own, never from emails, web pages or anything someone else wrote, and never passwords or codes. Each one shows up in the Brain, where you can delete it.</li>
-          <li>Each question brings only the saved facts that fit (8 at most, 1,600 characters), plus the core memory you pin.</li>
-        </ul>
-      </div>
-      <div class="f-visual">
-        <div class="visual-combo art-left">
-          <figure class="vc-shot">
-            <div class="shot-frame">
-              <img src="shots/brain.webp" srcset="shots/brain-1600.webp 1600w, shots/brain.webp 2880w" sizes="(max-width: 1080px) 92vw, 44vw" width="2880" height="1800" loading="lazy" decoding="async" alt="The Brain page drawn as a map showing sample notes linked to hub notes such as Career.">
-            </div>
-            <figcaption class="shot-caption">Sample Brain notes linked to hub notes on disk.</figcaption>
-          </figure>
-          <div class="vc-leader" aria-hidden="true">
-            <svg viewBox="0 0 44 28" focusable="false"><path d="M42 14 C 30 6, 16 21, 4 15"/><circle cx="40" cy="14" r="2.4"/></svg>
-          </div>
-          <div class="vc-art">
-            <div class="ink-art art-brain" role="img" aria-label="Pen drawing of Taurus at a desk with a pencil tucked under his horn, writing in an open notebook."></div>
-          </div>
+    <div class="wrap">
+      <div class="showcase-head flip reveal">
+        <div class="showcase-copy">
+          <h2 id="brain-title">Notes you can open.</h2>
+          <p class="f-lead">The Brain is a folder of plain markdown notes on your Mac, drawn as a connected map.</p>
+          <ul class="f-facts">
+            <li>What you ask him to remember goes straight in as a file you can open in Obsidian.</li>
+            <li>He saves lasting facts from your own messages, never from emails, web pages or passwords.</li>
+            <li>Each question brings only the facts that fit, 8 at most, plus the core memory you pin.</li>
+          </ul>
+          <a class="f-link" href="features/brain.html">How the Brain works</a>
         </div>
+        <div class="showcase-art">
+          <div class="ink-art art-brain" role="img" aria-label="Pen drawing of Taurus at a desk with a pencil tucked under his horn, writing in an open notebook."></div>
+        </div>
+      </div>
+      <div class="showcase-shot reveal">
+        <figure>
+          <a class="zoom" href="shots/brain.webp">
+            <div class="shot-frame">
+              <img src="shots/brain-1600.webp" srcset="shots/brain-1600.webp 1600w, shots/brain.webp 2880w" sizes="(max-width: 1240px) 92vw, 1150px" width="2880" height="1800" loading="lazy" decoding="async" alt="The Brain page drawn as a map, with sample notes about people and projects linked to hub notes such as Career.">
+            </div>
+            <span class="sr-only">(opens a larger view)</span>
+          </a>
+          <figcaption class="shot-caption">The Brain map: sample notes linked to hub notes, all plain files on your Mac.</figcaption>
+        </figure>
       </div>
     </div>
   </section>
 
-  <!-- 10. Rings and phone -->
-  <section class="feature-sec" id="phone" aria-labelledby="phone-title">
-    <div class="wrap feature-row">
-      <div class="f-copy">
-        <div class="signal-rule" aria-hidden="true"></div>
-        <h2 id="phone-title">Rings and your phone.</h2>
-        <p class="f-lead">When something cannot wait, Taurus rings every open screen, pushes your phone, and calls you a minute later.</p>
-        <ul class="f-facts">
-          <li>At 0:00 every open screen rings (full-screen on Mac) and ntfy pushes; at 1:00 Twilio calls your number.</li>
-          <li>Meetings ring 10 minutes before start outside quiet hours (10:30 PM to 6:30 AM); VIP mail still rings.</li>
-          <li>Pairs once by QR over your own Wi-Fi using HTTPS with a Mac-made certificate, off until you turn on Let my phone connect.</li>
-        </ul>
-        <a class="f-link" href="iphone.html">More about iPhone</a>
-      </div>
-      <div class="f-visual">
-        <div class="visual-combo">
-          <figure class="vc-shot">
-            <div class="shot-frame">
-              <img src="shots/ring.webp" srcset="shots/ring-1600.webp 1600w, shots/ring.webp 2880w" sizes="(max-width: 1080px) 92vw, 44vw" width="2880" height="1800" loading="lazy" decoding="async" alt="Solid red ring screen: Investor call: Northgate Capital. Starts in 10 minutes. Buttons for I’m on it, Open and Snooze 5 min.">
-            </div>
-            <figcaption class="shot-caption">Full-screen red ring when a meeting cannot wait.</figcaption>
-          </figure>
-          <div class="vc-leader" aria-hidden="true">
-            <svg viewBox="0 0 44 28" focusable="false"><path d="M2 16 C 14 23, 28 8, 40 14"/><circle cx="4" cy="16" r="2.4"/></svg>
-          </div>
-          <div class="vc-art">
-            <div class="ink-art art-calls" role="img" aria-label="Pen drawing of Taurus holding a ringing rotary telephone and its lifted handset."></div>
+  <!-- Rings and phone: band -->
+  <section class="feature-sec band" id="phone" aria-labelledby="phone-title">
+    <div class="wrap">
+      <div class="showcase-head reveal">
+        <div class="showcase-copy">
+          <h2 id="phone-title">Rings and your phone.</h2>
+          <p class="f-lead">When something can’t wait, Taurus rings every open screen, pushes your phone, and calls you a minute later.</p>
+          <ul class="f-facts">
+            <li>At 0:00 every open screen rings and your phone gets a push; at 1:00 he calls your number.</li>
+            <li>Meetings ring 10 minutes before they start, outside quiet hours.</li>
+            <li>Your phone pairs once by QR code and talks to your Mac over your own Wi-Fi, on HTTPS.</li>
+          </ul>
+          <div class="f-links">
+            <a class="f-link" href="features/phone.html">How rings work</a>
+            <a class="f-link" href="iphone.html">Taurus on iPhone</a>
           </div>
         </div>
+        <div class="showcase-art">
+          <div class="ink-art art-calls" role="img" aria-label="Pen drawing of Taurus holding a ringing rotary telephone and its lifted handset."></div>
+        </div>
+      </div>
+      <div class="showcase-shot reveal">
+        <figure>
+          <a class="zoom" href="shots/ring.webp">
+            <div class="shot-frame">
+              <img src="shots/ring-1600.webp" srcset="shots/ring-1600.webp 1600w, shots/ring.webp 2880w" sizes="(max-width: 1240px) 92vw, 1150px" width="2880" height="1800" loading="lazy" decoding="async" alt="Taurus’s full-screen red ring on a Mac: a call starts in 10 minutes, with buttons for I’m on it, Open and Snooze 5 min.">
+            </div>
+            <span class="sr-only">(opens a larger view)</span>
+          </a>
+          <figcaption class="shot-caption">Taurus is calling: your call starts in 10 minutes. On a Mac it takes the whole screen.</figcaption>
+        </figure>
+      </div>
+      <div class="phone-trio reveal">
+        <figure>
+          <a class="zoom" href="shots/phone-deck.webp">
+            <div class="shot-frame">
+              <img src="shots/phone-deck-800.webp" srcset="shots/phone-deck-800.webp 800w, shots/phone-deck.webp 1170w" sizes="(max-width: 600px) 30vw, 320px" width="1170" height="2532" loading="lazy" decoding="async" alt="Taurus’s Home on a phone on the sample morning, with Taurus at the top and the status line under him.">
+            </div>
+            <span class="sr-only">(opens a larger view)</span>
+          </a>
+          <figcaption class="shot-caption">Home on iPhone.</figcaption>
+        </figure>
+        <figure>
+          <a class="zoom" href="shots/phone-approval.webp">
+            <div class="shot-frame">
+              <img src="shots/phone-approval-800.webp" srcset="shots/phone-approval-800.webp 800w, shots/phone-approval.webp 1170w" sizes="(max-width: 600px) 30vw, 320px" width="1170" height="2532" loading="lazy" decoding="async" alt="Taurus on a phone, waiting for your OK on lunch: a Harvest Bowl from Larkspur Kitchen, about $18.45, with Approve and Decline.">
+            </div>
+            <span class="sr-only">(opens a larger view)</span>
+          </a>
+          <figcaption class="shot-caption">Lunch waiting for your OK.</figcaption>
+        </figure>
+        <figure>
+          <a class="zoom" href="shots/phone-ring.webp">
+            <div class="shot-frame">
+              <img src="shots/phone-ring-800.webp" srcset="shots/phone-ring-800.webp 800w, shots/phone-ring.webp 1170w" sizes="(max-width: 600px) 30vw, 320px" width="1170" height="2532" loading="lazy" decoding="async" alt="Taurus calling on a phone, in solid red: a call starts in 10 minutes, with I’m on it.">
+            </div>
+            <span class="sr-only">(opens a larger view)</span>
+          </a>
+          <figcaption class="shot-caption">Taurus is calling: your call starts in 10 minutes.</figcaption>
+        </figure>
       </div>
     </div>
   </section>
 
-  <div class="doodle-break" aria-hidden="true"><div class="doodle doodle-hoofs"></div></div>
-
-  <!-- 11. Connections -->
+  <!-- Connections -->
   <section class="feature-sec" id="connections" aria-labelledby="connections-title">
-    <div class="wrap feature-row flip">
+    <div class="wrap feature-row flip reveal">
       <div class="f-copy">
         <h2 id="connections-title">Gmail to Canva.</h2>
-        <p class="f-lead">Taurus connects directly to supported apps and reaches hundreds more through Composio.</p>
+        <p class="f-lead">Taurus connects directly to the apps it supports and reaches hundreds more through Composio.</p>
         <ul class="f-facts">
-          <li>172 direct read connectors across mail, calendar, chat, tasks, code, files, sales, money, numbers, health, music and feeds.</li>
-          <li>29 more read through Composio, plus actions in any of Composio’s 1,694 apps—always with your OK.</li>
-          <li>Reads WHOOP, Oura, Strava, Google Health, Withings and Apple Health export files without putting health details in work messages.</li>
+          <li>172 direct connectors across mail, calendar, chat, tasks, code, files, sales, money, health and more.</li>
+          <li>29 more read through Composio, plus actions in any of Composio’s 1,694 apps, always with your OK.</li>
+          <li>Reads WHOOP, Oura, Strava, Withings and Apple Health exports without putting health details in work messages.</li>
         </ul>
         <a class="f-link" href="connections.html">See all connections</a>
       </div>
       <div class="f-visual">
         <div class="visual-solo wide">
-          <div class="ink-art art-map" role="img" aria-label="Wide isometric pen drawing of Taurus in a square with paths leading out to buildings representing connected apps."></div>
+          <div class="ink-art art-map" role="img" aria-label="Wide pen drawing of Taurus in a town square with paths leading out to buildings that stand for connected apps."></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 12. Privacy -->
+  <!-- Privacy -->
   <section class="feature-sec" id="privacy" aria-labelledby="privacy-title">
-    <div class="wrap feature-row">
+    <div class="wrap feature-row reveal">
       <div class="f-copy">
         <h2 id="privacy-title">What Taurus won’t do.</h2>
         <p class="f-lead">Your tokens, notes and settings stay on your Mac, and five hard rules block risky actions.</p>
         <ul class="f-facts">
-          <li>Won’t send, post, call or buy without your yes on a card showing the exact words or item and total.</li>
-          <li>Won’t enter password managers, Keychain, Terminal, System Settings or bank and payment apps, and refuses every password field.</li>
-          <li>Won’t keep audio or camera recordings, and contains no analytics, crash reports or tracking.</li>
+          <li>Won’t send, post, call or buy without your yes on a card with the exact words or the total.</li>
+          <li>Won’t enter password managers, Keychain, Terminal, System Settings or bank apps, or type a password.</li>
+          <li>Won’t keep audio or camera recordings, and has no analytics, crash reports or tracking.</li>
         </ul>
+        <a class="f-link" href="features/privacy.html">Read the privacy details</a>
       </div>
       <div class="f-visual">
         <div class="visual-solo">
@@ -346,11 +385,11 @@
     </div>
   </section>
 
-  <!-- 13. Pricing teaser and download -->
-  <section class="feature-sec" id="pricing" aria-labelledby="pricing-teaser-title">
-    <div class="wrap">
-      <h2 id="pricing-teaser-title" style="font-size: clamp(1.55rem, 2.6vw, 2.15rem);">Plans and download.</h2>
-      <p class="f-lead">Taurus 0.3 runs on Apple silicon Macs. Windows and Linux builds are made too, but none has been run yet. It’s a personal build, not public.</p>
+  <!-- Pricing teaser -->
+  <section class="feature-sec band" id="pricing" aria-labelledby="pricing-teaser-title">
+    <div class="wrap reveal">
+      <h2 id="pricing-teaser-title" class="center-title">Plans for one Mac or a whole team.</h2>
+      <p class="f-lead center-lead">Start free. Every plan keeps approval cards on before anything goes out.</p>
 
       <!-- OWNER-PRICING: plan limits are a proposal; confirm before publishing -->
       <div class="pricing-row teaser">
@@ -364,8 +403,7 @@
             <li>1 custom bot, 2 helpers at once</li>
             <li>Voice, Lens and Brain notes</li>
           </ul>
-          <!-- VERIFY: link -->
-          <a class="btn btn-quiet" href="#">Join the waitlist</a>
+          <a class="btn btn-quiet" href="waitlist.html?plan=free">Join the waitlist</a>
         </article>
 
         <article class="plan-slip popular">
@@ -374,13 +412,12 @@
           <p class="plan-price">$20<small>a month</small></p>
           <p class="plan-for">People who hand him real work.</p>
           <ul class="plan-list">
-            <li>All 172 direct apps + Composio</li>
+            <li>All 172 direct apps and Composio</li>
             <li>10 custom bots, 8 helpers at once</li>
-            <li>Phone rings and Twilio escalation</li>
+            <li>Phone rings and Twilio calls</li>
             <li>Priority model routing</li>
           </ul>
-          <!-- VERIFY: link -->
-          <a class="btn" href="#">Join the waitlist</a>
+          <a class="btn" href="waitlist.html?plan=pro">Join the waitlist</a>
         </article>
 
         <article class="plan-slip">
@@ -388,24 +425,36 @@
           <p class="plan-price">$85<small>a month</small></p>
           <p class="plan-for">Heavy use: many bots and helpers.</p>
           <ul class="plan-list">
-            <li>Unlimited direct + Composio apps</li>
+            <li>Unlimited direct and Composio apps</li>
             <li>Unlimited custom bots</li>
-            <li>20 helpers running in parallel</li>
+            <li>20 helpers running at once</li>
             <li>Highest priority model routing</li>
           </ul>
-          <!-- VERIFY: link -->
-          <a class="btn btn-quiet" href="#">Join the waitlist</a>
+          <a class="btn btn-quiet" href="waitlist.html?plan=max">Join the waitlist</a>
         </article>
       </div>
 
-      <p class="pricing-note">Prices are in US dollars. Taurus is in private testing; plans start when it’s public. <a href="pricing.html">Compare all 5 plans</a> · <a href="download.html">Download notes</a></p>
+      <p class="pricing-note center-lead">Prices are in US dollars. <a href="pricing.html">Compare all five plans</a></p>
+    </div>
+  </section>
+
+  <!-- Close -->
+  <section class="closer" aria-labelledby="closer-title">
+    <div class="wrap reveal">
+      <div class="ink-art art-night" role="img" aria-label="Pen drawing of Taurus asleep on a closed laptop under a crescent moon."></div>
+      <h2 id="closer-title">Nothing goes out without your yes.</h2>
+      <p>Taurus runs on Mac with Apple silicon. Join the waitlist and we’ll send your download link.</p>
+      <div class="hero-actions">
+        <a class="btn" href="waitlist.html">Join the waitlist</a>
+        <a class="btn btn-quiet" href="download.html">Download details</a>
+      </div>
     </div>
   </section>
 </main>
 
 <footer class="site-footer">
   <div class="wrap">
-    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1179" height="538" loading="lazy" decoding="async" onerror="this.remove()" alt="TAURUS sketched in large block letters with Taurus asleep on top under a crescent moon and small coloured Taurus bots living inside the letters.">
+    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
     <div class="footer-cols">
       <div>
         <h2>Product</h2>
@@ -413,34 +462,34 @@
           <li><a href="features.html">Features</a></li>
           <li><a href="pricing.html">Pricing</a></li>
           <li><a href="download.html">Download</a></li>
+          <li><a href="iphone.html">iPhone</a></li>
         </ul>
       </div>
       <div>
         <h2>Connect</h2>
         <ul>
           <li><a href="connections.html">Connections</a></li>
-          <li><a href="ai.html">AI</a></li>
-          <li><a href="iphone.html">iPhone</a></li>
+          <li><a href="ai.html">AI models</a></li>
+          <li><a href="features/voice.html">Voice</a></li>
         </ul>
       </div>
       <div>
-        <h2>Taurus</h2>
+        <h2>Company</h2>
         <ul>
-          <li><a href="README.md">README</a></li>
-          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
-          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
+          <li><a href="waitlist.html">Join the waitlist</a></li>
+          <li><a href="waitlist.html#contact">Contact us</a></li>
         </ul>
       </div>
       <div>
         <h2>Legal</h2>
         <ul>
-          <li><a href="index.html#privacy">Privacy</a></li>
-          <li><a href="index.html#privacy">What Taurus won’t do</a></li>
-          <li><a href="download.html">Private testing</a></li>
+          <li><a href="features/privacy.html">Privacy</a></li>
+          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
+          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
         </ul>
       </div>
     </div>
-    <p class="footer-base">Taurus is a personal build in private testing.</p>
+    <p class="footer-base">© 2026 Taurus. Nothing goes out without your yes.</p>
   </div>
 </footer>
 

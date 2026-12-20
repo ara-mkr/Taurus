@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join the waitlist — Taurus</title>
+<meta name="description" content="Join the Taurus waitlist. We’ll send your download link for Mac when your invitation is ready.">
+<meta property="og:site_name" content="Taurus">
+<meta property="og:title" content="Join the waitlist — Taurus">
+<meta property="og:description" content="Join the Taurus waitlist. We’ll send your download link for Mac when your invitation is ready.">
+<meta property="og:type" content="website">
+<!-- OWNER: once the site has its domain, make og:image absolute (https://YOUR-DOMAIN/og.png) so link previews load it. -->
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word Taurus sketched in pen, with Taurus the bull asleep on the T and small coloured bulls on the letters.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FBFAF6">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/CourierPrime-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="pen.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-in">
+    <a class="brand" href="index.html" aria-label="Taurus, home">
+      <svg class="brand-mark" viewBox="455 738 1138 857" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M477 760A547 547 0 0 0 1571 760L1449 760A425 425 0 0 1 599 760Z" stroke="currentColor" stroke-width="24" stroke-linejoin="round"/><path d="M543 1301H647A133 133 0 0 1 780 1434V1525A57 57 0 0 1 683 1563L507 1394A54 54 0 0 1 543 1301Z"/><path d="M1505 1301H1401A133 133 0 0 0 1268 1434V1525A57 57 0 0 0 1365 1563L1541 1394A54 54 0 0 0 1505 1301Z"/></g></svg>
+      <span>Taurus</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="connections.html">Connections</a>
+      <a href="ai.html">AI</a>
+      <a href="iphone.html">iPhone</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-small" href="waitlist.html">Join the waitlist</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="wrap waitlist-wrap" aria-labelledby="waitlist-title">
+    <div>
+      <h1 id="waitlist-title" style="font-size:clamp(2.2rem,4.4vw,3.4rem);line-height:1.06">Join the waitlist.</h1>
+      <p class="lead" style="margin-top:16px;max-width:46ch;color:var(--text-2);font-size:1.12rem">Taurus runs on Mac with Apple silicon. Leave your email and we’ll send your download link when your invitation is ready.</p>
+
+      <!-- OWNER: set the waitlist endpoint (WAITLIST_ENDPOINT in pen.js) or replace the placeholder address hello@example.com here (data-email, the form action and the Contact us link below). -->
+      <form class="form-card" id="waitlist-form" data-email="hello@example.com" action="mailto:hello@example.com" method="get" enctype="text/plain" novalidate>
+        <input type="hidden" name="subject" value="Join the Taurus waitlist">
+        <div class="field">
+          <label for="wl-email">Email</label>
+          <input id="wl-email" name="body" type="email" autocomplete="email" inputmode="email" required aria-describedby="wl-email-error" placeholder="you@company.com">
+          <p class="field-error" id="wl-email-error" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <label for="wl-plan">Plan <span class="hint">(optional)</span></label>
+          <select id="wl-plan" name="plan">
+            <option value="">Not sure yet</option>
+            <option value="free">Free</option>
+            <option value="starter">Starter, $8 a month</option>
+            <option value="pro">Pro, $20 a month</option>
+            <option value="max">Max, $85 a month</option>
+            <option value="enterprise">Enterprise</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wl-note">Anything we should know? <span class="hint">(optional)</span></label>
+          <textarea id="wl-note" name="note" rows="3" placeholder="Team size, the apps you use, what you want Taurus to take on"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn" type="submit">Join the waitlist</button>
+          <p class="form-note">One email when your invitation is ready. No newsletter.</p>
+        </div>
+      </form>
+
+      <div class="form-success" id="waitlist-success" tabindex="-1" role="status" hidden>
+        <h2>Thanks. You’re nearly on the list.</h2>
+        <p id="waitlist-success-text"></p>
+        <p><a href="features.html">Look around the features</a> while you wait.</p>
+      </div>
+    </div>
+    <div class="detail-art">
+      <div class="ink-art art-email" role="img" aria-label="Pen drawing of Taurus holding an unsealed envelope with a letter inside."></div>
+    </div>
+  </section>
+
+  <section class="detail-sec band" id="contact" aria-labelledby="contact-title">
+    <div class="wrap detail-grid" style="align-items:center">
+      <div>
+        <h2 id="contact-title">Contact us</h2>
+        <p class="section-intro">For Enterprise plans, partnerships or press, write to us directly, or pick Enterprise in the form above.</p>
+        <p><a class="btn btn-quiet" href="mailto:hello@example.com?subject=Taurus%20enquiry">Email hello@example.com</a></p>
+      </div>
+      <ul class="facts-list">
+        <li><strong>Enterprise.</strong> Teams with admin and security needs. Tell us how many people and which apps.</li>
+        <li><strong>Everyone else.</strong> Join the waitlist above. Invitations go out in the order people join.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
+    <div class="footer-cols">
+      <div>
+        <h2>Product</h2>
+        <ul>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="pricing.html">Pricing</a></li>
+          <li><a href="download.html">Download</a></li>
+          <li><a href="iphone.html">iPhone</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Connect</h2>
+        <ul>
+          <li><a href="connections.html">Connections</a></li>
+          <li><a href="ai.html">AI models</a></li>
+          <li><a href="features/voice.html">Voice</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Company</h2>
+        <ul>
+          <li><a href="waitlist.html">Join the waitlist</a></li>
+          <li><a href="waitlist.html#contact">Contact us</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Legal</h2>
+        <ul>
+          <li><a href="features/privacy.html">Privacy</a></li>
+          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
+          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-base">© 2026 Taurus. Nothing goes out without your yes.</p>
+  </div>
+</footer>
+
+<script src="pen.js"></script>
+</body>
+</html>
