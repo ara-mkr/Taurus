@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<!-- Taurus icons: 24px grid, 1.7 ink stroke with round ends, one pastel fill per icon (class "fi"). -->
+  <symbol id="i-approvals" viewBox="0 0 24 24"><rect style="fill:var(--c,#F1EEE6)" x="3" y="5" width="18" height="14" rx="3.5"/><path d="M8.2 12.4l2.6 2.6 5-5.2"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect style="fill:var(--c,#F1EEE6)" x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8.5 14.5h3"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24"><path style="fill:var(--c,#F1EEE6)" d="M6.5 17a5.5 5.5 0 0 1 11 0z"/><path d="M3.5 17h17M12 6.5v2M5.2 9.8l1.4 1.4M18.8 9.8l-1.4 1.4M8 20.5h8"/></symbol>
+  <symbol id="i-bots" viewBox="0 0 24 24"><rect style="fill:var(--c,#F1EEE6)" x="5" y="9.5" width="14" height="10.5" rx="4"/><path d="M7.5 9.6C5.2 8.6 4.2 6.4 4.6 4M16.5 9.6c2.3-1 3.3-3.2 2.9-5.6M9.6 13.8l1 1.6M14.4 13.8l-1 1.6"/></symbol>
+  <symbol id="i-helpers" viewBox="0 0 24 24"><path style="fill:var(--c,#F1EEE6)" d="M4 3.5l8.5 3.4-3.6 1.3-1.3 3.6z"/><path d="M4 3.5l8.5 3.4-3.6 1.3-1.3 3.6zM12.5 12.5l7.5 3-3.2 1.1-1.1 3.2z"/></symbol>
+  <symbol id="i-voice" viewBox="0 0 24 24"><circle style="fill:var(--c,#F1EEE6)" cx="12" cy="12" r="9"/><path d="M7 10.5v3M9.5 8v8M12 6v12M14.5 8.5v7M17 10.5v3"/></symbol>
+  <symbol id="i-lens" viewBox="0 0 24 24"><circle style="fill:var(--c,#F1EEE6)" cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3l4.7 4.7M8 10.5a2.5 2.5 0 0 1 2.5-2.5"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M7 7.5l5 5.5M17 7l-5 6M12 13l-5 5M12 13l5 5"/><circle style="fill:var(--c,#F1EEE6)" cx="12" cy="13" r="3"/><circle cx="6.5" cy="6.5" r="2"/><circle cx="17.5" cy="6" r="2"/><circle cx="6.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></symbol>
+  <symbol id="i-rings" viewBox="0 0 24 24"><path style="fill:var(--c,#F1EEE6)" d="M6.8 3.5h2.4l1.6 4-2.1 1.4a11.2 11.2 0 0 0 5.4 5.4l1.4-2.1 4 1.6v2.4a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.8 5.7a2 2 0 0 1 2-2.2z"/><path d="M15 3.8a5.5 5.5 0 0 1 5.2 5.2M15 7.2a2.2 2.2 0 0 1 1.8 1.8"/></symbol>
+  <symbol id="i-connections" viewBox="0 0 24 24"><circle style="fill:var(--c,#F1EEE6)" cx="12" cy="12" r="3.5"/><path d="M12 8.5V4.5M15 13.8l3.6 2.2M9 13.8l-3.6 2.2"/><circle cx="12" cy="3.5" r="1.6"/><circle cx="19.6" cy="16.7" r="1.6"/><circle cx="4.4" cy="16.7" r="1.6"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><rect style="fill:var(--c,#F1EEE6)" x="6" y="6" width="12" height="12" rx="3"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3M10 12h4"/></symbol>
+  <symbol id="i-iphone" viewBox="0 0 24 24"><rect style="fill:var(--c,#F1EEE6)" x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 5.2h3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><rect style="fill:var(--c,#F1EEE6)" x="3.5" y="15.5" width="17" height="5" rx="2.5"/><path d="M12 3.5v10M7.8 9.6L12 13.8l4.2-4.2"/></symbol>
+  <symbol id="i-privacy" viewBox="0 0 24 24"><path style="fill:var(--c,#F1EEE6)" d="M12 3l7 2.8v5.6c0 4.3-2.9 8-7 9.6-4.1-1.6-7-5.3-7-9.6V5.8z"/><path d="M9 11.6l2.1 2.1 4-4.2"/></symbol>
+  <symbol id="i-enterprise" viewBox="0 0 24 24"><rect style="fill:var(--c,#F1EEE6)" x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 8h2M13.5 8h2M8.5 12h2M13.5 12h2M10.5 20.5v-3.5h3v3.5"/></symbol>
+</svg>

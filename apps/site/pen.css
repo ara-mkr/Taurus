@@ -3248,3 +3248,53 @@ strong { font-weight: 620; }
   width: 840px;
   grid-template-columns: minmax(0, 1fr) 250px;
 }
+
+/* ---------- Taurus icons (icons.svg): ink line, one pastel fill ---------- */
+
+.ico {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #F6F4EE;
+  border: 1px solid var(--line);
+}
+
+.ico svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ico .fi,
+.ico svg {
+  --fi: var(--c);
+}
+
+.mega a .ico {
+  background: var(--card);
+}
+
+.mega a:hover .ico {
+  background: var(--c);
+  border-color: transparent;
+}
+
+.mega a {
+  align-items: center;
+}
+
+.mega a .ico {
+  width: 36px;
+  height: 36px;
+  box-shadow: none;
+}
+
+.mega a .ico { width: 40px; height: 40px; border-radius: 11px; }
+.mega a .ico svg { width: 26px; height: 26px; }
