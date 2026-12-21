@@ -3301,3 +3301,107 @@ strong { font-weight: 620; }
 
 .mega { grid-template-columns: minmax(0, 1fr) 270px; width: 860px; }
 .mega a span { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- Icons everywhere ---------- */
+
+.chip i {
+  --c: #FFFFFF;
+}
+
+.chip i svg,
+.trust svg,
+.nav-menu-panel svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chip i svg { width: 19px; height: 19px; }
+
+.trust span::before { display: none; }
+
+.trust span { gap: 7px; }
+
+.trust svg { --c: var(--dot); width: 19px; height: 19px; }
+
+.trust .c-mint svg { --c: var(--mint); }
+.trust .c-sky svg { --c: var(--sky); }
+.trust .c-peach svg { --c: var(--peach); }
+
+.nav-menu-panel a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-menu-panel svg { --c: #F1EEE6; width: 20px; height: 20px; }
+
+.tile-ico {
+  margin-bottom: 18px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 0;
+  --c: #FFFFFF;
+}
+
+.tile-ico svg { width: 26px; height: 26px; }
+
+.ico-dark {
+  margin-bottom: 16px;
+  width: 42px;
+  height: 42px;
+  background: #2E2E35;
+  border: 1px solid #3A3A42;
+  --c: #3A3A44;
+}
+
+.ico-dark svg { stroke: #FBFAF6; width: 24px; height: 24px; }
+
+.ico-on {
+  margin-bottom: 16px;
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 0;
+  --c: #FFFFFF;
+}
+
+.ico-on svg { width: 26px; height: 26px; }
+
+.ico-lg {
+  margin-bottom: 18px;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--tint, var(--butter));
+  border: 0;
+  --c: #FFFFFF;
+}
+
+.ico-lg svg { width: 32px; height: 32px; }
+
+.plan-list li::before {
+  top: 0.18em;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.4L12 5.4' fill='none' stroke='%2317171A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;
+}
+
+.plan-list li { padding-left: 24px; }
+
+.chip i { --c: inherit; background: var(--chip-bg, var(--butter)); }
+.chip.c-butter { --chip-bg: var(--butter); }
+.chip.c-peach { --chip-bg: var(--peach); }
+.chip.c-sky { --chip-bg: var(--sky); }
+.chip.c-mint { --chip-bg: var(--mint); }
+.chip.c-lilac { --chip-bg: var(--lilac); }
+.chip.c-rose { --chip-bg: var(--rose); }
+.chip.c-teal { --chip-bg: var(--teal); }
+.chip i svg { --c: #FFFFFF; }
