@@ -4,159 +4,210 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Features — Taurus</title>
-<meta name="description" content="Contents page for Taurus features across approvals, mail, calendar, bots, helpers, voice, Lens, phone, Brain and privacy.">
+<meta name="description" content="Everything Taurus does on your Mac and phone: approvals, mail and calendar, the morning brief, bots, helpers, voice, Lens, the Brain and rings.">
+<meta property="og:site_name" content="Taurus">
+<meta property="og:title" content="Features — Taurus">
+<meta property="og:description" content="Everything Taurus does on your Mac and phone: approvals, mail and calendar, the morning brief, bots, helpers, voice, Lens, the Brain and rings.">
+<meta property="og:type" content="website">
+<!-- OWNER: once the site has its domain, make og:image absolute (https://YOUR-DOMAIN/og.png) so link previews load it. -->
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word Taurus sketched in pen, with Taurus the bull asleep on the T and small coloured bulls on the letters.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FBFAF6">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/CourierPrime-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/Caveat-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/MonaSansVF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pen.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="site-header">
-  <div class="wrap header-in">
-    <a class="brand" href="index.html" aria-label="Taurus, home">
-      <svg class="brand-mark" viewBox="455 738 1138 857" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M477 760A547 547 0 0 0 1571 760L1449 760A425 425 0 0 1 599 760Z" stroke="currentColor" stroke-width="24" stroke-linejoin="round"/><path d="M543 1301H647A133 133 0 0 1 780 1434V1525A57 57 0 0 1 683 1563L507 1394A54 54 0 0 1 543 1301Z"/><path d="M1505 1301H1401A133 133 0 0 0 1268 1434V1525A57 57 0 0 0 1365 1563L1541 1394A54 54 0 0 0 1505 1301Z"/></g></svg>
-      <span>Taurus</span>
-    </a>
-    <nav class="site-nav" aria-label="Primary">
-      <a href="index.html">Home</a>
-      <a href="features.html" aria-current="page">Features</a>
-      <a href="pricing.html">Pricing</a>
-      <a href="connections.html">Connections</a>
-      <a href="ai.html">AI</a>
-      <a href="iphone.html">iPhone</a>
+  <div class="header-in">
+    <nav class="nav-box nav-main" aria-label="Primary">
+      <a class="brand-link" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="99" height="22" alt="Taurus"></a>
+      <span class="nav-divider" aria-hidden="true"></span>
+      <div class="nav-links site-nav">
+        <div class="has-menu">
+          <a href="features.html" aria-current="page">Features</a>
+          <div class="mega" role="group" aria-label="Features">
+            <div class="mega-col">
+              <p class="mega-title">What Taurus does</p>
+              <div class="mega-grid">
+            <a href="features/approvals.html"><i class="ico c-butter"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-approvals"/></svg></i><span><b>Approvals</b>Every message waits for your yes</span></a>
+            <a href="features/mail-and-calendar.html"><i class="ico c-sky"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-calendar"/></svg></i><span><b>Mail and calendar</b>Inbox, meetings and heads-ups</span></a>
+            <a href="features/brief-and-todos.html"><i class="ico c-peach"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-brief"/></svg></i><span><b>Morning brief</b>A brief at 8:00 and one to-do list</span></a>
+            <a href="features/bots.html"><i class="ico c-lilac"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-bots"/></svg></i><span><b>Bots</b>Bots with their own jobs</span></a>
+            <a href="features/helpers.html"><i class="ico c-mint"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-helpers"/></svg></i><span><b>Helpers</b>Big jobs split across helpers</span></a>
+            <a href="features/voice.html"><i class="ico c-rose"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-voice"/></svg></i><span><b>Voice</b>Say “Hey Taurus”</span></a>
+            <a href="features/lens.html"><i class="ico c-teal"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-lens"/></svg></i><span><b>Lens</b>Colour, pulse and codes</span></a>
+            <a href="features/brain.html"><i class="ico c-lilac"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-brain"/></svg></i><span><b>Brain</b>Notes you can open</span></a>
+            <a href="features/phone.html"><i class="ico c-rose"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-rings"/></svg></i><span><b>Rings and phone</b>He rings when it can’t wait</span></a>
+              </div>
+            </div>
+            <div class="mega-col mega-side">
+              <p class="mega-title">Platform</p>
+            <a href="connections.html"><i class="ico c-peach"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-connections"/></svg></i><span><b>Connections</b>172 apps, plus Composio</span></a>
+            <a href="ai.html"><i class="ico c-sky"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-ai"/></svg></i><span><b>AI models</b>Your AI, your keys, or local</span></a>
+            <a href="iphone.html"><i class="ico c-mint"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-iphone"/></svg></i><span><b>iPhone</b>Approvals and rings</span></a>
+            <a href="download.html"><i class="ico c-butter"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-download"/></svg></i><span><b>Download</b>Taurus for Mac</span></a>
+            </div>
+          </div>
+        </div>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="features/privacy.html">Privacy</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="download.html">Download</a>
+      </div>
     </nav>
-    <div class="header-actions">
-      <a class="btn btn-small" href="download.html">Download for Mac</a>
+    <div class="nav-right">
+      <div class="nav-box">
+        <a class="nav-signin" href="signin.html">Sign in</a>
+        <a class="btn btn-small" href="waitlist.html">Sign up</a>
+      </div>
+      <details class="nav-box nav-menu">
+        <summary>Menu</summary>
+        <nav class="nav-menu-panel" aria-label="Menu">
+          <a href="index.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-home"/></svg>Home</a>
+          <a href="features.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-approvals"/></svg>Features</a>
+          <a href="enterprise.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-enterprise"/></svg>Enterprise</a>
+          <a href="features/privacy.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-privacy"/></svg>Privacy</a>
+          <a href="pricing.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-tag-price"/></svg>Pricing</a>
+          <a href="connections.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-connections"/></svg>Connections</a>
+          <a href="download.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-download"/></svg>Download</a>
+          <a href="signin.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-user"/></svg>Sign in</a>
+        </nav>
+      </details>
     </div>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
-  <section class="page-head">
+  <section class="page-head reveal">
     <div class="wrap">
       <h1>Features</h1>
-      <p class="lead">Index of what Taurus does on your Mac and phone, grouped by job. Each row links to its section on Home.</p>
+      <p class="lead">What Taurus does on your Mac and phone, grouped by job. Open any feature for the full breakdown.</p>
     </div>
   </section>
 
   <!-- Group 1: Work for you -->
-  <section class="contents-group" aria-labelledby="g-work">
+  <section class="contents-group reveal" aria-labelledby="g-work">
     <div class="wrap">
       <h2 class="contents-title" id="g-work">Work for you</h2>
       <div class="contents-list">
-        <a class="contents-row" href="index.html#approvals">
+        <a class="contents-row" href="features/approvals.html">
           <div class="contents-thumb"><div class="ink-art art-email" role="img" aria-label="Taurus holding an open envelope."></div></div>
           <div class="contents-body">
             <h3>Approvals</h3>
             <p>Exact text and total shown before anything sends; cards expire in 15 minutes.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
-        <a class="contents-row" href="index.html#mail-calendar">
+        <a class="contents-row" href="features/mail-and-calendar.html">
           <div class="contents-thumb"><div class="ink-art art-calendar" role="img" aria-label="Taurus checking his watch outside a meeting door."></div></div>
           <div class="contents-body">
             <h3>Mail and calendar</h3>
             <p>Reads your primary inbox and calendars, warning 10 minutes before meetings.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
-        <a class="contents-row" href="index.html#brief-todos">
+        <a class="contents-row" href="features/brief-and-todos.html">
           <div class="contents-thumb"><div class="ink-art art-brief" role="img" aria-label="Taurus reading a morning brief newspaper."></div></div>
           <div class="contents-body">
             <h3>Morning brief</h3>
             <p>Written at 8:00 AM with mail, calendar, reminders, health and texts when enabled.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
-        <a class="contents-row" href="index.html#brief-todos">
+        <a class="contents-row" href="features/brief-and-todos.html">
           <div class="contents-thumb"><div class="ink-art art-todos" role="img" aria-label="Taurus holding a checklist scroll facing the reader."></div></div>
           <div class="contents-body">
             <h3>To-dos</h3>
             <p>One shared list on your Mac filled by the brief, Taurus and you.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
       </div>
       <figure class="contents-shot">
-        <div class="shot-frame">
+        <a class="zoom" href="shots/deck-approval.webp"><div class="shot-frame">
           <img src="shots/deck-approval.webp" srcset="shots/deck-approval-1600.webp 1600w, shots/deck-approval.webp 2880w" sizes="(max-width: 1240px) 92vw, 1150px" width="2880" height="1800" loading="lazy" decoding="async" alt="Taurus Home screen on a Mac showing Dana’s drafted reply waiting in Waiting for your OK.">
-        </div>
+        </div><span class="sr-only">(opens a larger view)</span></a>
         <figcaption class="shot-caption">Approval card on a sample Tuesday at 9:48 AM.</figcaption>
       </figure>
     </div>
   </section>
 
   <!-- Group 2: Helpers -->
-  <section class="contents-group" aria-labelledby="g-helpers">
+  <section class="contents-group reveal" aria-labelledby="g-helpers">
     <div class="wrap">
       <h2 class="contents-title" id="g-helpers">Helpers</h2>
       <div class="contents-list">
-        <a class="contents-row" href="index.html#bots">
+        <a class="contents-row" href="features/bots.html">
           <div class="contents-thumb"><img class="colour-art" src="pen/06-bots.webp" width="1164" height="701" loading="lazy" decoding="async" alt="Taurus surrounded by smaller coloured bots at a table."></div>
           <div class="contents-body">
             <h3>Bots</h3>
             <p>Custom bots with their own roles, faces and colours. Call “Hey Ledger” to reach one.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
-        <a class="contents-row" href="index.html#helpers">
+        <a class="contents-row" href="features/helpers.html">
           <div class="contents-thumb"><img class="colour-art" src="pen/07-swarm.webp" width="1171" height="703" loading="lazy" decoding="async" alt="Taurus waving out coloured helper cursors."></div>
           <div class="contents-body">
             <h3>Web helpers</h3>
             <p>Big jobs split across coloured helpers that browse shops and log every step.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
-        <a class="contents-row" href="index.html#computer-use">
+        <a class="contents-row" href="features/helpers.html">
           <div class="contents-thumb"><div class="ink-art art-computer" role="img" aria-label="Taurus using a mouse beside a laptop."></div></div>
           <div class="contents-body">
             <h3>Computer use</h3>
             <p>One helper clicks and types in allowed Mac apps; Esc or mouse stops it.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
       </div>
       <figure class="contents-shot">
-        <div class="shot-frame">
+        <a class="zoom" href="shots/deck-bots.webp"><div class="shot-frame">
           <img src="shots/deck-bots.webp" srcset="shots/deck-bots-1600.webp 1600w, shots/deck-bots.webp 2880w" sizes="(max-width: 1240px) 92vw, 1150px" width="2880" height="1800" loading="lazy" decoding="async" alt="Taurus Home screen with five helper bots comparing desk lamps and the Agents window on Scout 3.">
-        </div>
+        </div><span class="sr-only">(opens a larger view)</span></a>
         <figcaption class="shot-caption">Five helpers out comparing desk lamps while Scout 3 runs.</figcaption>
       </figure>
     </div>
   </section>
 
   <!-- Group 3: Around you -->
-  <section class="contents-group" aria-labelledby="g-around">
+  <section class="contents-group reveal" aria-labelledby="g-around">
     <div class="wrap">
       <h2 class="contents-title" id="g-around">Around you</h2>
       <div class="contents-list">
-        <a class="contents-row" href="index.html#voice">
+        <a class="contents-row" href="features/voice.html">
           <div class="contents-thumb"><div class="ink-art art-voice" role="img" aria-label="Taurus cupping his ear to listen."></div></div>
           <div class="contents-body">
             <h3>Voice</h3>
-            <p>“Hey Taurus”, “Yo Taurus” or double clap. Local Moonshine hearing, 10 Kokoro voices.</p>
+            <p>Say “Hey Taurus”, or just his name. Speech becomes text on your Mac; 10 voices.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
-        <a class="contents-row" href="index.html#lens">
+        <a class="contents-row" href="features/lens.html">
           <div class="contents-thumb"><div class="ink-art art-lens" role="img" aria-label="Taurus looking through a magnifying glass at a mug."></div></div>
           <div class="contents-body">
             <h3>Lens</h3>
             <p>Colour codes, fingertip pulse estimate and QR/barcode scanning in memory.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
-        <a class="contents-row" href="index.html#phone">
+        <a class="contents-row" href="features/phone.html">
           <div class="contents-thumb"><div class="ink-art art-calls" role="img" aria-label="Taurus holding a ringing rotary telephone."></div></div>
           <div class="contents-body">
             <h3>Rings</h3>
             <p>Rings screens at 0:00, pushes ntfy, and calls your number via Twilio at 1:00.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
         <a class="contents-row" href="iphone.html">
           <div class="contents-thumb"><div class="ink-art art-iphone" role="img" aria-label="Taurus walking beside someone with a phone."></div></div>
@@ -164,52 +215,52 @@
             <h3>Phone</h3>
             <p>Paired once by QR over Wi-Fi on HTTPS with a certificate your Mac makes.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
       </div>
-      <div class="contents-phones">
+      <div class="phone-trio">
         <figure>
-          <div class="shot-frame">
+          <a class="zoom" href="shots/phone-deck.webp"><div class="shot-frame">
             <img src="shots/phone-deck-800.webp" srcset="shots/phone-deck-800.webp 800w, shots/phone-deck.webp 1170w" sizes="(max-width: 600px) 44vw, 340px" width="1170" height="2532" loading="lazy" decoding="async" alt="Taurus Home screen on a phone with the day’s line.">
-          </div>
+          </div><span class="sr-only">(opens a larger view)</span></a>
           <figcaption class="shot-caption">Home on iPhone.</figcaption>
         </figure>
         <figure>
-          <div class="shot-frame">
+          <a class="zoom" href="shots/phone-approval.webp"><div class="shot-frame">
             <img src="shots/phone-approval-800.webp" srcset="shots/phone-approval-800.webp 800w, shots/phone-approval.webp 1170w" sizes="(max-width: 600px) 44vw, 340px" width="1170" height="2532" loading="lazy" decoding="async" alt="Taurus on a phone waiting for approval on a Harvest Bowl lunch order.">
-          </div>
+          </div><span class="sr-only">(opens a larger view)</span></a>
           <figcaption class="shot-caption">Approval card on iPhone.</figcaption>
         </figure>
         <figure>
-          <div class="shot-frame">
-            <img src="shots/phone-ring-800.webp" srcset="shots/phone-ring-800.webp 800w, shots/phone-ring.webp 1170w" sizes="(max-width: 600px) 44vw, 340px" width="1170" height="2532" loading="lazy" decoding="async" alt="Incoming ring screen on a phone in solid red.">
-          </div>
-          <figcaption class="shot-caption">Incoming ring on iPhone.</figcaption>
+          <a class="zoom" href="shots/phone-ring.webp"><div class="shot-frame">
+            <img src="shots/phone-ring-800.webp" srcset="shots/phone-ring-800.webp 800w, shots/phone-ring.webp 1170w" sizes="(max-width: 600px) 44vw, 340px" width="1170" height="2532" loading="lazy" decoding="async" alt="Taurus calling on a phone, in solid red: a call starts in 10 minutes.">
+          </div><span class="sr-only">(opens a larger view)</span></a>
+          <figcaption class="shot-caption">Taurus is calling: your call starts in 10 minutes.</figcaption>
         </figure>
       </div>
     </div>
   </section>
 
   <!-- Group 4: Yours -->
-  <section class="contents-group" aria-labelledby="g-yours">
+  <section class="contents-group reveal" aria-labelledby="g-yours">
     <div class="wrap">
       <h2 class="contents-title" id="g-yours">Yours</h2>
       <div class="contents-list">
-        <a class="contents-row" href="index.html#brain">
+        <a class="contents-row" href="features/brain.html">
           <div class="contents-thumb"><div class="ink-art art-brain" role="img" aria-label="Taurus writing in an open notebook."></div></div>
           <div class="contents-body">
             <h3>Brain</h3>
             <p>Plain markdown notes in a folder on your Mac, drawn as a map you can edit.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
-        <a class="contents-row" href="index.html#privacy">
+        <a class="contents-row" href="features/privacy.html">
           <div class="contents-thumb"><div class="ink-art art-privacy" role="img" aria-label="Taurus at a door marked ASK FIRST."></div></div>
           <div class="contents-body">
             <h3>Privacy</h3>
             <p>No unapproved actions, no passwords, no stored recordings and no tracking.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
         <a class="contents-row" href="connections.html">
           <div class="contents-thumb"><div class="ink-art art-map" role="img" aria-label="Isometric map of Taurus connected to app buildings."></div></div>
@@ -217,14 +268,14 @@
             <h3>Connections</h3>
             <p>172 direct apps, 29 read via Composio, and 1,694 in Composio’s catalog.</p>
           </div>
-          <span class="contents-link">See it</span>
+          <span class="contents-link">Read more</span>
         </a>
       </div>
       <figure class="contents-shot">
-        <div class="shot-frame">
-          <img src="shots/brain.webp" srcset="shots/brain-1600.webp 1600w, shots/brain.webp 2880w" sizes="(max-width: 1240px) 92vw, 1150px" width="2880" height="1800" loading="lazy" decoding="async" alt="The Brain page showing sample notes such as Northgate Capital and Dana Whitfield linked to hub notes such as Career.">
-        </div>
-        <figcaption class="shot-caption">Brain map with sample notes and hubs.</figcaption>
+        <a class="zoom" href="shots/brain.webp"><div class="shot-frame">
+          <img src="shots/brain.webp" srcset="shots/brain-1600.webp 1600w, shots/brain.webp 2880w" sizes="(max-width: 1240px) 92vw, 1150px" width="2880" height="1800" loading="lazy" decoding="async" alt="The Brain page: a fact Taurus learned waiting for Add or Not now, his picture of you, and the map of notes grouped under hubs such as Career and Projects.">
+        </div><span class="sr-only">(opens a larger view)</span></a>
+        <figcaption class="shot-caption">The Brain: what he just learned, his picture of you, and every note as a map.</figcaption>
       </figure>
     </div>
   </section>
@@ -232,42 +283,40 @@
 
 <footer class="site-footer">
   <div class="wrap">
-    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1179" height="538" loading="lazy" decoding="async" onerror="this.remove()" alt="TAURUS sketched in large block letters with Taurus asleep on top under a crescent moon and small coloured Taurus bots living inside the letters.">
-    <div class="footer-cols">
-      <div>
-        <h2>Product</h2>
-        <ul>
-          <li><a href="features.html">Features</a></li>
-          <li><a href="pricing.html">Pricing</a></li>
-          <li><a href="download.html">Download</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Connect</h2>
-        <ul>
-          <li><a href="connections.html">Connections</a></li>
-          <li><a href="ai.html">AI</a></li>
-          <li><a href="iphone.html">iPhone</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Taurus</h2>
-        <ul>
-          <li><a href="README.md">README</a></li>
-          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
-          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Legal</h2>
-        <ul>
-          <li><a href="index.html#privacy">Privacy</a></li>
-          <li><a href="index.html#privacy">What Taurus won’t do</a></li>
-          <li><a href="download.html">Private testing</a></li>
-        </ul>
+    <div class="footer-top">
+      <a class="footer-brand" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="126" height="28" alt="Taurus"></a>
+      <div class="footer-cols">
+        <div>
+          <h2>Product</h2>
+          <ul>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="connections.html">Connections</a></li>
+            <li><a href="iphone.html">iPhone</a></li>
+            <li><a href="ai.html">AI models</a></li>
+            <li><a href="download.html">Download</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Company</h2>
+          <ul>
+            <li><a href="enterprise.html">Enterprise</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+            <li><a href="waitlist.html">Join the waitlist</a></li>
+            <li><a href="waitlist.html#contact">Contact us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Legal</h2>
+          <ul>
+            <li><a href="features/privacy.html">Privacy</a></li>
+            <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
+            <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
+          </ul>
+        </div>
       </div>
     </div>
-    <p class="footer-base">Taurus is a personal build in private testing.</p>
+    <p class="footer-base">© 2026 Taurus. The AI chief of staff you don’t have to babysit.</p>
+    <img class="footer-wordmark" src="pen/footer-wordmark.webp" srcset="pen/footer-wordmark.webp 1x, pen/footer-wordmark@2x.webp 2x" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
   </div>
 </footer>
 

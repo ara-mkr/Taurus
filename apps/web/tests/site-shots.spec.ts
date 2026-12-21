@@ -25,7 +25,9 @@ import { join } from 'node:path';
 // it, runs with Reduce Motion (Taurus settles into his logo and stops; cursors fade in on their pages), and takes a
 // picture only after fonts and images are ready and two frames in a row come out identical.
 test.skip(!process.env.SITE_SHOTS, 'SITE_SHOTS=1 only');
-test.use({ timezoneId: 'America/New_York', locale: 'en-US', colorScheme: 'dark', reducedMotion: 'reduce', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+// SITE_SHOTS_SCHEME=light takes the pictures in the app's light appearance (the site is light paper since December 20, 2026).
+const scheme = process.env.SITE_SHOTS_SCHEME === 'light' ? 'light' : 'dark';
+test.use({ timezoneId: 'America/New_York', locale: 'en-US', colorScheme: scheme, reducedMotion: 'reduce', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 
 const out = process.env.SITE_SHOTS_OUT ?? '/tmp/taurus-site-shots';
 const now = new Date('2026-11-03T09:48:00-05:00');
@@ -38,7 +40,7 @@ const section = (sources: string[]) => ({ live: true, sources, errors: [] as str
 
 const dashboard = {
   generatedAt: iso(-1), briefBy: 'Claude',
-  brief: 'Dana needs your call on the board seat before Northgate at 10:00. Recovery 64%.',
+  brief: 'Dana needs your call on the board seat before the investor call at 10:00. Recovery 64%.',
   needs: [
     { id: 'n1', title: 'Term sheet redlines: board seat clause needs your call', who: 'Dana Whitfield', from: 'dana@example.com', detail: 'They accepted the valuation. Open item is the independent seat.', source: 'Gmail', at: iso(-38), vip: true, url: 'https://mail.example.com/1' },
     { id: 'n2', title: 'Can you approve the Q4 hiring plan before 3?', who: 'Priya Raman', detail: '#leadership', source: 'Slack', at: iso(-52) },
@@ -46,7 +48,7 @@ const dashboard = {
   ],
   schedule: [
     { id: 'e1', title: 'Leadership sync', start: at('08:30'), end: at('09:00'), source: 'Google Calendar' },
-    { id: 'e2', title: 'Investor call: Northgate Capital', start: at('10:00'), end: at('10:45'), joinUrl: 'https://meet.example.com/northgate', source: 'Google Calendar' },
+    { id: 'e2', title: 'Investor call', start: at('10:00'), end: at('10:45'), joinUrl: 'https://meet.example.com/investors', source: 'Google Calendar' },
     { id: 'e3', title: 'Board prep', start: at('13:00'), end: at('14:00'), location: 'Room 4', source: 'Outlook' },
     { id: 'e4', title: '1:1 with Priya', start: at('15:30'), end: at('16:00'), source: 'Google Calendar' },
   ],
@@ -65,7 +67,7 @@ const history = { sample: false, days: Array.from({ length: 30 }, (_, i) => ({ d
 const prefs = {
   tint: 'graphite', ambient: true, taurus: true,
   profile: { name: '', tone: 'witty', greet: true, large: false },
-  background: { kind: 'field', color: '#14161B', dim: 0, blur: 0, daylight: true },
+  background: { kind: 'field', color: scheme === 'light' ? '#F4F2EC' : '#14161B', dim: 0, blur: 0, daylight: true },
   people: [{ id: 'p1', name: 'Sam Okafor', everyDays: 14 }],
   todos: [{ id: 't1', text: 'Send the board deck to Dana', done: false, at: iso(-60) }, { id: 't2', text: 'Book flights for the offsite', done: false, at: iso(-30) }],
   boards: [{ id: 'home', name: 'Home', widgets: [{ id: 'w1', type: 'brief', size: 'wide' }, { id: 'w2', type: 'needs', size: 'tall' }, { id: 'w3', type: 'schedule', size: 'tall' }] }],
@@ -84,7 +86,7 @@ const lunch = {
   caution: 'No delivery app lets Taurus place an order. Approving opens DoorDash at Larkspur Kitchen, where you check the final total and tap Place order.',
   open: 'https://www.doordash.com/', editable: false, from: 'talk', createdAt: at('09:47'), expiresAt: at('09:57'), state: 'pending', digest: 'digest-lunch',
 };
-const ring = { id: '6f1c1d2e-0000-4000-8000-000000000001', title: 'Investor call: Northgate Capital', detail: 'Starts in 10 minutes.', reason: 'meeting', at: ringTime.toISOString(), state: 'ringing', channels: ['2 open screens'], url: 'https://meet.example.com/northgate' };
+const ring = { id: '6f1c1d2e-0000-4000-8000-000000000001', title: 'Investor call', detail: 'Starts in 10 minutes.', reason: 'meeting', at: ringTime.toISOString(), state: 'ringing', channels: ['2 open screens'], url: 'https://meet.example.com/investors' };
 
 // What Taurus did this morning (apps/server/src/activity.ts), for the Status window and the Bots page.
 const morning = [
@@ -146,7 +148,7 @@ const madeBots = [
 const hubs = ['Me', 'Personality', 'Career', 'Projects', 'School', 'Friends', 'Family', 'Hobbies'];
 const brainNotes: [string, string][] = [
   ['How I like to work', 'Personality'], ['Writing style', 'Personality'],
-  ['Northgate Capital', 'Career'], ['Term sheet', 'Career'], ['Dana Whitfield', 'Career'], ['Board', 'Career'],
+  ['Investors', 'Career'], ['Term sheet', 'Career'], ['Dana Whitfield', 'Career'], ['Board', 'Career'],
   ['Checkout redesign', 'Projects'], ['Q4 hiring plan', 'Projects'], ['Offsite', 'Projects'],
   ['Spanish lessons', 'School'], ['Statistics course', 'School'],
   ['Sam Okafor', 'Friends'], ['Priya Raman', 'Friends'], ['Book club', 'Friends'],
@@ -165,7 +167,7 @@ const brainGraph = {
     ...hubs.filter(t => t !== 'Me').map(t => ({ source: t, target: 'Me' })),
     ...brainNotes.map(([t, up]) => ({ source: t, target: up })),
     ...brainFiles.map(([f, up]) => ({ source: up, target: `file:${f}` })),
-    { source: 'Dana Whitfield', target: 'Northgate Capital' }, { source: 'Term sheet', target: 'Northgate Capital' }, { source: 'Board', target: 'Term sheet' },
+    { source: 'Dana Whitfield', target: 'Investors' }, { source: 'Term sheet', target: 'Investors' }, { source: 'Board', target: 'Term sheet' },
     { source: 'Priya Raman', target: 'Q4 hiring plan' }, { source: 'Offsite', target: 'Lisbon' }, { source: 'Sam Okafor', target: 'Climbing' },
   ],
 };
@@ -174,7 +176,7 @@ const brainMemory = {
   picker: true, sharing: { on: false, url: 'http://127.0.0.1:8787/mcp', uses: 0 },
   core: [{ id: 'c-0a1b2c3d', text: 'Never book meetings before 9', kind: 'rule', at: iso(-900) }, { id: 'c-1a2b3c4d', text: 'Runs the company with Priya and Marcus', kind: 'fact', at: iso(-800) }],
   used: 68, budget: 3000, facts: 61, chars: 7480, report: '',
-  stats: { questions: 9, factsSent: 31, charsSent: 2650, charsAll: 67320, last: { at: iso(-2), asked: 'what did dana ask for', facts: [{ id: 'Dana Whitfield#0', text: 'Partner at Northgate Capital. Prefers short emails.', from: 'note', where: 'Dana Whitfield' }], pool: 61, poolChars: 7480, sentChars: 52 } },
+  stats: { questions: 9, factsSent: 31, charsSent: 2650, charsAll: 67320, last: { at: iso(-2), asked: 'what did dana ask for', facts: [{ id: 'Dana Whitfield#0', text: 'Leads the investors on the round. Prefers short emails.', from: 'note', where: 'Dana Whitfield' }], pool: 61, poolChars: 7480, sentChars: 52 } },
 };
 
 // Taurus's voices (apps/server/src/speech.ts), with the natural voice on and downloaded.
@@ -201,12 +203,12 @@ async function answer(page: Page, scene: Scene = {}) {
   // draws), and every picture shows minutes only. picture() checks the minute hasn't turned.
   await page.clock.install({ time: scene.clock ?? now });
   // How the app reads its own settings: dark, slate, the compact rail, Calendar on the right, the voice switches on.
-  await page.addInitScript(([bots, hears]) => {
+  await page.addInitScript(([bots, hears, look]) => {
     try {
       const keep = localStorage.getItem('taurus-onboarded');
       localStorage.clear();
       localStorage.setItem('taurus-onboarded', keep ?? '1');
-      localStorage.setItem('taurus-appearance', 'dark');
+      localStorage.setItem('taurus-appearance', look);
       localStorage.setItem('taurus-palette', 'slate');
       localStorage.setItem('taurus-rail-expanded', 'false');
       localStorage.setItem('taurus-deck-panel', JSON.stringify('schedule'));
@@ -221,7 +223,7 @@ async function answer(page: Page, scene: Scene = {}) {
     Object.assign(window, { SpeechRecognition: Deaf, webkitSpeechRecognition: Deaf });
     // The double clap only measures loudness; with no microphone here it simply stays quiet.
     if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('No microphone in the picture set', 'NotAllowedError'));
-  }, [madeBots, scene.hears ?? false] as const);
+  }, [madeBots, scene.hears ?? false, scheme] as const);
   // Nothing leaves this machine: anything not on the dev server is refused.
   await page.route(url => url.hostname !== '127.0.0.1' && url.hostname !== 'localhost', r => r.abort());
   // Registered first, so matched last: anything not answered below is a 404, never the real server.
@@ -249,6 +251,8 @@ async function answer(page: Page, scene: Scene = {}) {
   await page.route('**/api/brain', r => r.fulfill({ json: { graph: brainGraph, suggestions: [{ id: 's-0a1b2c3d', fact: 'Prefers investor calls before noon', note: 'How I like to work', at: iso(-6) }], added: 0, folder: '~/.taurus/brain' } }));
   await page.route('**/api/brain/note?**', r => r.fulfill({ json: { note: brainNote(new URL(r.request().url()).searchParams.get('title') ?? '') } }));
   await page.route('**/api/brain/memory', r => r.fulfill({ json: brainMemory }));
+  // The Brain's portrait (December 19, 2026): none written yet for the sample founder.
+  await page.route('**/api/portrait', r => r.fulfill({ json: { portrait: null, facts: 0 } }));
   return {
     missed,
     swarmDone: () => expect.poll(() => served, { message: 'every stage of the lamp job was streamed' }).toBeGreaterThanOrEqual(stages.length),
@@ -366,7 +370,7 @@ test('brain: the map of plain notes', async ({ page }) => {
   const { missed } = await answer(page, { hears: true });
   await page.goto('/#brain');
   await expect(page.getByRole('heading', { name: 'Brain', level: 1 })).toBeVisible();
-  await expect(page.getByRole('img', { name: /^Brain graph: 27 notes and 3 files/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Brain graph: 27 notes, \d+ facts and 3 files/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Taurus learned one thing. Add it to your Brain?' })).toBeVisible();
   await picture(page, 'brain', missed);
 });

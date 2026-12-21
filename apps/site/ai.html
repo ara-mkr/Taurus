@@ -3,40 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI — Taurus</title>
-<meta name="description" content="Which AI models Taurus can use, what stays on your Mac, and what leaves with each question.">
+<title>AI models — Taurus</title>
+<meta name="description" content="Use free models on OpenRouter, a plan you already pay for, your own API key, or a local model with Ollama. Nothing goes to an AI you didn’t pick.">
+<meta property="og:site_name" content="Taurus">
+<meta property="og:title" content="AI models — Taurus">
+<meta property="og:description" content="Use free models on OpenRouter, a plan you already pay for, your own API key, or a local model with Ollama. Nothing goes to an AI you didn’t pick.">
+<meta property="og:type" content="website">
+<!-- OWNER: once the site has its domain, make og:image absolute (https://YOUR-DOMAIN/og.png) so link previews load it. -->
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The word Taurus sketched in pen, with Taurus the bull asleep on the T and small coloured bulls on the letters.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FBFAF6">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/CourierPrime-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/Caveat-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/MonaSansVF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pen.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="site-header">
-  <div class="wrap header-in">
-    <a class="brand" href="index.html" aria-label="Taurus, home">
-      <svg class="brand-mark" viewBox="455 738 1138 857" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M477 760A547 547 0 0 0 1571 760L1449 760A425 425 0 0 1 599 760Z" stroke="currentColor" stroke-width="24" stroke-linejoin="round"/><path d="M543 1301H647A133 133 0 0 1 780 1434V1525A57 57 0 0 1 683 1563L507 1394A54 54 0 0 1 543 1301Z"/><path d="M1505 1301H1401A133 133 0 0 0 1268 1434V1525A57 57 0 0 0 1365 1563L1541 1394A54 54 0 0 0 1505 1301Z"/></g></svg>
-      <span>Taurus</span>
-    </a>
-    <nav class="site-nav" aria-label="Primary">
-      <a href="index.html">Home</a>
-      <a href="features.html">Features</a>
-      <a href="pricing.html">Pricing</a>
-      <a href="connections.html">Connections</a>
-      <a href="ai.html" aria-current="page">AI</a>
-      <a href="iphone.html">iPhone</a>
+  <div class="header-in">
+    <nav class="nav-box nav-main" aria-label="Primary">
+      <a class="brand-link" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="99" height="22" alt="Taurus"></a>
+      <span class="nav-divider" aria-hidden="true"></span>
+      <div class="nav-links site-nav">
+        <div class="has-menu">
+          <a href="features.html">Features</a>
+          <div class="mega" role="group" aria-label="Features">
+            <div class="mega-col">
+              <p class="mega-title">What Taurus does</p>
+              <div class="mega-grid">
+            <a href="features/approvals.html"><i class="ico c-butter"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-approvals"/></svg></i><span><b>Approvals</b>Every message waits for your yes</span></a>
+            <a href="features/mail-and-calendar.html"><i class="ico c-sky"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-calendar"/></svg></i><span><b>Mail and calendar</b>Inbox, meetings and heads-ups</span></a>
+            <a href="features/brief-and-todos.html"><i class="ico c-peach"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-brief"/></svg></i><span><b>Morning brief</b>A brief at 8:00 and one to-do list</span></a>
+            <a href="features/bots.html"><i class="ico c-lilac"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-bots"/></svg></i><span><b>Bots</b>Bots with their own jobs</span></a>
+            <a href="features/helpers.html"><i class="ico c-mint"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-helpers"/></svg></i><span><b>Helpers</b>Big jobs split across helpers</span></a>
+            <a href="features/voice.html"><i class="ico c-rose"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-voice"/></svg></i><span><b>Voice</b>Say “Hey Taurus”</span></a>
+            <a href="features/lens.html"><i class="ico c-teal"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-lens"/></svg></i><span><b>Lens</b>Colour, pulse and codes</span></a>
+            <a href="features/brain.html"><i class="ico c-lilac"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-brain"/></svg></i><span><b>Brain</b>Notes you can open</span></a>
+            <a href="features/phone.html"><i class="ico c-rose"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-rings"/></svg></i><span><b>Rings and phone</b>He rings when it can’t wait</span></a>
+              </div>
+            </div>
+            <div class="mega-col mega-side">
+              <p class="mega-title">Platform</p>
+            <a href="connections.html"><i class="ico c-peach"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-connections"/></svg></i><span><b>Connections</b>172 apps, plus Composio</span></a>
+            <a href="ai.html"><i class="ico c-sky"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-ai"/></svg></i><span><b>AI models</b>Your AI, your keys, or local</span></a>
+            <a href="iphone.html"><i class="ico c-mint"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-iphone"/></svg></i><span><b>iPhone</b>Approvals and rings</span></a>
+            <a href="download.html"><i class="ico c-butter"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-download"/></svg></i><span><b>Download</b>Taurus for Mac</span></a>
+            </div>
+          </div>
+        </div>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="features/privacy.html">Privacy</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="download.html">Download</a>
+      </div>
     </nav>
-    <div class="header-actions">
-      <a class="btn btn-small" href="download.html">Download for Mac</a>
+    <div class="nav-right">
+      <div class="nav-box">
+        <a class="nav-signin" href="signin.html">Sign in</a>
+        <a class="btn btn-small" href="waitlist.html">Sign up</a>
+      </div>
+      <details class="nav-box nav-menu">
+        <summary>Menu</summary>
+        <nav class="nav-menu-panel" aria-label="Menu">
+          <a href="index.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-home"/></svg>Home</a>
+          <a href="features.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-approvals"/></svg>Features</a>
+          <a href="enterprise.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-enterprise"/></svg>Enterprise</a>
+          <a href="features/privacy.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-privacy"/></svg>Privacy</a>
+          <a href="pricing.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-tag-price"/></svg>Pricing</a>
+          <a href="connections.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-connections"/></svg>Connections</a>
+          <a href="download.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-download"/></svg>Download</a>
+          <a href="signin.html"><svg aria-hidden="true" focusable="false"><use href="icons.svg#i-user"/></svg>Sign in</a>
+        </nav>
+      </details>
     </div>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
-  <section class="page-head">
+  <section class="page-head reveal">
     <div class="wrap split">
       <div>
         <h1>AI models</h1>
@@ -49,7 +100,7 @@
   </section>
 
   <!-- VERIFY: provider list and default model IDs read from apps/server/src/ai.ts and apps/server/src/speed.ts -->
-  <section class="page-section" aria-labelledby="stays-title">
+  <section class="page-section reveal" aria-labelledby="stays-title">
     <div class="wrap">
       <h2 id="stays-title">What stays on your Mac, and what leaves</h2>
       <dl class="ledger">
@@ -63,23 +114,23 @@
     </div>
   </section>
 
-  <section class="page-section" aria-labelledby="free-title">
+  <section class="page-section reveal" aria-labelledby="free-title">
     <div class="wrap">
       <h2 id="free-title">Start free</h2>
       <div class="ai-grid">
-        <article class="slip ai-slip">
+        <article class="slip ai-slip lift">
           <h3>Taurus (OpenRouter free)</h3>
           <p class="ai-maker">OpenRouter</p>
           <p>Free models through your own free OpenRouter account, signed in with OAuth PKCE to localhost. Quick asks pick whichever free model has been fastest lately.</p>
           <p class="ai-model">Nemotron 3 Ultra, Nemotron 3.5 Lightning, Nemotron 3.5 Super VL, Gemma 4 31B IT</p>
         </article>
-        <article class="slip ai-slip">
+        <article class="slip ai-slip lift">
           <h3>Ollama</h3>
           <p class="ai-maker">On this Mac</p>
           <p>Runs a model locally on your Mac. Nothing leaves it. Install Ollama and pull a model first.</p>
           <p class="ai-model">Default placeholder: llama3.2</p>
         </article>
-        <article class="slip ai-slip">
+        <article class="slip ai-slip lift">
           <h3>Any OpenAI-compatible AI</h3>
           <p class="ai-maker">Custom endpoint</p>
           <p>Any service with a /chat/completions endpoint, including LM Studio, vLLM, Fireworks and Azure.</p>
@@ -89,33 +140,33 @@
     </div>
   </section>
 
-  <section class="page-section" aria-labelledby="plans-title">
+  <section class="page-section reveal" aria-labelledby="plans-title">
     <div class="wrap">
       <h2 id="plans-title">Plans you already pay for</h2>
       <p class="section-intro">Claude, ChatGPT and Gemini plans run through each company’s official command-line app on your Mac with no shell. Kimi and GLM use your plan key. Taurus counts the usage it sends locally.</p>
       <div class="ai-grid">
-        <article class="slip ai-slip">
+        <article class="slip ai-slip lift">
           <h3>Claude plan</h3>
           <p class="ai-maker">Anthropic · Claude Code</p>
           <p>Claude Pro or Max through Claude Code signed in on this Mac. Taurus runs it with its tools off.</p>
         </article>
-        <article class="slip ai-slip">
+        <article class="slip ai-slip lift">
           <h3>ChatGPT plan</h3>
           <p class="ai-maker">OpenAI · Codex</p>
           <p>ChatGPT Plus or Pro through Codex signed in on this Mac. Taurus runs it in its read-only sandbox.</p>
         </article>
-        <article class="slip ai-slip">
+        <article class="slip ai-slip lift">
           <h3>Gemini plan</h3>
           <p class="ai-maker">Google · Gemini CLI</p>
           <p>Your Google AI plan through Gemini CLI signed in on this Mac. Taurus runs it in plan mode, which changes nothing.</p>
         </article>
-        <article class="slip ai-slip">
+        <article class="slip ai-slip lift">
           <h3>Kimi plan</h3>
           <p class="ai-maker">Moonshot AI</p>
           <p>Paste your Kimi For Coding plan key. Counts against the plan, not pay-as-you-go.</p>
           <p class="ai-model">Fallback: kimi-for-coding</p>
         </article>
-        <article class="slip ai-slip">
+        <article class="slip ai-slip lift">
           <h3>GLM plan</h3>
           <p class="ai-maker">Z.ai</p>
           <p>Paste your GLM Coding Plan key from Z.ai. Counts against the plan, not pay-as-you-go.</p>
@@ -125,7 +176,7 @@
     </div>
   </section>
 
-  <section class="page-section" aria-labelledby="keys-title">
+  <section class="page-section reveal" aria-labelledby="keys-title">
     <div class="wrap">
       <h2 id="keys-title">Or paste your own API key</h2>
       <p class="section-intro">Keys stay in your local Taurus folder, never in the repo or logs. Each provider bills you directly under your own account.</p>
@@ -158,42 +209,40 @@
 
 <footer class="site-footer">
   <div class="wrap">
-    <img class="footer-wordmark" src="pen/footer-wordmark.webp" width="1179" height="538" loading="lazy" decoding="async" onerror="this.remove()" alt="TAURUS sketched in large block letters with Taurus asleep on top under a crescent moon and small coloured Taurus bots living inside the letters.">
-    <div class="footer-cols">
-      <div>
-        <h2>Product</h2>
-        <ul>
-          <li><a href="features.html">Features</a></li>
-          <li><a href="pricing.html">Pricing</a></li>
-          <li><a href="download.html">Download</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Connect</h2>
-        <ul>
-          <li><a href="connections.html">Connections</a></li>
-          <li><a href="ai.html">AI</a></li>
-          <li><a href="iphone.html">iPhone</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Taurus</h2>
-        <ul>
-          <li><a href="README.md">README</a></li>
-          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
-          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Legal</h2>
-        <ul>
-          <li><a href="index.html#privacy">Privacy</a></li>
-          <li><a href="index.html#privacy">What Taurus won’t do</a></li>
-          <li><a href="download.html">Private testing</a></li>
-        </ul>
+    <div class="footer-top">
+      <a class="footer-brand" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="126" height="28" alt="Taurus"></a>
+      <div class="footer-cols">
+        <div>
+          <h2>Product</h2>
+          <ul>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="connections.html">Connections</a></li>
+            <li><a href="iphone.html">iPhone</a></li>
+            <li><a href="ai.html">AI models</a></li>
+            <li><a href="download.html">Download</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Company</h2>
+          <ul>
+            <li><a href="enterprise.html">Enterprise</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+            <li><a href="waitlist.html">Join the waitlist</a></li>
+            <li><a href="waitlist.html#contact">Contact us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Legal</h2>
+          <ul>
+            <li><a href="features/privacy.html">Privacy</a></li>
+            <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
+            <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
+          </ul>
+        </div>
       </div>
     </div>
-    <p class="footer-base">Taurus is a personal build in private testing.</p>
+    <p class="footer-base">© 2026 Taurus. The AI chief of staff you don’t have to babysit.</p>
+    <img class="footer-wordmark" src="pen/footer-wordmark.webp" srcset="pen/footer-wordmark.webp 1x, pen/footer-wordmark@2x.webp 2x" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
   </div>
 </footer>
 
