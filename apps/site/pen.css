@@ -3298,3 +3298,6 @@ strong { font-weight: 620; }
 
 .mega a .ico { width: 40px; height: 40px; border-radius: 11px; }
 .mega a .ico svg { width: 26px; height: 26px; }
+
+.mega { grid-template-columns: minmax(0, 1fr) 270px; width: 860px; }
+.mega a span { min-width: 0; overflow-wrap: anywhere; }
