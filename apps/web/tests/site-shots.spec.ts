@@ -25,7 +25,9 @@ import { join } from 'node:path';
 // it, runs with Reduce Motion (Taurus settles into his logo and stops; cursors fade in on their pages), and takes a
 // picture only after fonts and images are ready and two frames in a row come out identical.
 test.skip(!process.env.SITE_SHOTS, 'SITE_SHOTS=1 only');
-test.use({ timezoneId: 'America/New_York', locale: 'en-US', colorScheme: 'dark', reducedMotion: 'reduce', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+// SITE_SHOTS_SCHEME=light takes the pictures in the app's light appearance (the site is light paper since December 20, 2026).
+const scheme = process.env.SITE_SHOTS_SCHEME === 'light' ? 'light' : 'dark';
+test.use({ timezoneId: 'America/New_York', locale: 'en-US', colorScheme: scheme, reducedMotion: 'reduce', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 
 const out = process.env.SITE_SHOTS_OUT ?? '/tmp/taurus-site-shots';
 const now = new Date('2026-11-03T09:48:00-05:00');
@@ -65,7 +67,7 @@ const history = { sample: false, days: Array.from({ length: 30 }, (_, i) => ({ d
 const prefs = {
   tint: 'graphite', ambient: true, taurus: true,
   profile: { name: '', tone: 'witty', greet: true, large: false },
-  background: { kind: 'field', color: '#14161B', dim: 0, blur: 0, daylight: true },
+  background: { kind: 'field', color: scheme === 'light' ? '#F4F2EC' : '#14161B', dim: 0, blur: 0, daylight: true },
   people: [{ id: 'p1', name: 'Sam Okafor', everyDays: 14 }],
   todos: [{ id: 't1', text: 'Send the board deck to Dana', done: false, at: iso(-60) }, { id: 't2', text: 'Book flights for the offsite', done: false, at: iso(-30) }],
   boards: [{ id: 'home', name: 'Home', widgets: [{ id: 'w1', type: 'brief', size: 'wide' }, { id: 'w2', type: 'needs', size: 'tall' }, { id: 'w3', type: 'schedule', size: 'tall' }] }],
@@ -201,12 +203,12 @@ async function answer(page: Page, scene: Scene = {}) {
   // draws), and every picture shows minutes only. picture() checks the minute hasn't turned.
   await page.clock.install({ time: scene.clock ?? now });
   // How the app reads its own settings: dark, slate, the compact rail, Calendar on the right, the voice switches on.
-  await page.addInitScript(([bots, hears]) => {
+  await page.addInitScript(([bots, hears, look]) => {
     try {
       const keep = localStorage.getItem('taurus-onboarded');
       localStorage.clear();
       localStorage.setItem('taurus-onboarded', keep ?? '1');
-      localStorage.setItem('taurus-appearance', 'dark');
+      localStorage.setItem('taurus-appearance', look);
       localStorage.setItem('taurus-palette', 'slate');
       localStorage.setItem('taurus-rail-expanded', 'false');
       localStorage.setItem('taurus-deck-panel', JSON.stringify('schedule'));
@@ -221,7 +223,7 @@ async function answer(page: Page, scene: Scene = {}) {
     Object.assign(window, { SpeechRecognition: Deaf, webkitSpeechRecognition: Deaf });
     // The double clap only measures loudness; with no microphone here it simply stays quiet.
     if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('No microphone in the picture set', 'NotAllowedError'));
-  }, [madeBots, scene.hears ?? false] as const);
+  }, [madeBots, scene.hears ?? false, scheme] as const);
   // Nothing leaves this machine: anything not on the dev server is refused.
   await page.route(url => url.hostname !== '127.0.0.1' && url.hostname !== 'localhost', r => r.abort());
   // Registered first, so matched last: anything not answered below is a 404, never the real server.
