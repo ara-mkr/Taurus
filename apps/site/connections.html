@@ -28,17 +28,42 @@
 
 <header class="site-header">
   <div class="header-in">
-    <div class="nav-left">
-      <a class="nav-box brand-box" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="99" height="22" alt="Taurus"></a>
-      <nav class="nav-box nav-links-box site-nav" aria-label="Primary">
-        <a href="features.html">Features</a>
+    <nav class="nav-box nav-main" aria-label="Primary">
+      <a class="brand-link" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="99" height="22" alt="Taurus"></a>
+      <span class="nav-divider" aria-hidden="true"></span>
+      <div class="nav-links site-nav">
+        <div class="has-menu">
+          <a href="features.html">Features</a>
+          <div class="mega" role="group" aria-label="Features">
+            <div class="mega-col">
+              <p class="mega-title">What Taurus does</p>
+              <div class="mega-grid">
+            <a href="features/approvals.html"><i class="c-butter"></i><span><b>Approvals</b>Every message waits for your yes</span></a>
+            <a href="features/mail-and-calendar.html"><i class="c-sky"></i><span><b>Mail and calendar</b>Inbox, meetings and heads-ups</span></a>
+            <a href="features/brief-and-todos.html"><i class="c-peach"></i><span><b>Morning brief</b>A brief at 8:00 and one to-do list</span></a>
+            <a href="features/bots.html"><i class="c-lilac"></i><span><b>Bots</b>Bots with their own jobs</span></a>
+            <a href="features/helpers.html"><i class="c-mint"></i><span><b>Helpers</b>Big jobs split across helpers</span></a>
+            <a href="features/voice.html"><i class="c-rose"></i><span><b>Voice</b>Say “Hey Taurus”</span></a>
+            <a href="features/lens.html"><i class="c-teal"></i><span><b>Lens</b>Colour, pulse and codes</span></a>
+            <a href="features/brain.html"><i class="c-lilac"></i><span><b>Brain</b>Notes you can open</span></a>
+            <a href="features/phone.html"><i class="c-rose"></i><span><b>Rings and phone</b>He rings when it can’t wait</span></a>
+              </div>
+            </div>
+            <div class="mega-col mega-side">
+              <p class="mega-title">Platform</p>
+            <a href="connections.html"><span><b>Connections</b>172 apps, plus Composio</span></a>
+            <a href="ai.html"><span><b>AI models</b>Your AI, your keys, or local</span></a>
+            <a href="iphone.html"><span><b>iPhone</b>Approvals and rings in your pocket</span></a>
+            <a href="download.html"><span><b>Download</b>Taurus for Mac</span></a>
+            </div>
+          </div>
+        </div>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="features/privacy.html">Privacy</a>
         <a href="pricing.html">Pricing</a>
-        <a href="connections.html" aria-current="page">Connections</a>
-        <a href="ai.html">AI</a>
-        <a href="iphone.html">iPhone</a>
         <a href="download.html">Download</a>
-      </nav>
-    </div>
+      </div>
+    </nav>
     <div class="nav-right">
       <div class="nav-box">
         <a class="nav-signin" href="signin.html">Sign in</a>
@@ -49,10 +74,10 @@
         <nav class="nav-menu-panel" aria-label="Menu">
           <a href="index.html">Home</a>
           <a href="features.html">Features</a>
+          <a href="enterprise.html">Enterprise</a>
+          <a href="features/privacy.html">Privacy</a>
           <a href="pricing.html">Pricing</a>
           <a href="connections.html">Connections</a>
-          <a href="ai.html">AI</a>
-          <a href="iphone.html">iPhone</a>
           <a href="download.html">Download</a>
           <a href="signin.html">Sign in</a>
         </nav>
@@ -211,42 +236,40 @@
 
 <footer class="site-footer">
   <div class="wrap">
-    <img class="footer-wordmark" src="pen/footer-wordmark.webp" srcset="pen/footer-wordmark.webp 1x, pen/footer-wordmark@2x.webp 2x" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
-    <div class="footer-cols">
-      <div>
-        <h2>Product</h2>
-        <ul>
-          <li><a href="features.html">Features</a></li>
-          <li><a href="pricing.html">Pricing</a></li>
-          <li><a href="download.html">Download</a></li>
-          <li><a href="iphone.html">iPhone</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Connect</h2>
-        <ul>
-          <li><a href="connections.html">Connections</a></li>
-          <li><a href="ai.html">AI models</a></li>
-          <li><a href="features/voice.html">Voice</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Company</h2>
-        <ul>
-          <li><a href="waitlist.html">Join the waitlist</a></li>
-          <li><a href="waitlist.html#contact">Contact us</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Legal</h2>
-        <ul>
-          <li><a href="features/privacy.html">Privacy</a></li>
-          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
-          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
-        </ul>
+    <div class="footer-top">
+      <a class="footer-brand" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="126" height="28" alt="Taurus"></a>
+      <div class="footer-cols">
+        <div>
+          <h2>Product</h2>
+          <ul>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="connections.html">Connections</a></li>
+            <li><a href="iphone.html">iPhone</a></li>
+            <li><a href="ai.html">AI models</a></li>
+            <li><a href="download.html">Download</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Company</h2>
+          <ul>
+            <li><a href="enterprise.html">Enterprise</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+            <li><a href="waitlist.html">Join the waitlist</a></li>
+            <li><a href="waitlist.html#contact">Contact us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Legal</h2>
+          <ul>
+            <li><a href="features/privacy.html">Privacy</a></li>
+            <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
+            <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
+          </ul>
+        </div>
       </div>
     </div>
-    <p class="footer-base">© 2026 Taurus. Nothing goes out without your yes.</p>
+    <p class="footer-base">© 2026 Taurus. The AI chief of staff you don’t have to babysit.</p>
+    <img class="footer-wordmark" src="pen/footer-wordmark.webp" srcset="pen/footer-wordmark.webp 1x, pen/footer-wordmark@2x.webp 2x" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
   </div>
 </footer>
 

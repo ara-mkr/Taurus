@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Taurus — A chief of staff on your Mac</title>
-<meta name="description" content="Taurus runs on your Mac, reads your mail and calendar, drafts the replies, and waits for your yes before anything goes out.">
+<title>Taurus — The AI chief of staff you don’t have to babysit</title>
+<meta name="description" content="Taurus works through your mail, calendar and apps on his own, rings you when something can’t wait, and sends nothing until you say yes. It runs on your Mac.">
 <meta property="og:site_name" content="Taurus">
-<meta property="og:title" content="Taurus — A chief of staff on your Mac">
-<meta property="og:description" content="Taurus runs on your Mac, reads your mail and calendar, drafts the replies, and waits for your yes before anything goes out.">
+<meta property="og:title" content="Taurus — The AI chief of staff you don’t have to babysit">
+<meta property="og:description" content="Taurus works through your mail, calendar and apps on his own, rings you when something can’t wait, and sends nothing until you say yes. It runs on your Mac.">
 <meta property="og:type" content="website">
 <!-- OWNER: once the site has its domain, make og:image absolute (https://YOUR-DOMAIN/og.png) so link previews load it. -->
 <meta property="og:image" content="og.png">
@@ -28,17 +28,42 @@
 
 <header class="site-header">
   <div class="header-in">
-    <div class="nav-left">
-      <a class="nav-box brand-box" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="99" height="22" alt="Taurus"></a>
-      <nav class="nav-box nav-links-box site-nav" aria-label="Primary">
-        <a href="features.html">Features</a>
+    <nav class="nav-box nav-main" aria-label="Primary">
+      <a class="brand-link" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="99" height="22" alt="Taurus"></a>
+      <span class="nav-divider" aria-hidden="true"></span>
+      <div class="nav-links site-nav">
+        <div class="has-menu">
+          <a href="features.html">Features</a>
+          <div class="mega" role="group" aria-label="Features">
+            <div class="mega-col">
+              <p class="mega-title">What Taurus does</p>
+              <div class="mega-grid">
+            <a href="features/approvals.html"><i class="c-butter"></i><span><b>Approvals</b>Every message waits for your yes</span></a>
+            <a href="features/mail-and-calendar.html"><i class="c-sky"></i><span><b>Mail and calendar</b>Inbox, meetings and heads-ups</span></a>
+            <a href="features/brief-and-todos.html"><i class="c-peach"></i><span><b>Morning brief</b>A brief at 8:00 and one to-do list</span></a>
+            <a href="features/bots.html"><i class="c-lilac"></i><span><b>Bots</b>Bots with their own jobs</span></a>
+            <a href="features/helpers.html"><i class="c-mint"></i><span><b>Helpers</b>Big jobs split across helpers</span></a>
+            <a href="features/voice.html"><i class="c-rose"></i><span><b>Voice</b>Say “Hey Taurus”</span></a>
+            <a href="features/lens.html"><i class="c-teal"></i><span><b>Lens</b>Colour, pulse and codes</span></a>
+            <a href="features/brain.html"><i class="c-lilac"></i><span><b>Brain</b>Notes you can open</span></a>
+            <a href="features/phone.html"><i class="c-rose"></i><span><b>Rings and phone</b>He rings when it can’t wait</span></a>
+              </div>
+            </div>
+            <div class="mega-col mega-side">
+              <p class="mega-title">Platform</p>
+            <a href="connections.html"><span><b>Connections</b>172 apps, plus Composio</span></a>
+            <a href="ai.html"><span><b>AI models</b>Your AI, your keys, or local</span></a>
+            <a href="iphone.html"><span><b>iPhone</b>Approvals and rings in your pocket</span></a>
+            <a href="download.html"><span><b>Download</b>Taurus for Mac</span></a>
+            </div>
+          </div>
+        </div>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="features/privacy.html">Privacy</a>
         <a href="pricing.html">Pricing</a>
-        <a href="connections.html">Connections</a>
-        <a href="ai.html">AI</a>
-        <a href="iphone.html">iPhone</a>
         <a href="download.html">Download</a>
-      </nav>
-    </div>
+      </div>
+    </nav>
     <div class="nav-right">
       <div class="nav-box">
         <a class="nav-signin" href="signin.html">Sign in</a>
@@ -49,10 +74,10 @@
         <nav class="nav-menu-panel" aria-label="Menu">
           <a href="index.html">Home</a>
           <a href="features.html">Features</a>
+          <a href="enterprise.html">Enterprise</a>
+          <a href="features/privacy.html">Privacy</a>
           <a href="pricing.html">Pricing</a>
           <a href="connections.html">Connections</a>
-          <a href="ai.html">AI</a>
-          <a href="iphone.html">iPhone</a>
           <a href="download.html">Download</a>
           <a href="signin.html">Sign in</a>
         </nav>
@@ -65,8 +90,8 @@
   <!-- Hero -->
   <section class="hero3" aria-labelledby="hero-title">
     <div class="wrap reveal">
-      <h1 id="hero-title">A chief of staff that waits for your yes.</h1>
-      <p class="lead">Taurus reads your mail and calendar, drafts the replies, rings you when something can’t wait, and sends nothing until you approve it. It runs on your Mac.</p>
+      <h1 id="hero-title">The AI chief of staff you don’t have to babysit.</h1>
+      <p class="lead">Taurus works through your mail, calendar and apps on his own: drafting replies, chasing what’s due, and ringing you when something can’t wait. Anything that leaves your Mac still waits for your yes.</p>
       <div class="hero-actions">
         <a class="btn btn-large" href="waitlist.html">Join the waitlist</a>
         <a class="btn btn-quiet btn-large" href="#how">See how it works</a>
@@ -275,22 +300,27 @@
         <p>172 direct connections and 29 more read through Composio, plus actions in any of Composio’s 1,694 apps, always with your OK.</p>
       </div>
       <div class="app-cloud reveal">
-        <span class="chip c-rose"><i></i>Gmail</span>
-        <span class="chip c-sky"><i></i>Google Calendar</span>
-        <span class="chip c-sky"><i></i>Outlook</span>
-        <span class="chip c-lilac"><i></i>Slack</span>
-        <span class="chip c-butter"><i></i>Notion</span>
-        <span class="chip c-lilac"><i></i>Linear</span>
-        <span class="chip c-mint"><i></i>GitHub</span>
-        <span class="chip c-lilac"><i></i>Stripe</span>
-        <span class="chip c-mint"><i></i>Spotify</span>
-        <span class="chip c-teal"><i></i>Canva</span>
-        <span class="chip c-sky"><i></i>Dropbox</span>
-        <span class="chip c-peach"><i></i>Figma</span>
-        <span class="chip c-butter"><i></i>WHOOP</span>
-        <span class="chip c-rose"><i></i>Oura</span>
-        <span class="chip c-peach"><i></i>Strava</span>
-        <span class="chip c-teal"><i></i>Salesforce</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z" fill="#EA4335"/></svg>Gmail</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.316 5.684H24v12.632h-5.684V5.684zM5.684 24h12.632v-5.684H5.684V24zM18.316 5.684V0H1.895A1.894 1.894 0 0 0 0 1.895v16.421h5.684V5.684h12.632zm-7.207 6.25v-.065c.272-.144.5-.349.687-.617s.279-.595.279-.982c0-.379-.099-.72-.3-1.025a2.05 2.05 0 0 0-.832-.714 2.703 2.703 0 0 0-1.197-.257c-.6 0-1.094.156-1.481.467-.386.311-.65.671-.793 1.078l1.085.452c.086-.249.224-.461.413-.633.189-.172.445-.257.767-.257.33 0 .602.088.816.264a.86.86 0 0 1 .322.703c0 .33-.12.589-.36.778-.24.19-.535.284-.886.284h-.567v1.085h.633c.407 0 .748.109 1.02.327.272.218.407.499.407.843 0 .336-.129.614-.387.832s-.565.327-.924.327c-.351 0-.651-.103-.897-.311-.248-.208-.422-.502-.521-.881l-1.096.452c.178.616.505 1.082.977 1.401.472.319.984.478 1.538.477a2.84 2.84 0 0 0 1.293-.291c.382-.193.684-.458.902-.794.218-.336.327-.72.327-1.149 0-.429-.115-.797-.344-1.105a2.067 2.067 0 0 0-.881-.689zm2.093-1.931l.602.913L15 10.045v5.744h1.187V8.446h-.827l-2.158 1.557zM22.105 0h-3.289v5.184H24V1.895A1.894 1.894 0 0 0 22.105 0zm-3.289 23.5l4.684-4.684h-4.684V23.5zM0 22.105C0 23.152.848 24 1.895 24h3.289v-5.184H0v3.289z" fill="#4285F4"/></svg>Google Calendar</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8.5" y="5" width="13.5" height="14" rx="2" fill="#28A8EA"/><path d="M8.5 7.6 15.25 12.4 22 7.6" fill="none" stroke="#0364B8" stroke-width="1.4" stroke-linejoin="round"/><rect x="2" y="6.5" width="11" height="11" rx="2.2" fill="#0078D4"/><circle cx="7.5" cy="12" r="2.8" fill="none" stroke="#FFFFFF" stroke-width="1.8"/></svg>Outlook</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8.6" y="2" width="3.4" height="9.2" rx="1.7" fill="#36C5F0"/><rect x="12.8" y="8.6" width="9.2" height="3.4" rx="1.7" fill="#2EB67D"/><rect x="12" y="12.8" width="3.4" height="9.2" rx="1.7" fill="#ECB22E"/><rect x="2" y="12" width="9.2" height="3.4" rx="1.7" fill="#E01E5A"/></svg>Slack</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z" fill="#000000"/></svg>Notion</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z" fill="#5E6AD2"/></svg>Linear</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#181717"/></svg>GitHub</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z" fill="#635BFF"/></svg>Stripe</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z" fill="#1ED760"/></svg>Spotify</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z" fill="#0061FF"/></svg>Dropbox</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.852 8.981h-4.588V0h4.588c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.491-4.49 4.491zM12.735 7.51h3.117c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-3.117V7.51zm0 1.471H8.148c-2.476 0-4.49-2.014-4.49-4.49S5.672 0 8.148 0h4.588v8.981zm-4.587-7.51c-1.665 0-3.019 1.355-3.019 3.019s1.354 3.02 3.019 3.02h3.117V1.471H8.148zm4.587 15.019H8.148c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h4.588v8.98zM8.148 8.981c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h3.117V8.981H8.148zM8.172 24c-2.489 0-4.515-2.014-4.515-4.49s2.014-4.49 4.49-4.49h4.588v4.441c0 2.503-2.047 4.539-4.563 4.539zm-.024-7.51a3.023 3.023 0 0 0-3.019 3.019c0 1.665 1.365 3.019 3.044 3.019 1.705 0 3.093-1.376 3.093-3.068v-2.97H8.148zm7.704 0h-.098c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h.098c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.49-4.49 4.49zm-.097-7.509c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h.098c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-.098z" fill="#F24E1E"/></svg>Figma</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169" fill="#FC4C02"/></svg>Strava</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.033 14.649H.743a.74.74 0 0 1-.686-.458.74.74 0 0 1 .16-.808L3.19 10.41H1.06A1.06 1.06 0 0 1 0 9.35h3.957c.301 0 .57.18.686.458a.74.74 0 0 1-.161.808L1.51 13.59h2.464c.585 0 1.06.475 1.06 1.06zM24 11.338c0-1.14-.927-2.066-2.066-2.066-.61 0-1.158.265-1.537.686a2.061 2.061 0 0 0-1.536-.686c-1.14 0-2.066.926-2.066 2.066v3.311a1.06 1.06 0 0 0 1.06-1.06v-2.251a1.004 1.004 0 0 1 2.013 0v2.251c0 .586.474 1.06 1.06 1.06v-3.311a1.004 1.004 0 0 1 2.012 0v2.251c0 .586.475 1.06 1.06 1.06zM16.265 12a2.728 2.728 0 1 1-5.457 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0zm-4.82 0a2.728 2.728 0 1 1-5.458 0 2.728 2.728 0 0 1 5.457 0zm-1.06 0a1.669 1.669 0 1 0-3.338 0 1.669 1.669 0 0 0 3.338 0z" fill="#0B5CFF"/></svg>Zoom</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.78 12.653c-2.882 0-5.22 2.336-5.22 5.22s2.338 5.22 5.22 5.22 5.22-2.34 5.22-5.22-2.336-5.22-5.22-5.22zm-13.56 0c-2.88 0-5.22 2.337-5.22 5.22s2.338 5.22 5.22 5.22 5.22-2.338 5.22-5.22-2.336-5.22-5.22-5.22zm12-6.525c0 2.883-2.337 5.22-5.22 5.22-2.882 0-5.22-2.337-5.22-5.22 0-2.88 2.338-5.22 5.22-5.22 2.883 0 5.22 2.34 5.22 5.22z" fill="#F06A6A"/></svg>Asana</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.147 0H2.853A2.86 2.86 0 000 2.853v18.294A2.86 2.86 0 002.853 24h18.294A2.86 2.86 0 0024 21.147V2.853A2.86 2.86 0 0021.147 0zM10.34 17.287a.953.953 0 01-.953.953h-4a.954.954 0 01-.954-.953V5.38a.953.953 0 01.954-.953h4a.954.954 0 01.953.953zm9.233-5.467a.944.944 0 01-.953.947h-4a.947.947 0 01-.953-.947V5.38a.953.953 0 01.953-.953h4a.954.954 0 01.953.953z" fill="#0052CC"/></svg>Trello</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.337 23.979l7.216-1.561s-2.604-17.613-2.625-17.73c-.018-.116-.114-.192-.211-.192s-1.929-.136-1.929-.136-1.275-1.274-1.439-1.411c-.045-.037-.075-.057-.121-.074l-.914 21.104h.023zM11.71 11.305s-.81-.424-1.774-.424c-1.447 0-1.504.906-1.504 1.141 0 1.232 3.24 1.715 3.24 4.629 0 2.295-1.44 3.76-3.406 3.76-2.354 0-3.54-1.465-3.54-1.465l.646-2.086s1.245 1.066 2.28 1.066c.675 0 .975-.545.975-.932 0-1.619-2.654-1.694-2.654-4.359-.034-2.237 1.571-4.416 4.827-4.416 1.257 0 1.875.361 1.875.361l-.945 2.715-.02.01zM11.17.83c.136 0 .271.038.405.135-.984.465-2.064 1.639-2.508 3.992-.656.213-1.293.405-1.889.578C7.697 3.75 8.951.84 11.17.84V.83zm1.235 2.949v.135c-.754.232-1.583.484-2.394.736.466-1.777 1.333-2.645 2.085-2.971.193.501.309 1.176.309 2.1zm.539-2.234c.694.074 1.141.867 1.429 1.755-.349.114-.735.231-1.158.366v-.252c0-.752-.096-1.371-.271-1.871v.002zm2.992 1.289c-.02 0-.06.021-.078.021s-.289.075-.714.21c-.423-1.233-1.176-2.37-2.508-2.37h-.115C12.135.209 11.669 0 11.265 0 8.159 0 6.675 3.877 6.21 5.846c-1.194.365-2.063.636-2.16.674-.675.213-.694.232-.772.87-.075.462-1.83 14.063-1.83 14.063L15.009 24l.927-21.166z" fill="#7AB55C"/></svg>Shopify</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z" fill="#FF7A59"/></svg>HubSpot</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.992 1.966c-.434 0-.87.086-1.28.257L1.779 5.917c-.503.208-.49.908.012 1.116l8.982 3.558a3.266 3.266 0 0 0 2.454 0l8.982-3.558c.503-.196.503-.908.012-1.116l-8.957-3.694a3.255 3.255 0 0 0-1.272-.257zM23.4 8.056a.589.589 0 0 0-.222.045l-10.012 3.877a.612.612 0 0 0-.38.564v8.896a.6.6 0 0 0 .821.552L23.62 18.1a.583.583 0 0 0 .38-.551V8.653a.6.6 0 0 0-.6-.596zM.676 8.095a.644.644 0 0 0-.48.19C.086 8.396 0 8.53 0 8.69v8.355c0 .442.515.737.908.54l6.27-3.006.307-.147 2.969-1.436c.466-.22.43-.908-.061-1.092L.883 8.138a.57.57 0 0 0-.207-.044z" fill="#18BFFF"/></svg>Airtable</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z" fill="#0052CC"/></svg>Jira</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" fill="#5865F2"/></svg>Discord</span>
+        <span class="app"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 0H3C1.35 0 0 1.35 0 3v3.858s3.854 2.24 4.098 2.38c.31.18.694.177 1.004 0 .26-.147 8.02-4.608 8.136-4.675.279-.161.58-.107.748-.01.164.097.606.348.84.48.232.134.221.502.013.622l-9.712 5.59c-.346.2-.69.204-1.048.002C3.478 10.907.998 9.463 0 8.882v2.02l4.098 2.38c.31.18.694.177 1.004 0 .26-.147 8.02-4.609 8.136-4.676.279-.16.58-.106.748-.008.164.096.606.347.84.48.232.133.221.5.013.62-.208.121-9.288 5.346-9.712 5.59-.346.2-.69.205-1.048.002C3.478 14.951.998 13.506 0 12.926v2.02l4.098 2.38c.31.18.694.177 1.004 0 .26-.147 8.02-4.609 8.136-4.676.279-.16.58-.106.748-.009.164.097.606.348.84.48.232.133.221.502.013.622l-9.712 5.59c-.346.199-.69.204-1.048.001C3.478 18.994.998 17.55 0 16.97V21c0 1.65 1.35 3 3 3h18c1.65 0 3-1.35 3-3V3c0-1.65-1.35-3-3-3z" fill="#E44332"/></svg>Todoist</span>
       </div>
       <p class="reveal" style="margin-top:28px"><a class="btn btn-quiet" href="connections.html">See all connections</a></p>
     </div>
@@ -391,42 +421,40 @@
 
 <footer class="site-footer">
   <div class="wrap">
-    <img class="footer-wordmark" src="pen/footer-wordmark.webp" srcset="pen/footer-wordmark.webp 1x, pen/footer-wordmark@2x.webp 2x" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
-    <div class="footer-cols">
-      <div>
-        <h2>Product</h2>
-        <ul>
-          <li><a href="features.html">Features</a></li>
-          <li><a href="pricing.html">Pricing</a></li>
-          <li><a href="download.html">Download</a></li>
-          <li><a href="iphone.html">iPhone</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Connect</h2>
-        <ul>
-          <li><a href="connections.html">Connections</a></li>
-          <li><a href="ai.html">AI models</a></li>
-          <li><a href="features/voice.html">Voice</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Company</h2>
-        <ul>
-          <li><a href="waitlist.html">Join the waitlist</a></li>
-          <li><a href="waitlist.html#contact">Contact us</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Legal</h2>
-        <ul>
-          <li><a href="features/privacy.html">Privacy</a></li>
-          <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
-          <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
-        </ul>
+    <div class="footer-top">
+      <a class="footer-brand" href="index.html" aria-label="Taurus, home"><img src="wordmark-ink.svg" width="126" height="28" alt="Taurus"></a>
+      <div class="footer-cols">
+        <div>
+          <h2>Product</h2>
+          <ul>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="connections.html">Connections</a></li>
+            <li><a href="iphone.html">iPhone</a></li>
+            <li><a href="ai.html">AI models</a></li>
+            <li><a href="download.html">Download</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Company</h2>
+          <ul>
+            <li><a href="enterprise.html">Enterprise</a></li>
+            <li><a href="pricing.html">Pricing</a></li>
+            <li><a href="waitlist.html">Join the waitlist</a></li>
+            <li><a href="waitlist.html#contact">Contact us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Legal</h2>
+          <ul>
+            <li><a href="features/privacy.html">Privacy</a></li>
+            <li><a href="fonts/OFL-CourierPrime.txt">Courier Prime licence</a></li>
+            <li><a href="fonts/OFL-Caveat.txt">Caveat licence</a></li>
+          </ul>
+        </div>
       </div>
     </div>
-    <p class="footer-base">© 2026 Taurus. Nothing goes out without your yes.</p>
+    <p class="footer-base">© 2026 Taurus. The AI chief of staff you don’t have to babysit.</p>
+    <img class="footer-wordmark" src="pen/footer-wordmark.webp" srcset="pen/footer-wordmark.webp 1x, pen/footer-wordmark@2x.webp 2x" width="1185" height="514" loading="lazy" decoding="async" onerror="this.remove()" alt="The word Taurus sketched in large pen letters, with Taurus asleep on top of the T under a crescent moon and small coloured bulls sitting on the letters.">
   </div>
 </footer>
 
